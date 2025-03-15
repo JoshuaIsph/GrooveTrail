@@ -1,0 +1,3 @@
+bleak==0.20.0
+asyncio
+psycopg2-binary  # falls PostgreSQL genutzt wird

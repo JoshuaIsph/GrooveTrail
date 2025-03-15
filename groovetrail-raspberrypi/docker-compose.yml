@@ -1,0 +1,46 @@
+version: "3.8"
+
+services:
+  ble:
+    build: ./src/ble
+    container_name: groovetrail-ble
+    restart: always
+    network_mode: host  # BLE braucht Host Netzwerk
+    depends_on:
+      - postgres-db
+
+  api:
+    build: ./src/api
+    container_name: groovetrail-api
+    restart: always
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres-db
+
+
+  playback:
+    build: ./src/playback
+    container_name: groovetrail-playback
+    volumes:
+      - ./conf:/app/conf
+      - ./media/music:/media/music
+    network_mode: host
+    privileged: true  # This grants broad access to devices
+    
+
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: groovetrail-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: groovetrail
+      POSTGRES_PASSWORD: securepassword
+      POSTGRES_DB: groovetrail_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+volumes:
+  pgdata:
