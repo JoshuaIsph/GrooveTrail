@@ -4,19 +4,22 @@ services:
   ble:
     build: ./src/ble
     container_name: groovetrail-ble
-    restart: always
-    network_mode: host  # BLE braucht Host Netzwerk
-    depends_on:
-      - postgres-db
+    #restart: always
+    network_mode: host  # Needed for BLE access
+    privileged: true    # Full hardware access
+    volumes:
+      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
+    environment:
+      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
 
   api:
     build: ./src/api
     container_name: groovetrail-api
-    restart: always
+    #restart: always
     ports:
       - "8000:8000"
-    depends_on:
-      - postgres-db
+    #depends_on:
+      #- postgres-db
 
 
   playback:
@@ -32,7 +35,7 @@ services:
   postgres-db:
     image: postgres:15-alpine
     container_name: groovetrail-postgres
-    restart: always
+    #restart: always
     environment:
       POSTGRES_USER: groovetrail
       POSTGRES_PASSWORD: securepassword
