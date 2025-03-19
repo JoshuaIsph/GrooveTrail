@@ -23,14 +23,19 @@ services:
 
 
   playback:
+    container_name: music_player
     build: ./src/playback
-    container_name: groovetrail-playback
+    environment:
+      - PULSE_SERVER=unix:/run/user/1000/pulse/native
     volumes:
-      - ./conf:/app/conf
-      - ./media/music:/media/music
-    network_mode: host
-    privileged: true  # This grants broad access to devices
+      - /run/user/1000/pulse:/run/user/1000/pulse
+    devices:
+        - /dev/snd
     
+
+    
+
+
 
   postgres-db:
     image: postgres:15-alpine
