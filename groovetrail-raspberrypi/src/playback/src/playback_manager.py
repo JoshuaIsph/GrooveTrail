@@ -4,7 +4,9 @@ import time
 
 MP3_FILE = "/app/music/song.mp3"
 
+
 def run_command(command):
+   
     """Run a shell command."""
     try:
         subprocess.run(command, shell=True, check=True)
@@ -21,7 +23,7 @@ def play_music(mp3_file):
     run_command(f"mpg123 '{mp3_file}'")
 
 if __name__ == "__main__":
-    play_music(MP3_FILE)
+    play_music(MP3_FILE)   
     while True: 
         print("running...")
         time.sleep(3)
