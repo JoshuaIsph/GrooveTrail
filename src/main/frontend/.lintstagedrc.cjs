@@ -1,7 +1,4 @@
 module.exports = {
-  '**/*.{js,jsx,ts,tsx,css,scss,html,md,json}': () => [
-    'npm run format',
-    'npm run lint',
-    'npm run ts:check',
-  ],
+	'**/*.{js,jsx,ts,tsx,css,scss,html,md,json}': () => ['npm run format'],
+	'**/*.{js,jsx,ts,tsx}': () => ['npm run lint:fix', 'npm run ts:check'],
 };
