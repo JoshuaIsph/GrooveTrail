@@ -2,10 +2,14 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import React, {createContext, useContext, useState} from 'react';
-import {BEARER_TOKEN_LOCAL_STORAGE_KEY} from "../config/config";
-import {jwtDecode, JwtPayload} from "jwt-decode";
-import {UserxControllerApi, UserxDTO, UserxRole} from '../generated-skeleton-api';
+import React, { createContext, useContext, useState } from 'react';
+import { BEARER_TOKEN_LOCAL_STORAGE_KEY } from '../config/config';
+import { jwtDecode, JwtPayload } from 'jwt-decode';
+import {
+	UserxControllerApi,
+	UserxDTO,
+	UserxRole,
+} from '../generated-skeleton-api';
 
 /**
  * A context allows us to access the current user from any component in the component tree.
@@ -15,26 +19,29 @@ import {UserxControllerApi, UserxDTO, UserxRole} from '../generated-skeleton-api
  * https://react.dev/learn/passing-data-deeply-with-context
  */
 
-
 /**
  * The UserContextType defines the shape of the context object, which is used to provide
  * the current user state to the components in the component tree.
  */
 interface UserContextType {
-    getCurrentUser: () => UserxDTO;
-    login: (token: string) => void;
-    logout: () => void;
-    error: Error | null;
-    isAdmin: () => boolean;
-    isManager: () => boolean;
-    isEmployee: () => boolean;
-    userIsAuthenticated: () => boolean | Promise<boolean>;
+	getCurrentUser: () => UserxDTO;
+	login: (token: string) => void;
+	logout: () => void;
+	error: Error | null;
+	isAdmin: () => boolean;
+	isManager: () => boolean;
+	isEmployee: () => boolean;
+	userIsAuthenticated: () => boolean | Promise<boolean>;
 }
 
 // Create a new context object
 export const UserContext = createContext<UserContextType | null>(null);
 
-type CustomJwtPayload = JwtPayload & { roles: string[], name: string, username: string }
+type CustomJwtPayload = JwtPayload & {
+	roles: string[];
+	name: string;
+	username: string;
+};
 
 /**
  * The UserProvider component is a wrapper component that provides the current user state
@@ -44,110 +51,111 @@ type CustomJwtPayload = JwtPayload & { roles: string[], name: string, username: 
  * @param children The child components of the UserProvider
  * @returns The UserContext.Provider component
  */
-export function UserProvider({children}: Readonly<{ children: React.ReactNode }>) {
+export function UserProvider({
+	children,
+}: Readonly<{ children: React.ReactNode }>) {
+	// States the UserProvider manages
+	// Docs: https://react.dev/reference/react/useState
+	const [error, setError] = useState<Error | null>(null);
 
-    // States the UserProvider manages
-    // Docs: https://react.dev/reference/react/useState
-    const [error, setError] = useState<Error | null>(null);
+	/**
+	 * Logout the current user by removing the bearer token from the state and local storage. Note
+	 * that this does not actually invalidate the token on the server side. It only removes the
+	 * token from the client side.
+	 */
+	const logout = () => {
+		localStorage.removeItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
+	};
 
+	const getCurrentBearerFromLocalStorage = () => {
+		return localStorage.getItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
+	};
 
-    /**
-     * Logout the current user by removing the bearer token from the state and local storage. Note
-     * that this does not actually invalidate the token on the server side. It only removes the
-     * token from the client side.
-     */
-    const logout = () => {
-        localStorage.removeItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
-    };
+	/**
+	 * Get the current user by decoding the bearer token stored in the local storage.
+	 */
+	function getCurrentUser(): UserxDTO {
+		const storedBearerToken = getCurrentBearerFromLocalStorage();
+		if (!storedBearerToken || storedBearerToken === '') {
+			return {};
+		}
+		const decoded = jwtDecode<CustomJwtPayload>(storedBearerToken);
 
-    const getCurrentBearerFromLocalStorage = () => {
-        return localStorage.getItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
-    }
+		return {
+			username: decoded.username,
+			firstName: decoded.name.split(' ')[0],
+			lastName: decoded.name.split(' ')[1],
+			email: '',
+			phone: '',
+			enabled: true,
+			roles: decoded.roles.map((role) => role as UserxRole),
+		};
+	}
 
-    /**
-     * Get the current user by decoding the bearer token stored in the local storage.
-     */
-    function getCurrentUser(): UserxDTO {
-        const storedBearerToken = getCurrentBearerFromLocalStorage();
-        if (!storedBearerToken || storedBearerToken === '') {
-            return {};
-        }
-        const decoded = jwtDecode<CustomJwtPayload>(storedBearerToken);
+	async function userIsAuthenticated() {
+		const storedBearerToken = getCurrentBearerFromLocalStorage();
+		if (!storedBearerToken || storedBearerToken === '') {
+			return false;
+		}
 
-        return {
-            username: decoded.username,
-            firstName: decoded.name.split(' ')[0],
-            lastName: decoded.name.split(' ')[1],
-            email: '',
-            phone: '',
-            enabled: true,
-            roles: decoded.roles.map(role => role as UserxRole),
-        };
-    }
+		const decodedUser = jwtDecode<CustomJwtPayload>(storedBearerToken);
 
-    async function userIsAuthenticated() {
-        const storedBearerToken = getCurrentBearerFromLocalStorage();
-        if (!storedBearerToken || storedBearerToken === '') {
-            return false;
-        }
+		if (Date.now() >= decodedUser.exp! * 1000) {
+			console.log('JWT Token expired at ' + decodedUser.exp! * 1000);
+			logout();
+			return false;
+		}
 
-        const decodedUser = jwtDecode<CustomJwtPayload>(storedBearerToken);
+		const authenticationController = new UserxControllerApi();
+		const authenticationStatus = await authenticationController
+			.getCurrentUser()
+			.then((response) => response.status);
 
-        if (Date.now() >= decodedUser.exp! * 1000) {
-            console.log('JWT Token expired at ' + decodedUser.exp! * 1000);
-            logout();
-            return false;
-        }
+		if (authenticationStatus === 200) {
+			return true;
+		} else {
+			setError(new Error('Authentication failed'));
+			logout();
+			return false;
+		}
+	}
 
-        const authenticationController = new UserxControllerApi();
-        const authenticationStatus = await authenticationController.getCurrentUser().then(response => response.status);
+	function isAdmin() {
+		return getCurrentUser().roles!.some((role) => role === UserxRole.ADMIN);
+	}
 
-        if (authenticationStatus === 200) {
-            return true;
-        } else {
-            setError(new Error('Authentication failed'));
-            logout();
-            return false;
-        }
-    }
+	function isManager() {
+		return getCurrentUser().roles!.some((role) => role === UserxRole.MANAGER);
+	}
 
-    function isAdmin() {
-        return getCurrentUser().roles!.some(role => role === UserxRole.ADMIN);
-    }
+	function isEmployee() {
+		return getCurrentUser().roles!.some((role) => role === UserxRole.EMPLOYEE);
+	}
 
-    function isManager() {
-        return getCurrentUser().roles!.some(role => role === UserxRole.MANAGER);
-    }
+	/**
+	 * Login the user by setting the bearer token in the state and local storage.
+	 * @param token The bearer token to set
+	 */
+	const login = (token: string) => {
+		localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
+	};
 
-    function isEmployee() {
-        return getCurrentUser().roles!.some(role => role === UserxRole.EMPLOYEE);
-    }
-
-    /**
-     * Login the user by setting the bearer token in the state and local storage.
-     * @param token The bearer token to set
-     */
-    const login = (token: string) => {
-        localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
-    }
-
-
-    return (
-        <UserContext.Provider
-            value={{
-                getCurrentUser,
-                login,
-                logout,
-                error,
-                isAdmin,
-                isManager,
-                isEmployee,
-                userIsAuthenticated
-            }}
-        >
-            {children}
-        </UserContext.Provider>
-    );
+	return (
+		<UserContext.Provider
+			value={{
+				getCurrentUser,
+				login,
+				logout,
+				error,
+				isAdmin,
+				isManager,
+				isEmployee,
+				userIsAuthenticated,
+			}}
+		>
+			{children}
+		</UserContext.Provider>
+	);
 }
 
 /**
@@ -157,9 +165,9 @@ export function UserProvider({children}: Readonly<{ children: React.ReactNode }>
  * @returns The current user state and functions to update the current user state
  */
 export function useUser() {
-    const context = useContext(UserContext);
-    if (!context) {
-        throw new Error('useUser must be used within a UserProvider');
-    }
-    return context;
+	const context = useContext(UserContext);
+	if (!context) {
+		throw new Error('useUser must be used within a UserProvider');
+	}
+	return context;
 }
