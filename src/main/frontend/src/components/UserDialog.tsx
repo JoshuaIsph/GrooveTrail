@@ -3,12 +3,12 @@
  * Architecture" offered by Innsbruck University.
  */
 import React from 'react';
-import {Dialog} from 'primereact/dialog';
-import {Button} from "primereact/button";
 import UserForm from './UserForm';
-import {InputMaskChangeEvent} from "primereact/inputmask";
-import {CheckboxChangeEvent} from "primereact/checkbox";
 import {UserxCreateDTO} from "../generated-skeleton-api";
+import { InputMaskChangeEvent } from 'primereact/inputmask';
+import { CheckboxChangeEvent } from 'primereact/checkbox';
+import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
 
 
 interface UserDialogProps {

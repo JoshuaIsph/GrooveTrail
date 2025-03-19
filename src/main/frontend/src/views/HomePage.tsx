@@ -21,7 +21,7 @@ class HomePage extends React.Component {
                 <div className="App">
                     <header className="App-header">
                         <img src={logo} className="App-logo" alt="logo"/>
-                        <p>
+                        <p className="text-red-600">
                             Welcome to the SWE Skeleton Project!
                         </p>
                         <a
