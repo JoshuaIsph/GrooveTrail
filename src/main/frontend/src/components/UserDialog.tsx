@@ -3,23 +3,24 @@
  * Architecture" offered by Innsbruck University.
  */
 import React from 'react';
-import {Dialog} from 'primereact/dialog';
-import {Button} from "primereact/button";
 import UserForm from './UserForm';
-import {InputMaskChangeEvent} from "primereact/inputmask";
-import {CheckboxChangeEvent} from "primereact/checkbox";
-import {UserxCreateDTO} from "../generated-skeleton-api";
-
+import { UserxCreateDTO } from '../generated-skeleton-api';
+import { InputMaskChangeEvent } from 'primereact/inputmask';
+import { CheckboxChangeEvent } from 'primereact/checkbox';
+import { Button } from 'primereact/button';
+import { Dialog } from 'primereact/dialog';
 
 interface UserDialogProps {
-    visible: boolean;
-    user: UserxCreateDTO | null;
-    isNewUser: boolean;
-    onHide: () => void;
-    onSubmit: () => void;
-    onInputChange: (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => void;
-    onRolesChange: (event: { value: string[] }) => void;
-    onUserEnabledChange: (event: CheckboxChangeEvent) => void;
+	visible: boolean;
+	user: UserxCreateDTO | null;
+	isNewUser: boolean;
+	onHide: () => void;
+	onSubmit: () => void;
+	onInputChange: (
+		event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent
+	) => void;
+	onRolesChange: (event: { value: string[] }) => void;
+	onUserEnabledChange: (event: CheckboxChangeEvent) => void;
 }
 
 /**
@@ -34,46 +35,54 @@ interface UserDialogProps {
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
 const UserDialog: React.FC<UserDialogProps> = ({
-                                                   visible,
-                                                   user,
-                                                   isNewUser,
-                                                   onHide,
-                                                   onSubmit,
-                                                   onInputChange,
-                                                   onRolesChange,
-                                                   onUserEnabledChange
-                                               }) => {
+	visible,
+	user,
+	isNewUser,
+	onHide,
+	onSubmit,
+	onInputChange,
+	onRolesChange,
+	onUserEnabledChange,
+}) => {
+	/**
+	 * Renders the footer of the dialog.
+	 */
+	const renderFooter = () => (
+		<div>
+			<Button
+				label="Cancel"
+				icon="pi pi-times"
+				onClick={onHide}
+				className="p-button-text"
+			/>
+			<Button
+				label={isNewUser ? 'Create' : 'Save'}
+				icon="pi pi-check"
+				onClick={onSubmit}
+				autoFocus
+			/>
+		</div>
+	);
 
-    /**
-     * Renders the footer of the dialog.
-     */
-    const renderFooter = () => (
-        <div>
-            <Button label="Cancel" icon="pi pi-times" onClick={onHide} className="p-button-text"/>
-            <Button label={isNewUser ? "Create" : "Save"} icon="pi pi-check" onClick={onSubmit}
-                    autoFocus/>
-        </div>
-    );
-
-    return (
-        <Dialog
-            header={isNewUser ? "Create New User" : "Edit User"}
-            visible={visible}
-            style={{width: '50vw'}}
-            onHide={onHide}
-            footer={renderFooter}
-        >
-            {user && (
-                <UserForm
-                    user={user}
-                    isNewUser={isNewUser}
-                    onInputChange={onInputChange}
-                    onRolesChange={onRolesChange}
-                    onUserEnabledChange={onUserEnabledChange}
-                />
-            )}
-        </Dialog>
-    );
+	return (
+		<Dialog
+			header={isNewUser ? 'Create New User' : 'Edit User'}
+			visible={visible}
+			style={{ width: '50vw' }}
+			onHide={onHide}
+			footer={renderFooter}
+		>
+			{user && (
+				<UserForm
+					user={user}
+					isNewUser={isNewUser}
+					onInputChange={onInputChange}
+					onRolesChange={onRolesChange}
+					onUserEnabledChange={onUserEnabledChange}
+				/>
+			)}
+		</Dialog>
+	);
 };
 
 export default UserDialog;
