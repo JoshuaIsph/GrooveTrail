@@ -1,2 +1,2 @@
-python-mpv
-pexpect
+flask
+requests
