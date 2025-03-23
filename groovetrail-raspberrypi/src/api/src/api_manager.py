@@ -9,6 +9,7 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000"  # This is the name of the pla
 
 @app.get("/play")
 def play():
+    print("starting to play ....")
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/play")
     if response.status_code == 200:
         return {"message": "Playback started"}

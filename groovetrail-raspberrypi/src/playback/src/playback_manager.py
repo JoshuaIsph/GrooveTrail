@@ -38,12 +38,12 @@ class PlaylistManager:
         print(f"[+] Playlist loaded with {len(files)} tracks.")
         return files
 
-    def play_track(self, index):
+    def play_track(self, index):  # <<< FIXED INDENTATION
         """Play a specific track by index."""
         if 0 <= index < len(self.playlist):
             mp3_file = self.playlist[index]
             print(f"[+] Now playing ({index + 1}/{len(self.playlist)}): {mp3_file}")
-            run_command(f"mpg123 --pulse '{mp3_file}'")
+            run_command(f'mpg123 "{mp3_file}"')
         else:
             print("[!] Invalid track index.")
 
@@ -94,6 +94,7 @@ class PlaylistManager:
         if self.current_index < 0:
             self.current_index = len(self.playlist) - 1
         self.start_playback()
+
 
 # Instantiate PlaylistManager
 playlist_manager = PlaylistManager(PLAYLIST_DIR)
