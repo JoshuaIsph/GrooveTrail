@@ -2,67 +2,67 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+	--background: #ffffff;
+	--foreground: #0a0a0b;
+	--card: #ffffff;
+	--card-foreground: #0a0a0b;
+	--popover: #ffffff;
+	--popover-foreground: #0a0a0b;
+	--primary: #1a1b1c;
+	--primary-foreground: #fafafa;
+	--secondary: #f2f2f5;
+	--secondary-foreground: #1a1b1c;
+	--muted: #f2f2f5;
+	--muted-foreground: #737378;
+	--accent: #f2f2f5;
+	--accent-foreground: #1a1b1c;
+	--destructive: #e63946;
+	--destructive-foreground: #fafafa;
+	--border: #e3e3e6;
+	--input: #e3e3e6;
+	--ring: #1a1b1c;
+	--radius: 0.5rem;
+	--chart-1: #e66b2f;
+	--chart-2: #188f72;
+	--chart-3: #154c5a;
+	--chart-4: #e6b730;
+	--chart-5: #f5ae42;
+}
+
+.dark {
+	--background: #0a0a0b;
+	--foreground: #fafafa;
+	--card: #0a0a0b;
+	--card-foreground: #fafafa;
+	--popover: #0a0a0b;
+	--popover-foreground: #fafafa;
+	--primary: #fafafa;
+	--primary-foreground: #1a1b1c;
+	--secondary: #262629;
+	--secondary-foreground: #fafafa;
+	--muted: #262629;
+	--muted-foreground: #a3a3ad;
+	--accent: #262629;
+	--accent-foreground: #fafafa;
+	--destructive: #781a1a;
+	--destructive-foreground: #fafafa;
+	--border: #262629;
+	--input: #262629;
+	--ring: #a6a6b8;
+	--chart-1: #2272e6;
+	--chart-2: #20b48d;
+	--chart-3: #e69e4c;
+	--chart-4: #9c2de6;
+	--chart-5: #e62d5a;
+}
+
 @layer base {
-	:root {
-		--background: 0 0% 100%;
-		--foreground: 0 0% 3.9%;
-
-		--card: 0 0% 100%;
-		--card-foreground: 0 0% 3.9%;
-
-		--popover: 0 0% 100%;
-		--popover-foreground: 0 0% 3.9%;
-
-		--primary: 0 0% 9%;
-		--primary-foreground: 0 0% 98%;
-
-		--secondary: 0 0% 96.1%;
-		--secondary-foreground: 0 0% 9%;
-
-		--muted: 0 0% 96.1%;
-		--muted-foreground: 0 0% 45.1%;
-
-		--accent: 0 0% 96.1%;
-		--accent-foreground: 0 0% 9%;
-
-		--destructive: 0 84.2% 60.2%;
-		--destructive-foreground: 0 0% 98%;
-
-		--border: 0 0% 89.8%;
-		--input: 0 0% 89.8%;
-		--ring: 0 0% 3.9%;
-
-		--radius: 0.5rem;
+	* {
+		@apply border-border outline-ring;
 	}
-
-	.dark {
-		--background: 0 0% 3.9%;
-		--foreground: 0 0% 98%;
-
-		--card: 0 0% 3.9%;
-		--card-foreground: 0 0% 98%;
-
-		--popover: 0 0% 3.9%;
-		--popover-foreground: 0 0% 98%;
-
-		--primary: 0 0% 98%;
-		--primary-foreground: 0 0% 9%;
-
-		--secondary: 0 0% 14.9%;
-		--secondary-foreground: 0 0% 98%;
-
-		--muted: 0 0% 14.9%;
-		--muted-foreground: 0 0% 63.9%;
-
-		--accent: 0 0% 14.9%;
-		--accent-foreground: 0 0% 98%;
-
-		--destructive: 0 62.8% 30.6%;
-		--destructive-foreground: 0 0% 98%;
-
-		--border: 0 0% 14.9%;
-		--input: 0 0% 14.9%;
-		--ring: 0 0% 83.1%;
+	body {
+		@apply bg-background text-foreground;
 	}
 }
 

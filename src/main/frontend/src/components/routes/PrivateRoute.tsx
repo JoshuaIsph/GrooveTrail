@@ -3,15 +3,15 @@
  * Architecture" offered by Innsbruck University.
  */
 import { Navigate, Outlet } from 'react-router-dom';
-import { LoginsRoute } from '../routes';
 import React, { useEffect } from 'react';
 import { ProgressSpinner } from 'primereact/progressspinner';
-import { useUser } from '../Contexts/AuthenticatedUserContext';
+import { LoginsRoute } from '../../routes';
+import { useUser } from '../../Contexts/AuthenticatedUserContext';
 
 /**
  * Private route component that checks if the user is authenticated. Used to protect routes.
  */
-const PrivateRoute = () => {
+function PrivateRoute() {
 	const { userIsAuthenticated } = useUser();
 
 	enum AuthStatus {
@@ -35,9 +35,11 @@ const PrivateRoute = () => {
 					setIsAuthenticated(AuthStatus.UNAUTHENTICATED);
 				}
 			} catch (error) {
+				console.error('Error checking authentication:', error);
 				setIsAuthenticated(AuthStatus.UNKNOWN);
 			}
 		};
+		// eslint-disable-next-line @typescript-eslint/no-floating-promises
 		checkAuth();
 	});
 
@@ -50,6 +52,6 @@ const PrivateRoute = () => {
 	) : (
 		<Navigate to={LoginsRoute.url} />
 	);
-};
+}
 
-export default PrivateRoute;
+export { PrivateRoute };

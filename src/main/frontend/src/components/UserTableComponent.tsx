@@ -41,18 +41,18 @@ const UserTable = () => {
 		const fetchUsers = async () => {
 			try {
 				const adminControllerApi = new AdminControllerApi();
-				const userxData = await adminControllerApi
-					.getAllUsers({ withCredentials: true })
-					.then((response) => response.data);
+				const userxData = await adminControllerApi.getAllUsers({
+					withCredentials: true,
+				});
 				console.log('Users:', userxData);
-				setUsers(userxData);
+				setUsers(userxData.data);
 			} catch (error: any) {
 				console.error('Error fetching users:', error);
 			} finally {
 				setLoading(false); // Set loading to false regardless of success or failure
 			}
 		};
-		fetchUsers();
+		void fetchUsers();
 	}, []); // empty dependency array means this effect will only run once on mount
 
 	/**
@@ -275,7 +275,9 @@ const UserTable = () => {
 				user={selectedUser}
 				isNewUser={isNewUser}
 				onHide={hideDialog}
-				onSubmit={handleSubmit}
+				onSubmit={() => {
+					handleSubmit().catch(console.error);
+				}}
 				onInputChange={handleInputChange}
 				onRolesChange={handleRolesChange}
 				onUserEnabledChange={handleUserEnabledChange}
@@ -284,7 +286,9 @@ const UserTable = () => {
 			<DeleteDialog
 				visible={deleteDialogVisible}
 				onHide={() => setDeleteDialogVisible(false)}
-				onDelete={deleteUser}
+				onDelete={() => {
+					deleteUser().catch(console.error);
+				}}
 				user={selectedUser}
 			/>
 		</Card>

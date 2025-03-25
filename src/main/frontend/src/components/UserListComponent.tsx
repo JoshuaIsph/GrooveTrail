@@ -12,12 +12,12 @@ import { Checkbox } from 'primereact/checkbox';
 import { rolesBodyTemplate } from './rolesBodyTemplate';
 import { UserxDTO } from '../generated-skeleton-api';
 
-interface UserListProps {
+type TUserListProps = {
 	users: UserxDTO[];
 	loading: boolean;
 	onEditUser: (user: UserxDTO) => void;
 	onDeleteUser: (user: UserxDTO) => void;
-}
+};
 
 /**
  * Component for displaying a list of users in a DataTable.
@@ -26,7 +26,7 @@ interface UserListProps {
  * @param onEditUser callback when a user is edited
  * @param onDeleteUser callback when a user is deleted
  */
-const UserListComponent: React.FC<UserListProps> = ({
+const UserListComponent: React.FC<TUserListProps> = ({
 	users,
 	loading,
 	onEditUser,

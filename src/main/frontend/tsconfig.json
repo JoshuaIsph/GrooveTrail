@@ -1,5 +1,7 @@
 {
 	"compilerOptions": {
+		// This does not work without a bundler.
+		// Ill maybe look for a workaround later if we'll need it.
 		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"]

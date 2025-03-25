@@ -19,9 +19,9 @@ const Logout = () => {
 			// clear user data via user context regardless of success or failure
 			logout();
 			// redirect to login page
-			navigate('/login');
+			await navigate('/login');
 		};
-		handleLogout();
+		void handleLogout();
 	}, [logout, navigate]);
 
 	return <div></div>;

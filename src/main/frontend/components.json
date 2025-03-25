@@ -12,8 +12,7 @@
 	},
 	"aliases": {
 		"components": "@/components",
-		"utils": "@/lib/utils",
-		"lib": "@/lib"
+		"utils": "@/lib/utils"
 	},
 	"iconLibrary": "lucide"
 }

@@ -10,7 +10,7 @@ import { CheckboxChangeEvent } from 'primereact/checkbox';
 import { Button } from 'primereact/button';
 import { Dialog } from 'primereact/dialog';
 
-interface UserDialogProps {
+type TUserDialogProps = {
 	visible: boolean;
 	user: UserxCreateDTO | null;
 	isNewUser: boolean;
@@ -21,7 +21,7 @@ interface UserDialogProps {
 	) => void;
 	onRolesChange: (event: { value: string[] }) => void;
 	onUserEnabledChange: (event: CheckboxChangeEvent) => void;
-}
+};
 
 /**
  * Dialog for creating or editing a user.
@@ -34,7 +34,7 @@ interface UserDialogProps {
  * @param onRolesChange callback when the roles change
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
-const UserDialog: React.FC<UserDialogProps> = ({
+const UserDialog: React.FC<TUserDialogProps> = ({
 	visible,
 	user,
 	isNewUser,
