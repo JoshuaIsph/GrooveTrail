@@ -20,7 +20,37 @@ Branches sollen nach folgendem Schema benannt werden:
 ## Commit Messages
 - Commit Messages sollen auf Englisch sein.
 - Sie sollten in Kleinbuchstaben geschrieben werden.
-- Die Struktur folgt diesem Muster:
+
+### Merge Request Naming
+### Ein einzelnes Issue
+Merge Requests sollten nach folgendem Schema benannt werden:
+
+```
+<issue-nr>-issue-name
+```
+
+**Beispiele:**
+- `1234-add-user-authentication`
+- `5678-fix-login-bug`
+- `9101-improve-database-performance`
+
+### Mehrere Issues
+Falls mehrere Issues im Merge Request enthalten sind, sollte die Beschreibung folgende Struktur haben:
+
+**Titel:** Sollte eine zusammenfassende Bezeichnung für den Merge Request enthalten.
+
+
+
+**Beispiel:**
+
+**Titel:** `authentication improvements`
+
+**Beschreibung:**
+```
+Issues im Merge Request:
+- 1234-add-user-authentication
+- 5678-fix-login-bug
+```
 
 ## Zusätzliche Empfehlungen
 - Nutze beschreibende Branch-Namen, die den Inhalt verständlich machen.
