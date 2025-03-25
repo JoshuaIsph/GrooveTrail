@@ -14,13 +14,15 @@ globalAxios.interceptors.request.use(
 	(request) => {
 		const accessToken = localStorage.getItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
 		if (accessToken) {
-			request.headers['Authorization'] = `Bearer ${accessToken}`;
+			request.headers.Authorization = `Bearer ${accessToken}`;
 		}
 		return request;
 	},
 	(error) => {
-		return Promise.reject(error);
+		return Promise.reject(
+			error instanceof Error ? error : new Error(String(error))
+		);
 	}
 );
 
-export const BEARER_TOKEN_LOCAL_STORAGE_KEY: string = 'bearerToken';
+export const BEARER_TOKEN_LOCAL_STORAGE_KEY = 'bearerToken';

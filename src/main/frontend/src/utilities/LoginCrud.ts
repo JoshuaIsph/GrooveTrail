@@ -3,11 +3,19 @@
  * Architecture" offered by Innsbruck University.
  */
 
-import { LoginDTO } from '../DTO/LoginDTO';
+import { TLoginDTO } from '../DTO/LoginDTO';
 import axios from 'axios';
 import globalAxios from 'axios';
 
 // import {axiosInstance} from "../config/config";
+
+// [ToDo] Define the response type from BE
+type TLoginResponse = {
+	status: number;
+	data: {
+		bearerToken: string;
+	};
+};
 
 /**
  * Try to log in a user
@@ -16,7 +24,7 @@ import globalAxios from 'axios';
  * @returns Promise with the status and data of the response
  * @throws Error if the request fails
  */
-const tryUserLogin = async (login: LoginDTO) => {
+const tryUserLogin = async (login: TLoginDTO): Promise<TLoginResponse> => {
 	try {
 		// Send the request, await the response
 		const response = await globalAxios.post(`/authentication/login`, {
@@ -25,13 +33,16 @@ const tryUserLogin = async (login: LoginDTO) => {
 		});
 
 		// Return the response
-		return { status: response.status, data: response.data };
+		return {
+			status: response.status,
+			data: response.data as { bearerToken: string },
+		};
 	} catch (error: any) {
 		if (axios.isAxiosError(error)) {
 			console.error('Login error:', error.message);
 			throw new Error(`Error logging in: ${error.response?.data}`);
 		} else {
-			throw new Error(`Error logging in: ${error.message}`);
+			throw new Error(`Error logging in: ${error}`);
 		}
 	}
 };

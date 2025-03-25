@@ -12,8 +12,9 @@ import {
 	LogoutsRoute,
 	ManageUsersRoute,
 } from './routes';
-import PrivateRoute from './components/PrivateRoute';
 import { UserProvider } from './Contexts/AuthenticatedUserContext';
+import { PrivateRoute, RoleProtectedRoute } from './components';
+import { UserxRole } from './generated-skeleton-api';
 
 const App: React.FC = () => {
 	return (
@@ -23,22 +24,33 @@ const App: React.FC = () => {
 				<BrowserRouter>
 					<Routes>
 						<Route path={LoginsRoute.url} Component={LoginsRoute.component} />
-						{/* Protected Routes (authentication required) */}
+						{/* Authentication Protected Routes */}
 						<Route element={<PrivateRoute />}>
 							<Route
 								path={HomePageRoute.url}
 								Component={HomePageRoute.component}
 							/>
-							<Route
-								path={ManageUsersRoute.url}
-								Component={ManageUsersRoute.component}
-							/>
+
 							<Route
 								path={LogoutsRoute.url}
 								Component={LogoutsRoute.component}
 							/>
+
+							{/* Role Protected Routes */}
+							<Route
+								element={
+									<RoleProtectedRoute
+										roles={[UserxRole.ADMIN, UserxRole.MANAGER]}
+										matchAll={false}
+									/>
+								}
+							>
+								<Route
+									path={ManageUsersRoute.url}
+									Component={ManageUsersRoute.component}
+								/>
+							</Route>
 						</Route>
-						{/* end of protected routes */}
 					</Routes>
 				</BrowserRouter>
 			</Suspense>

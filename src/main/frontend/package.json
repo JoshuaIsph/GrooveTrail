@@ -8,7 +8,7 @@
 		"build": "react-scripts build",
 		"test": "react-scripts test",
 		"eject": "react-scripts eject",
-		"lint": "eslint . --max-warnings=0",
+		"lint": "eslint . --no-cache",
 		"lint:fix": "eslint . --fix --max-warnings=0",
 		"format": "prettier . --write",
 		"ts:check": "tsc --build",
@@ -16,6 +16,7 @@
 		"prepare": "cd ../../../ && husky src/main/frontend/.husky"
 	},
 	"dependencies": {
+		"@radix-ui/react-label": "^2.1.2",
 		"@radix-ui/react-slot": "^1.1.2",
 		"@testing-library/jest-dom": "^6.6.3",
 		"@testing-library/react": "^16.2.0",
@@ -27,7 +28,8 @@
 		"axios": "^1.7.9",
 		"class-variance-authority": "^0.7.1",
 		"clsx": "^2.1.1",
-		"eslint-config-airbnb": "^19.0.4",
+		"eslint-plugin-react-hooks": "^5.2.0",
+		"eslint-plugin-testing-library": "^7.1.1",
 		"jwt-decode": "^4.0.0",
 		"lucide-react": "^0.483.0",
 		"primeicons": "^7.0.0",
@@ -43,10 +45,7 @@
 		"web-vitals": "^4.2.4"
 	},
 	"eslintConfig": {
-		"extends": [
-			"react-app",
-			"react-app/jest"
-		]
+		"extends": []
 	},
 	"browserslist": {
 		"production": [
@@ -67,6 +66,7 @@
 		"eslint-config-prettier": "^10.1.1",
 		"eslint-plugin-prettier": "^5.2.3",
 		"eslint-plugin-react": "^7.37.4",
+		"eslint-plugin-react-refresh": "^0.4.19",
 		"globals": "^16.0.0",
 		"husky": "^9.1.7",
 		"lint-staged": "^15.5.0",

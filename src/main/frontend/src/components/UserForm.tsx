@@ -10,7 +10,7 @@ import { Password } from 'primereact/password';
 import { MultiSelect } from 'primereact/multiselect';
 import { Checkbox, CheckboxChangeEvent } from 'primereact/checkbox';
 
-interface UserFormProps {
+type TUserFormProps = {
 	user: UserxCreateDTO;
 	isNewUser: boolean;
 	onInputChange: (
@@ -18,7 +18,7 @@ interface UserFormProps {
 	) => void;
 	onRolesChange: (event: { value: string[] }) => void;
 	onUserEnabledChange: (event: CheckboxChangeEvent) => void;
-}
+};
 
 /**
  * Form for creating or editing a user.
@@ -28,9 +28,8 @@ interface UserFormProps {
  * @param onRolesChange callback when the roles change
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
-const UserForm: React.FC<UserFormProps> = ({
+const UserForm: React.FC<TUserFormProps> = ({
 	user,
-	isNewUser,
 	onInputChange,
 	onRolesChange,
 	onUserEnabledChange,
