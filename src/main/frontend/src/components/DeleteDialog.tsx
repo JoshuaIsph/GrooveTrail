@@ -7,12 +7,12 @@ import React from 'react';
 import { Dialog } from 'primereact/dialog';
 import { UserxDTO } from '../generated-skeleton-api';
 
-interface DeleteDialogProps {
+type TDeleteDialogProps = {
 	visible: boolean;
 	onHide: () => void;
 	onDelete: () => void;
 	user: UserxDTO | null;
-}
+};
 
 /**
  * Dialog for deleting a user.
@@ -24,7 +24,7 @@ interface DeleteDialogProps {
  *
  * @returns the delete dialog
  */
-const DeleteDialog: React.FC<DeleteDialogProps> = ({
+const DeleteDialog: React.FC<TDeleteDialogProps> = ({
 	visible,
 	onHide,
 	onDelete,

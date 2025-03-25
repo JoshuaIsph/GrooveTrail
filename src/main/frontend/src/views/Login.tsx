@@ -2,30 +2,34 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { useState } from 'react';
-import { LoginCrud } from '../utilities/LoginCrud';
-import { InputText } from 'primereact/inputtext';
-import { Password } from 'primereact/password';
-import { Button } from 'primereact/button';
-import { FloatLabel } from 'primereact/floatlabel';
-import '../styles/Login.css';
-
 import { useNavigate } from 'react-router-dom';
+import { useState } from 'react';
+import { Music, AlertCircle } from 'lucide-react';
 import { useUser } from '../Contexts/AuthenticatedUserContext';
+import { LoginCrud } from '../utilities/LoginCrud';
 
-/**
- * Login component
- */
+import {
+	Alert,
+	AlertDescription,
+	Button,
+	Card,
+	CardContent,
+	CardDescription,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+	Input,
+	Label,
+} from '../components';
 
-const Login = () => {
-	// States
+function Login() {
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
+	const [isLoading, setIsLoading] = useState(false);
 	const [error, setError] = useState('');
 
 	const navigate = useNavigate();
 
-	// use the user context to set the current user
 	const { login } = useUser();
 
 	/**
@@ -38,58 +42,89 @@ const Login = () => {
 	 */
 	const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
 		e.preventDefault();
+		setIsLoading(true);
 		try {
 			const response = await LoginCrud.tryUserLogin({ username, password });
 
-			login(response.data.bearerToken);
+			login(response?.data?.bearerToken);
 
-			// If login was successful, get the user data
-			// (see https://developer.mozilla.org/en-US/docs/Web/HTTP/Status)
 			if (response.status === 200) {
-				// Redirect to home page
-				navigate('/');
+				await navigate('/');
 			} else {
 				setError('Login fehlgeschlagen. Bitte versuchen Sie es erneut.');
 			}
-		} catch (error: any) {
-			console.error('Login fehlgeschlagen:', error);
+		} catch (err: any) {
+			console.error('Login fehlgeschlagen:', err);
 			setError('Login fehlgeschlagen. Bitte versuchen Sie es erneut.');
 		}
+		setIsLoading(false);
 	};
 
 	return (
-		<div className="login-container">
-			<div className="login-card">
-				<h2>Login</h2>
-				<form onSubmit={handleLogin}>
-					<FloatLabel style={{ marginTop: 50 }}>
-						<InputText
-							id="username"
-							value={username}
-							onChange={(e) => setUsername(e.target.value)}
-							required
-							className="input-field"
-						/>
-						<label htmlFor="username">Benutzername:</label>
-					</FloatLabel>
+		<div className="min-h-screen flex items-center justify-center px-4">
+			<div className="w-full max-w-md">
+				<div className="flex justify-center mb-6">
+					<div className="flex items-center gap-2">
+						<Music className="h-6 w-6 text-primary" />
+						<h1 className="text-2xl font-bold">Audio Management System</h1>
+					</div>
+				</div>
 
-					<FloatLabel style={{ marginTop: 25 }}>
-						<Password
-							id="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-							required
-							feedback={false}
-							className="input-field"
-						/>
-						<label htmlFor="password">Passwort:</label>
-					</FloatLabel>
-					<Button type="submit" label="Login" className="loginButton" />
-				</form>
-				{error && <p style={{ color: 'red', marginTop: 25 }}>{error}</p>}
+				<Card>
+					<CardHeader className="space-y-1">
+						<CardTitle className="text-2xl font-bold text-center">
+							Login
+						</CardTitle>
+						<CardDescription className="text-center">
+							Enter your credentials to access the system
+						</CardDescription>
+					</CardHeader>
+					<CardContent>
+						<form onSubmit={(e) => void handleLogin(e)} className="space-y-4">
+							{error && (
+								<Alert variant="destructive">
+									<AlertCircle className="h-5 w-5 my-auto" />
+									<AlertDescription>{error}</AlertDescription>
+								</Alert>
+							)}
+
+							<div className="space-y-2">
+								<Label htmlFor="username">Username</Label>
+								<Input
+									id="username"
+									type="text"
+									placeholder="Enter your username"
+									value={username}
+									onChange={(e) => setUsername(e.target.value)}
+									required
+								/>
+							</div>
+
+							<div className="space-y-2">
+								<Input
+									id="password"
+									type="password"
+									placeholder="Enter your password"
+									value={password}
+									onChange={(e) => setPassword(e.target.value)}
+									required
+								/>
+							</div>
+
+							<Button type="submit" className="w-full" disabled={isLoading}>
+								{isLoading ? 'Logging in...' : 'Login'}
+							</Button>
+						</form>
+					</CardContent>
+					<CardFooter className="flex justify-center">
+						<p className="text-sm text-muted-foreground">
+							For demo purposes, use: admin / passwd
+						</p>
+					</CardFooter>
+				</Card>
 			</div>
 		</div>
 	);
-};
+}
 
 export default Login;

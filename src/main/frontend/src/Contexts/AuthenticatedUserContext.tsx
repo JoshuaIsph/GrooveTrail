@@ -20,24 +20,28 @@ import {
  */
 
 /**
- * The UserContextType defines the shape of the context object, which is used to provide
+ * The TUserContext defines the shape of the context object, which is used to provide
  * the current user state to the components in the component tree.
  */
-interface UserContextType {
+type TUserContext = {
 	getCurrentUser: () => UserxDTO;
 	login: (token: string) => void;
 	logout: () => void;
 	error: Error | null;
+	isRole: (roles: UserxRole[], matchAll?: boolean) => boolean;
+	// [ToDo]: remove after BE refactor to proper roles
 	isAdmin: () => boolean;
 	isManager: () => boolean;
 	isEmployee: () => boolean;
+	//
 	userIsAuthenticated: () => boolean | Promise<boolean>;
-}
+};
 
 // Create a new context object
-export const UserContext = createContext<UserContextType | null>(null);
+// eslint-disable-next-line react-refresh/only-export-components
+export const UserContext = createContext<TUserContext | null>(null);
 
-type CustomJwtPayload = JwtPayload & {
+type TCustomJwtPayload = JwtPayload & {
 	roles: string[];
 	name: string;
 	username: string;
@@ -79,7 +83,7 @@ export function UserProvider({
 		if (!storedBearerToken || storedBearerToken === '') {
 			return {};
 		}
-		const decoded = jwtDecode<CustomJwtPayload>(storedBearerToken);
+		const decoded = jwtDecode<TCustomJwtPayload>(storedBearerToken);
 
 		return {
 			username: decoded.username,
@@ -98,7 +102,7 @@ export function UserProvider({
 			return false;
 		}
 
-		const decodedUser = jwtDecode<CustomJwtPayload>(storedBearerToken);
+		const decodedUser = jwtDecode<TCustomJwtPayload>(storedBearerToken);
 
 		if (Date.now() >= decodedUser.exp! * 1000) {
 			console.log('JWT Token expired at ' + decodedUser.exp! * 1000);
@@ -120,17 +124,27 @@ export function UserProvider({
 		}
 	}
 
+	function isRole(roles: UserxRole[], matchAll = true): boolean {
+		const userRoles = getCurrentUser().roles ?? [];
+
+		if (matchAll) {
+			return roles.every((role) => userRoles.includes(role));
+		} else {
+			return roles.some((role) => userRoles.includes(role));
+		}
+	}
+
+	// [ToDo]: remove after BE refactor to proper roles
 	function isAdmin() {
 		return getCurrentUser().roles!.some((role) => role === UserxRole.ADMIN);
 	}
-
 	function isManager() {
 		return getCurrentUser().roles!.some((role) => role === UserxRole.MANAGER);
 	}
-
 	function isEmployee() {
 		return getCurrentUser().roles!.some((role) => role === UserxRole.EMPLOYEE);
 	}
+	//
 
 	/**
 	 * Login the user by setting the bearer token in the state and local storage.
@@ -147,6 +161,7 @@ export function UserProvider({
 				login,
 				logout,
 				error,
+				isRole,
 				isAdmin,
 				isManager,
 				isEmployee,
@@ -164,6 +179,7 @@ export function UserProvider({
  *
  * @returns The current user state and functions to update the current user state
  */
+// eslint-disable-next-line react-refresh/only-export-components
 export function useUser() {
 	const context = useContext(UserContext);
 	if (!context) {
