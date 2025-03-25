@@ -8,7 +8,7 @@ BUTTON_UUID = "43218765-8765-4321-8765-abcdef654321"  # UUID für Buttons
 
 PLAYBACK_SERVICE_URL = "http://music_player:5000/play"
 STOP_SERVICE_URL = "http://music_player:5000/stop"
-SKIP_SERVICE_URL = "http://music_player:5000/skip"
+SKIP_SERVICE_URL = "http://music_player:5000/next"
 
 def motion_handler(sender, data):
     motion_state = int.from_bytes(data, byteorder="little")
