@@ -2,13 +2,13 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import React from 'react';
-import UserForm from './UserForm';
-import { UserxCreateDTO } from '../generated-skeleton-api';
-import { InputMaskChangeEvent } from 'primereact/inputmask';
-import { CheckboxChangeEvent } from 'primereact/checkbox';
 import { Button } from 'primereact/button';
+import { CheckboxChangeEvent } from 'primereact/checkbox';
 import { Dialog } from 'primereact/dialog';
+import { InputMaskChangeEvent } from 'primereact/inputmask';
+import React from 'react';
+import { UserxCreateDTO } from '../generated-skeleton-api';
+import UserForm from './UserForm';
 
 type TUserDialogProps = {
 	visible: boolean;
@@ -16,9 +16,7 @@ type TUserDialogProps = {
 	isNewUser: boolean;
 	onHide: () => void;
 	onSubmit: () => void;
-	onInputChange: (
-		event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent
-	) => void;
+	onInputChange: (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => void;
 	onRolesChange: (event: { value: string[] }) => void;
 	onUserEnabledChange: (event: CheckboxChangeEvent) => void;
 };

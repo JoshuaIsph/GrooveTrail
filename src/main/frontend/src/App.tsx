@@ -2,19 +2,14 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import './styles/App.css';
 import 'primereact/resources/themes/lara-light-cyan/theme.css';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import {
-	HomePageRoute,
-	LoginsRoute,
-	LogoutsRoute,
-	ManageUsersRoute,
-} from './routes';
 import { UserProvider } from './Contexts/AuthenticatedUserContext';
 import { PrivateRoute, RoleProtectedRoute } from './components';
 import { UserxRole } from './generated-skeleton-api';
+import { HomePageRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from './routes';
+import './styles/App.css';
 
 const App: React.FC = () => {
 	return (
@@ -23,7 +18,10 @@ const App: React.FC = () => {
 			<Suspense fallback={<div>Loading...</div>}>
 				<BrowserRouter>
 					<Routes>
-						<Route path={LoginsRoute.url} Component={LoginsRoute.component} />
+						<Route
+							path={LoginsRoute.url}
+							Component={LoginsRoute.component}
+						/>
 						{/* Authentication Protected Routes */}
 						<Route element={<PrivateRoute />}>
 							<Route

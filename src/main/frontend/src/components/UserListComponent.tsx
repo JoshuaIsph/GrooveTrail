@@ -9,8 +9,8 @@ import { Column } from 'primereact/column';
 import { DataTable } from 'primereact/datatable';
 
 import { Checkbox } from 'primereact/checkbox';
-import { rolesBodyTemplate } from './rolesBodyTemplate';
 import { UserxDTO } from '../generated-skeleton-api';
+import { rolesBodyTemplate } from './rolesBodyTemplate';
 
 type TUserListProps = {
 	users: UserxDTO[];
@@ -26,12 +26,7 @@ type TUserListProps = {
  * @param onEditUser callback when a user is edited
  * @param onDeleteUser callback when a user is deleted
  */
-const UserListComponent: React.FC<TUserListProps> = ({
-	users,
-	loading,
-	onEditUser,
-	onDeleteUser,
-}) => {
+const UserListComponent: React.FC<TUserListProps> = ({ users, loading, onEditUser, onDeleteUser }) => {
 	/**
 	 * Renders the edit button for a user.
 	 * @param rowData
@@ -79,11 +74,30 @@ const UserListComponent: React.FC<TUserListProps> = ({
 
 	return (
 		// DataTable for displaying users
-		<DataTable value={users} loading={loading}>
-			<Column field="username" header="Username" sortable></Column>
-			<Column field="firstName" header="First Name" sortable></Column>
-			<Column field="lastName" header="Last Name" sortable></Column>
-			<Column field="roles" header="Roles" body={rolesBodyTemplate}></Column>
+		<DataTable
+			value={users}
+			loading={loading}
+		>
+			<Column
+				field="username"
+				header="Username"
+				sortable
+			></Column>
+			<Column
+				field="firstName"
+				header="First Name"
+				sortable
+			></Column>
+			<Column
+				field="lastName"
+				header="Last Name"
+				sortable
+			></Column>
+			<Column
+				field="roles"
+				header="Roles"
+				body={rolesBodyTemplate}
+			></Column>
 			<Column
 				field="enabled"
 				header="Enabled"

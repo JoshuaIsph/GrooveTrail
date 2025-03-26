@@ -3,8 +3,8 @@
  * Architecture" offered by Innsbruck University.
  */
 import React from 'react';
-import NavbarComponent from '../components/NavbarComponent';
 import { FooterComponent } from '../components/FooterComponent';
+import NavbarComponent from '../components/NavbarComponent';
 
 class HomePage extends React.Component {
 	render() {
@@ -12,7 +12,9 @@ class HomePage extends React.Component {
 			<div>
 				<NavbarComponent />
 				<div className="App">
-					<header className="App-header"></header>
+					<header className="App-header">
+						<h1>Welcome to the Skeleton Project</h1>
+					</header>
 				</div>
 				<FooterComponent />
 			</div>

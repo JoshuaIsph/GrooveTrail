@@ -1,9 +1,8 @@
-import React from 'react';
 import { render, screen } from '@testing-library/react';
 import App from './App';
 
-test('renders learn react link', () => {
+test('renders welcome text', async () => {
 	render(<App />);
-	const linkElement = screen.getByText(/learn react/i);
+	const linkElement = await screen.findByText(/Audio Management System/i);
 	expect(linkElement).toBeInTheDocument();
 });

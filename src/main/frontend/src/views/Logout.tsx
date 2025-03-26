@@ -2,9 +2,9 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
+import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useUser } from '../Contexts/AuthenticatedUserContext';
-import { useEffect } from 'react';
 
 /**
  * Logout component

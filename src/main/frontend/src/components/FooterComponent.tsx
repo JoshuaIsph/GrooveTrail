@@ -13,8 +13,7 @@ export const FooterComponent: React.FC = () => {
 	return (
 		<footer>
 			<span>
-				Logged in as: {currentUser?.firstName} {currentUser?.lastName} (
-				{currentUser?.username})
+				Logged in as: {currentUser?.firstName} {currentUser?.lastName} ({currentUser?.username})
 			</span>
 			<span>Roles:&ensp; {rolesBodyTemplate(currentUser)}</span>
 		</footer>

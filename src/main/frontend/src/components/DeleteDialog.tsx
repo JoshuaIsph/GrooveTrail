@@ -3,8 +3,8 @@
  * Architecture" offered by Innsbruck University.
  */
 import { Button } from 'primereact/button';
-import React from 'react';
 import { Dialog } from 'primereact/dialog';
+import React from 'react';
 import { UserxDTO } from '../generated-skeleton-api';
 
 type TDeleteDialogProps = {
@@ -24,12 +24,7 @@ type TDeleteDialogProps = {
  *
  * @returns the delete dialog
  */
-const DeleteDialog: React.FC<TDeleteDialogProps> = ({
-	visible,
-	onHide,
-	onDelete,
-	user,
-}) => {
+const DeleteDialog: React.FC<TDeleteDialogProps> = ({ visible, onHide, onDelete, user }) => {
 	/**
 	 * Renders the contents of the delete dialog.
 	 */

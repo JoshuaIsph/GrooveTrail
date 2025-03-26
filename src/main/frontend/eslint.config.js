@@ -15,12 +15,12 @@ export default tseslint.config(
 			...tseslint.configs.stylisticTypeChecked,
 		],
 		files: ['**/*.{ts,tsx}'],
-		settings: { react: { version: '19.0' } },
+		settings: { react: { version: '18.3' } },
 		languageOptions: {
 			ecmaVersion: 2020,
 			globals: globals.browser,
 			parserOptions: {
-				project: ['./tsconfig.json'],
+				project: ['./tsconfig.node.json', './tsconfig.app.json'],
 				tsconfigRootDir: import.meta.dirname,
 			},
 		},
@@ -33,16 +33,10 @@ export default tseslint.config(
 			...reactHooks.configs.recommended.rules,
 			...react.configs.recommended.rules,
 			...react.configs['jsx-runtime'].rules,
-			'react-refresh/only-export-components': [
-				'warn',
-				{ allowConstantExport: true },
-			],
+			'react-refresh/only-export-components': ['warn', { allowConstantExport: true }],
 			// typescript
 			'@typescript-eslint/no-explicit-any': 'off',
-			'@typescript-eslint/no-unused-vars': [
-				'warn',
-				{ ignoreRestSiblings: true, argsIgnorePattern: '^_' },
-			],
+			'@typescript-eslint/no-unused-vars': ['warn', { ignoreRestSiblings: true, argsIgnorePattern: '^_' }],
 			'react/prop-types': 'off',
 			// READ-MORE: https://typescript-eslint.io/rules/consistent-type-definitions
 			'@typescript-eslint/consistent-type-definitions': ['warn', 'type'],
@@ -59,14 +53,10 @@ export default tseslint.config(
 					},
 				},
 			],
-			'@typescript-eslint/no-floating-promises': 'error',
 		},
 	},
 	{
-		files: [
-			'src/**/*.{spec,test}.{js,jsx,ts,tsx}',
-			'src/**/__tests__/**/*.{js,jsx,ts,tsx}',
-		],
+		files: ['src/**/*.{spec,test}.{js,jsx,ts,tsx}', 'src/**/__tests__/**/*.{js,jsx,ts,tsx}'],
 		extends: [testingLibrary.configs['flat/react']],
 		rules: {
 			'testing-library/no-await-sync-events': [
