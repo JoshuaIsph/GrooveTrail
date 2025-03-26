@@ -2,20 +2,18 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import React from 'react';
-import { UserxCreateDTO, UserxRole } from '../generated-skeleton-api';
+import { Checkbox, CheckboxChangeEvent } from 'primereact/checkbox';
 import { InputMask, InputMaskChangeEvent } from 'primereact/inputmask';
 import { InputText } from 'primereact/inputtext';
-import { Password } from 'primereact/password';
 import { MultiSelect } from 'primereact/multiselect';
-import { Checkbox, CheckboxChangeEvent } from 'primereact/checkbox';
+import { Password } from 'primereact/password';
+import React from 'react';
+import { UserxCreateDTO, UserxRole } from '../generated-skeleton-api';
 
 type TUserFormProps = {
 	user: UserxCreateDTO;
 	isNewUser: boolean;
-	onInputChange: (
-		event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent
-	) => void;
+	onInputChange: (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => void;
 	onRolesChange: (event: { value: string[] }) => void;
 	onUserEnabledChange: (event: CheckboxChangeEvent) => void;
 };
@@ -28,12 +26,7 @@ type TUserFormProps = {
  * @param onRolesChange callback when the roles change
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
-const UserForm: React.FC<TUserFormProps> = ({
-	user,
-	onInputChange,
-	onRolesChange,
-	onUserEnabledChange,
-}) => {
+const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange, onUserEnabledChange }) => {
 	const userRoles = Object.values(UserxRole).map((role) => ({
 		label: role,
 		value: role,
@@ -49,8 +42,11 @@ const UserForm: React.FC<TUserFormProps> = ({
 			</h5>
 			{/* create form */}
 			<div className="card p-fluid flex flex-wrap gap-3">
-				<div className="flex-auto mb-3">
-					<label htmlFor="username" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="username"
+						className="block font-bold"
+					>
 						Username
 					</label>
 					<InputText
@@ -62,8 +58,11 @@ const UserForm: React.FC<TUserFormProps> = ({
 						placeholder="Username"
 					/>
 				</div>
-				<div className="flex-auto mb-3">
-					<label htmlFor="firstName" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="firstName"
+						className="block font-bold"
+					>
 						First Name
 					</label>
 					<InputText
@@ -74,8 +73,11 @@ const UserForm: React.FC<TUserFormProps> = ({
 						placeholder="First Name"
 					/>
 				</div>
-				<div className="flex-auto mb-3">
-					<label htmlFor="lastName" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="lastName"
+						className="block font-bold"
+					>
 						Last Name
 					</label>
 					<InputText
@@ -86,8 +88,11 @@ const UserForm: React.FC<TUserFormProps> = ({
 						placeholder="Last Name"
 					/>
 				</div>
-				<div className="flex-auto mb-3">
-					<label htmlFor="email" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="email"
+						className="block font-bold"
+					>
 						E-Mail
 					</label>
 					<InputText
@@ -98,8 +103,11 @@ const UserForm: React.FC<TUserFormProps> = ({
 						placeholder="E-Mail"
 					/>
 				</div>
-				<div className="flex-auto mb-3">
-					<label htmlFor="password" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="password"
+						className="block font-bold"
+					>
 						Password
 					</label>
 					<Password
@@ -110,8 +118,11 @@ const UserForm: React.FC<TUserFormProps> = ({
 						placeholder="Password"
 					/>
 				</div>
-				<div className="flex-auto mb-3">
-					<label htmlFor="roles" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="roles"
+						className="block font-bold"
+					>
 						Roles
 					</label>
 					<MultiSelect
@@ -121,11 +132,14 @@ const UserForm: React.FC<TUserFormProps> = ({
 						options={userRoles}
 						optionLabel="label"
 						placeholder="Select Roles"
-						className="w-full md:w-20rem"
+						className="md:w-20rem w-full"
 					/>
 				</div>
-				<div className="flex-auto mb-3">
-					<label htmlFor="phone" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="phone"
+						className="block font-bold"
+					>
 						Phone
 					</label>
 					<InputMask
@@ -137,8 +151,11 @@ const UserForm: React.FC<TUserFormProps> = ({
 						value={user.phone ?? ''}
 					></InputMask>
 				</div>
-				<div className="flex-auto mb-3">
-					<label htmlFor="enabled" className="font-bold block">
+				<div className="mb-3 flex-auto">
+					<label
+						htmlFor="enabled"
+						className="block font-bold"
+					>
 						Enabled
 					</label>
 					<Checkbox

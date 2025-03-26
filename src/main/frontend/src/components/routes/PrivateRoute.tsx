@@ -2,11 +2,11 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { Navigate, Outlet } from 'react-router-dom';
-import React, { useEffect } from 'react';
 import { ProgressSpinner } from 'primereact/progressspinner';
-import { LoginsRoute } from '../../routes';
+import React, { useEffect } from 'react';
+import { Navigate, Outlet } from 'react-router-dom';
 import { useUser } from '../../Contexts/AuthenticatedUserContext';
+import { LoginsRoute } from '../../routes';
 
 /**
  * Private route component that checks if the user is authenticated. Used to protect routes.
@@ -20,9 +20,7 @@ function PrivateRoute() {
 		UNKNOWN = 0,
 	}
 
-	const [isAuthenticated, setIsAuthenticated] = React.useState<AuthStatus>(
-		AuthStatus.UNKNOWN
-	);
+	const [isAuthenticated, setIsAuthenticated] = React.useState<AuthStatus>(AuthStatus.UNKNOWN);
 
 	useEffect(() => {
 		const checkAuth = async () => {
@@ -47,11 +45,7 @@ function PrivateRoute() {
 		return <ProgressSpinner />;
 	}
 
-	return isAuthenticated === AuthStatus.AUTHENTICATED ? (
-		<Outlet />
-	) : (
-		<Navigate to={LoginsRoute.url} />
-	);
+	return isAuthenticated === AuthStatus.AUTHENTICATED ? <Outlet /> : <Navigate to={LoginsRoute.url} />;
 }
 
 export { PrivateRoute };

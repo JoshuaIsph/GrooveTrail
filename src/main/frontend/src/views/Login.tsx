@@ -2,9 +2,9 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { useNavigate } from 'react-router-dom';
+import { AlertCircle, Music } from 'lucide-react';
 import { useState } from 'react';
-import { Music, AlertCircle } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import { useUser } from '../Contexts/AuthenticatedUserContext';
 import { LoginCrud } from '../utilities/LoginCrud';
 
@@ -61,9 +61,9 @@ function Login() {
 	};
 
 	return (
-		<div className="min-h-screen flex items-center justify-center px-4">
+		<div className="flex min-h-screen items-center justify-center px-4">
 			<div className="w-full max-w-md">
-				<div className="flex justify-center mb-6">
+				<div className="mb-6 flex justify-center">
 					<div className="flex items-center gap-2">
 						<Music className="h-6 w-6 text-primary" />
 						<h1 className="text-2xl font-bold">Audio Management System</h1>
@@ -72,18 +72,17 @@ function Login() {
 
 				<Card>
 					<CardHeader className="space-y-1">
-						<CardTitle className="text-2xl font-bold text-center">
-							Login
-						</CardTitle>
-						<CardDescription className="text-center">
-							Enter your credentials to access the system
-						</CardDescription>
+						<CardTitle className="text-center text-2xl font-bold">Login</CardTitle>
+						<CardDescription className="text-center">Enter your credentials to access the system</CardDescription>
 					</CardHeader>
 					<CardContent>
-						<form onSubmit={(e) => void handleLogin(e)} className="space-y-4">
+						<form
+							onSubmit={(e) => void handleLogin(e)}
+							className="space-y-4"
+						>
 							{error && (
 								<Alert variant="destructive">
-									<AlertCircle className="h-5 w-5 my-auto" />
+									<AlertCircle className="my-auto h-5 w-5" />
 									<AlertDescription>{error}</AlertDescription>
 								</Alert>
 							)}
@@ -111,15 +110,17 @@ function Login() {
 								/>
 							</div>
 
-							<Button type="submit" className="w-full" disabled={isLoading}>
+							<Button
+								type="submit"
+								className="w-full"
+								disabled={isLoading}
+							>
 								{isLoading ? 'Logging in...' : 'Login'}
 							</Button>
 						</form>
 					</CardContent>
 					<CardFooter className="flex justify-center">
-						<p className="text-sm text-muted-foreground">
-							For demo purposes, use: admin / passwd
-						</p>
+						<p className="text-sm text-muted-foreground">For demo purposes, use: admin / passwd</p>
 					</CardFooter>
 				</Card>
 			</div>

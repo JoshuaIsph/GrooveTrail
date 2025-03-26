@@ -1,28 +1,18 @@
 {
 	"compilerOptions": {
-		// This does not work without a bundler.
-		// Ill maybe look for a workaround later if we'll need it.
 		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"]
-		},
-		"target": "es6",
-		"lib": ["dom", "dom.iterable", "esnext"],
-		"allowJs": true,
-		"skipLibCheck": true,
-		"esModuleInterop": true,
-		"allowSyntheticDefaultImports": true,
-		"strict": true,
-		"forceConsistentCasingInFileNames": true,
-		"noFallthroughCasesInSwitch": true,
-		"module": "esnext",
-		"moduleResolution": "node",
-		"resolveJsonModule": true,
-		"isolatedModules": true,
-		"noEmit": true,
-		"jsx": "react-jsx",
-		"sourceMap": true
+		}
 	},
-	"exclude": ["node_modules"],
-	"include": ["src/**/*.ts", "src/**/*.tsx"]
+	"exclude": ["dist", "node_modules", "src/generated-skeleton-api"],
+	"files": [],
+	"references": [
+		{
+			"path": "./tsconfig.app.json"
+		},
+		{
+			"path": "./tsconfig.node.json"
+		}
+	]
 }
