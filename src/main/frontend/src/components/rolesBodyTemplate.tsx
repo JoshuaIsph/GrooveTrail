@@ -1,5 +1,4 @@
 import { Tag } from 'primereact/tag';
-import React from 'react';
 import { UserxDTO } from '../generated-skeleton-api';
 
 /**

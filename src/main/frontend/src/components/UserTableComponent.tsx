@@ -4,21 +4,17 @@
  */
 import React, { useEffect, useState } from 'react';
 
+import 'primeicons/primeicons.css';
 import { Button } from 'primereact/button';
 import { Card } from 'primereact/card';
 import { InputMaskChangeEvent } from 'primereact/inputmask';
-import 'primeicons/primeicons.css';
 
-import UserListComponent from './UserListComponent';
-import UserDialog from './UserDialog';
-import DeleteDialog from './DeleteDialog';
-import { createUserxRoleArrayFromStrings } from '../utilities/userUtilities';
 import { CheckboxChangeEvent } from 'primereact/checkbox';
-import {
-	AdminControllerApi,
-	UserxCreateDTO,
-	UserxDTO,
-} from '../generated-skeleton-api';
+import { AdminControllerApi, UserxCreateDTO, UserxDTO } from '../generated-skeleton-api';
+import { createUserxRoleArrayFromStrings } from '../utilities/userUtilities';
+import DeleteDialog from './DeleteDialog';
+import UserDialog from './UserDialog';
+import UserListComponent from './UserListComponent';
 
 /**
  * Component for managing users.
@@ -26,13 +22,10 @@ import {
 const UserTable = () => {
 	const [users, setUsers] = useState<UserxDTO[]>([]);
 	const [loading, setLoading] = useState<boolean>(true);
-	const [selectedUser, setSelectedUser] = useState<
-		UserxDTO | UserxCreateDTO | null
-	>(null);
+	const [selectedUser, setSelectedUser] = useState<UserxDTO | UserxCreateDTO | null>(null);
 	const [isNewUser, setIsNewUser] = useState<boolean>(false);
 	const [dialogVisible, setDialogVisible] = useState<boolean>(false);
-	const [deleteDialogVisible, setDeleteDialogVisible] =
-		useState<boolean>(false);
+	const [deleteDialogVisible, setDeleteDialogVisible] = useState<boolean>(false);
 
 	/**
 	 * Fetch all users from the backend on mount once.
@@ -61,9 +54,7 @@ const UserTable = () => {
 	 */
 	const validateUser = (user: UserxDTO | null): boolean => {
 		if (!user) return false;
-		return (
-			user.firstName !== '' && user.lastName !== '' && user.username !== ''
-		);
+		return user.firstName !== '' && user.lastName !== '' && user.username !== '';
 	};
 
 	/**
@@ -128,11 +119,7 @@ const UserTable = () => {
 					id: userToUpdate.id,
 				})
 				.then((response) => response.data);
-			setUsers(
-				users.map((user: UserxDTO) =>
-					user.id === updatedUser.id ? updatedUser : user
-				)
-			);
+			setUsers(users.map((user: UserxDTO) => (user.id === updatedUser.id ? updatedUser : user)));
 			hideDialog();
 		} catch (error: any) {
 			console.error('Error updating user:', error);
@@ -218,9 +205,7 @@ const UserTable = () => {
 	 * Handle input changes for the user dialog.
 	 * @param event
 	 */
-	const handleInputChange = (
-		event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent
-	) => {
+	const handleInputChange = (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => {
 		if (!selectedUser) return;
 
 		const { name, value } = event.target;
@@ -253,7 +238,10 @@ const UserTable = () => {
 	};
 
 	return (
-		<Card title="User List" className="m-4">
+		<Card
+			title="User List"
+			className="m-4"
+		>
 			{/* Button that opens a new user dialog on click */}
 			<Button
 				label="Add User"

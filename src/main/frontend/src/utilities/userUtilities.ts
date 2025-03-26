@@ -11,9 +11,7 @@ import { UserxRole } from '../generated-skeleton-api';
  * @returns UserxRole[]
  * @throws Error if an invalid role is provided
  */
-export const createUserxRoleArrayFromStrings = (
-	roles: string[]
-): UserxRole[] => {
+export const createUserxRoleArrayFromStrings = (roles: string[]): UserxRole[] => {
 	return roles.map((role) => {
 		switch (role) {
 			case UserxRole.ADMIN.valueOf():

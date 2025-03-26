@@ -3,9 +3,9 @@
  * Architecture" offered by Innsbruck University.
  */
 
+import HomePage from './views/HomePage';
 import Login from './views/Login';
 import Logout from './views/Logout';
-import HomePage from './views/HomePage';
 import ManageUsers from './views/ManageUsers';
 
 /**

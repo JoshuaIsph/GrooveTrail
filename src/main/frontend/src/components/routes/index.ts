@@ -1,2 +1,2 @@
-export * from './RoleProtectedRoute';
 export * from './PrivateRoute';
+export * from './RoleProtectedRoute';

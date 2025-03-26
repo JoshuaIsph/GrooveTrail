@@ -11,11 +11,7 @@ type TRoleProtectedRouteProps = {
 function RoleProtectedRoute({ roles, matchAll }: TRoleProtectedRouteProps) {
 	const { isRole } = useUser();
 
-	return isRole(roles, matchAll) ? (
-		<Outlet />
-	) : (
-		<Navigate to={HomePageRoute.url} />
-	);
+	return isRole(roles, matchAll) ? <Outlet /> : <Navigate to={HomePageRoute.url} />;
 }
 
 export { RoleProtectedRoute };
