@@ -1,0 +1,16 @@
+services:
+  db:
+    image: postgres
+    container_name: groovetrail_db
+    restart: always
+    environment:
+      POSTGRES_DB: groovetrail
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - groovetrail_db_data:/var/lib/postgresql/data
+
+volumes:
+  groovetrail_db_data:
