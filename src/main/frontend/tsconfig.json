@@ -3,7 +3,8 @@
 		"baseUrl": ".",
 		"paths": {
 			"@/*": ["./src/*"]
-		}
+		},
+		"types": ["jest", "node"]
 	},
 	"exclude": ["dist", "node_modules", "src/generated-skeleton-api"],
 	"files": [],

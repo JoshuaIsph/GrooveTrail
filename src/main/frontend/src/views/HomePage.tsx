@@ -12,7 +12,9 @@ class HomePage extends React.Component {
 			<div>
 				<NavbarComponent />
 				<div className="App">
-					<header className="App-header"></header>
+					<header className="App-header">
+						<h1>Welcome to the Skeleton Project</h1>
+					</header>
 				</div>
 				<FooterComponent />
 			</div>

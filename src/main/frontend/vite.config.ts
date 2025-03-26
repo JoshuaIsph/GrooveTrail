@@ -45,5 +45,10 @@ export default defineConfig(() => {
 			// READ-MORE:  https://vitejs.dev/config/build-options#build-target
 			target: 'esnext',
 		},
+		test: {
+			globals: true, // Enables global test functions like `test`, `it`, etc.
+			environment: 'jsdom', // for DOM-related tests
+			setupFiles: ['./src/setupTests.ts'],
+		},
 	};
 });
