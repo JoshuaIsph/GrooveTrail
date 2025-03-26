@@ -8,6 +8,10 @@ by providing a suitable starting point.
 It utilizes Spring Boot and is configured as a Maven web application project with:
 
 This project works with Java 21.
+
+Before you start the webapp you have to run the docker container with the database: `sudo docker-compose up -d`
+You can access the db inside the container via psql if needed: `sudo docker exec -it groovetrail_db psql -U postgres -d groovetrail`
+
 Execute "mvn spring-boot:run" to start the skeleton project and install
 required js libraries.
 Change .env.example to .env (can be found in src/main/frontend) and check
