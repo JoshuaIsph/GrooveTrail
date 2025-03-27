@@ -1,16 +1,9 @@
-/**
- * This code is part of the skeleton project provided for students of the course "Software
- * Architecture" offered by Innsbruck University.
- */
 import React from 'react';
 
-import { Button } from 'primereact/button';
-import { Column } from 'primereact/column';
-import { DataTable } from 'primereact/datatable';
-
-import { Checkbox } from 'primereact/checkbox';
+import { Button, Checkbox, DataTable } from '@/components/';
+import { Column, ColumnDef, Row } from '@tanstack/react-table';
+import { ArrowUpDown, LoaderCircle, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
 import { UserxDTO } from '../generated-skeleton-api';
-import { rolesBodyTemplate } from './rolesBodyTemplate';
 
 type TUserListProps = {
 	users: UserxDTO[];
@@ -28,92 +21,95 @@ type TUserListProps = {
  */
 const UserListComponent: React.FC<TUserListProps> = ({ users, loading, onEditUser, onDeleteUser }) => {
 	/**
-	 * Renders the edit button for a user.
+	 * Renders the action buttons for a user.
 	 * @param rowData
 	 */
-	const editButtonTemplate = (rowData: UserxDTO) => {
+	const renderActionButtons = (row: Row<UserxDTO>) => {
 		return (
-			<Button
-				label={'Details'}
-				icon="pi pi-external-link"
-				onClick={() => onEditUser(rowData)}
-				aria-label={`Details for ${rowData.username}`}
-			/>
+			<div className="flex gap-2">
+				<Button
+					variant="outline"
+					size="sm"
+					onClick={() => onEditUser(row.original)}
+				>
+					<SquareArrowOutUpRight />
+					Details
+				</Button>
+				<Button
+					variant="destructive"
+					size="sm"
+					onClick={() => onDeleteUser(row.original)}
+				>
+					<Trash2 />
+					Delete
+				</Button>
+			</div>
 		);
 	};
 
 	/**
-	 * Renders the delete button for a user.
+	 * Renders the column header with a sorting button.
 	 * @param rowData
 	 */
-	const deleteButtonTemplate = (rowData: UserxDTO) => {
+	const renderSortableColumnHeader = (header: string, column: Column<UserxDTO, unknown>) => {
 		return (
 			<Button
-				label={'Delete'}
-				icon="pi pi-trash"
-				className="p-button-rounded p-button-danger"
-				onClick={() => onDeleteUser(rowData)}
-				aria-label={`Delete ${rowData.username}`}
-			/>
+				variant="ghost"
+				onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
+			>
+				{header}
+				<ArrowUpDown className="ml-2 h-4 w-4" />
+			</Button>
 		);
 	};
 
-	/**
-	 * Renders the enable button for a user.
-	 * @param rowData
-	 */
-	const enableButtonTemplate = (rowData: UserxDTO) => {
+	const columns: ColumnDef<UserxDTO>[] = [
+		{
+			accessorKey: 'username',
+			header: ({ column }) => renderSortableColumnHeader('Username', column),
+		},
+		{
+			accessorKey: 'firstName',
+			header: ({ column }) => renderSortableColumnHeader('First Name', column),
+		},
+		{
+			accessorKey: 'lastName',
+			header: ({ column }) => renderSortableColumnHeader('Last Name', column),
+		},
+		{
+			accessorKey: 'roles',
+			header: 'Roles',
+			cell: ({ row }) => row.original.roles?.join(', ') ?? 'N/A',
+		},
+		{
+			accessorKey: 'enabled',
+			header: 'Enabled',
+			cell: ({ row }) => (
+				<Checkbox
+					checked={row.original.enabled ?? false}
+					disabled
+				/>
+			),
+		},
+		{
+			id: 'actions',
+			cell: ({ row }) => renderActionButtons(row),
+		},
+	];
+
+	if (loading) {
 		return (
-			<Checkbox
-				checked={rowData.enabled ?? false}
-				disabled={true}
-				className="p-mr-2"
-			/>
+			<div>
+				<LoaderCircle />
+			</div>
 		);
-	};
+	}
 
 	return (
-		// DataTable for displaying users
 		<DataTable
-			value={users}
-			loading={loading}
-		>
-			<Column
-				field="username"
-				header="Username"
-				sortable
-			></Column>
-			<Column
-				field="firstName"
-				header="First Name"
-				sortable
-			></Column>
-			<Column
-				field="lastName"
-				header="Last Name"
-				sortable
-			></Column>
-			<Column
-				field="roles"
-				header="Roles"
-				body={rolesBodyTemplate}
-			></Column>
-			<Column
-				field="enabled"
-				header="Enabled"
-				body={enableButtonTemplate}
-			></Column>
-			<Column
-				body={editButtonTemplate}
-				exportable={false}
-				style={{ minWidth: '8rem' }}
-			></Column>
-			<Column
-				body={deleteButtonTemplate}
-				exportable={false}
-				style={{ minWidth: '8rem' }}
-			></Column>
-		</DataTable>
+			columns={columns}
+			data={users}
+		/>
 	);
 };
 

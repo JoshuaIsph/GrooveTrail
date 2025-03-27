@@ -2,10 +2,19 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { Button } from 'primereact/button';
-import { CheckboxChangeEvent } from 'primereact/checkbox';
-import { Dialog } from 'primereact/dialog';
-import { InputMaskChangeEvent } from 'primereact/inputmask';
+
+import {
+	Button,
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from '@/components';
+import { CheckedState } from '@radix-ui/react-checkbox';
+import { Check, X } from 'lucide-react';
 import React from 'react';
 import { UserxCreateDTO } from '../generated-skeleton-api';
 import UserForm from './UserForm';
@@ -16,9 +25,9 @@ type TUserDialogProps = {
 	isNewUser: boolean;
 	onHide: () => void;
 	onSubmit: () => void;
-	onInputChange: (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => void;
+	onInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 	onRolesChange: (event: { value: string[] }) => void;
-	onUserEnabledChange: (event: CheckboxChangeEvent) => void;
+	onUserEnabledChange: (checked: CheckedState, fieldName: string) => void;
 };
 
 /**
@@ -42,43 +51,46 @@ const UserDialog: React.FC<TUserDialogProps> = ({
 	onRolesChange,
 	onUserEnabledChange,
 }) => {
-	/**
-	 * Renders the footer of the dialog.
-	 */
-	const renderFooter = () => (
-		<div>
-			<Button
-				label="Cancel"
-				icon="pi pi-times"
-				onClick={onHide}
-				className="p-button-text"
-			/>
-			<Button
-				label={isNewUser ? 'Create' : 'Save'}
-				icon="pi pi-check"
-				onClick={onSubmit}
-				autoFocus
-			/>
-		</div>
-	);
-
 	return (
 		<Dialog
-			header={isNewUser ? 'Create New User' : 'Edit User'}
-			visible={visible}
-			style={{ width: '50vw' }}
-			onHide={onHide}
-			footer={renderFooter}
+			open={visible}
+			onOpenChange={(isOpen) => !isOpen && onHide()}
 		>
-			{user && (
-				<UserForm
-					user={user}
-					isNewUser={isNewUser}
-					onInputChange={onInputChange}
-					onRolesChange={onRolesChange}
-					onUserEnabledChange={onUserEnabledChange}
-				/>
-			)}
+			<DialogContent>
+				<DialogHeader>
+					<DialogTitle>{isNewUser ? 'Create New User' : 'Edit User'}</DialogTitle>
+					<DialogDescription></DialogDescription>
+				</DialogHeader>
+				{user && (
+					<UserForm
+						user={user}
+						isNewUser={isNewUser}
+						onInputChange={onInputChange}
+						onRolesChange={onRolesChange}
+						onUserEnabledChange={onUserEnabledChange}
+					/>
+				)}
+				<DialogFooter>
+					<DialogClose asChild>
+						<Button
+							type="button"
+							variant="secondary"
+						>
+							<X />
+							Cancel
+						</Button>
+					</DialogClose>
+					<Button
+						onClick={onSubmit}
+						autoFocus
+						type="button"
+						variant="secondary"
+					>
+						<Check />
+						{isNewUser ? 'Create' : 'Save'}
+					</Button>
+				</DialogFooter>
+			</DialogContent>
 		</Dialog>
 	);
 };
