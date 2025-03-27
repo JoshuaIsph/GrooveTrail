@@ -2,7 +2,7 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import 'primereact/resources/themes/lara-light-cyan/theme.css';
+//import 'primereact/resources/themes/lara-light-cyan/theme.css';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { UserProvider } from './Contexts/AuthenticatedUserContext';

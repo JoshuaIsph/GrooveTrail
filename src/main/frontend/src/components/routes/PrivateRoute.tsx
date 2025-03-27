@@ -2,7 +2,6 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { ProgressSpinner } from 'primereact/progressspinner';
 import React, { useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
 import { useUser } from '../../Contexts/AuthenticatedUserContext';
@@ -21,7 +20,6 @@ function PrivateRoute() {
 	}
 
 	const [isAuthenticated, setIsAuthenticated] = React.useState<AuthStatus>(AuthStatus.UNKNOWN);
-
 	useEffect(() => {
 		const checkAuth = async () => {
 			try {
@@ -42,7 +40,11 @@ function PrivateRoute() {
 	});
 
 	if (isAuthenticated === AuthStatus.UNKNOWN) {
-		return <ProgressSpinner />;
+		return (
+			<div className="flex h-screen items-center justify-center">
+				<div className="h-8 w-8 animate-spin rounded-full border-b-2 border-t-2 border-gray-500"></div>
+			</div>
+		);
 	}
 
 	return isAuthenticated === AuthStatus.AUTHENTICATED ? <Outlet /> : <Navigate to={LoginsRoute.url} />;

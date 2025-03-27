@@ -2,20 +2,28 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { Checkbox, CheckboxChangeEvent } from 'primereact/checkbox';
-import { InputMask, InputMaskChangeEvent } from 'primereact/inputmask';
-import { InputText } from 'primereact/inputtext';
-import { MultiSelect } from 'primereact/multiselect';
-import { Password } from 'primereact/password';
+import {
+	Button,
+	Checkbox,
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+	Input,
+	Label,
+} from '@/components';
+import { CheckedState } from '@radix-ui/react-checkbox';
 import React from 'react';
 import { UserxCreateDTO, UserxRole } from '../generated-skeleton-api';
 
 type TUserFormProps = {
 	user: UserxCreateDTO;
 	isNewUser: boolean;
-	onInputChange: (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => void;
+	onInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
 	onRolesChange: (event: { value: string[] }) => void;
-	onUserEnabledChange: (event: CheckboxChangeEvent) => void;
+	onUserEnabledChange: (checked: CheckedState, fieldName: string) => void;
 };
 
 /**
@@ -27,11 +35,6 @@ type TUserFormProps = {
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
 const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange, onUserEnabledChange }) => {
-	const userRoles = Object.values(UserxRole).map((role) => ({
-		label: role,
-		value: role,
-	}));
-
 	return (
 		<div>
 			<h1>
@@ -43,13 +46,13 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 			{/* create form */}
 			<div className="card p-fluid flex flex-wrap gap-3">
 				<div className="mb-3 flex-auto">
-					<label
+					<Label
 						htmlFor="username"
 						className="block font-bold"
 					>
 						Username
-					</label>
-					<InputText
+					</Label>
+					<Input
 						id="username"
 						name="username"
 						value={user.username}
@@ -59,13 +62,13 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 					/>
 				</div>
 				<div className="mb-3 flex-auto">
-					<label
+					<Label
 						htmlFor="firstName"
 						className="block font-bold"
 					>
 						First Name
-					</label>
-					<InputText
+					</Label>
+					<Input
 						id="firstName"
 						name="firstName"
 						value={user.firstName}
@@ -74,13 +77,13 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 					/>
 				</div>
 				<div className="mb-3 flex-auto">
-					<label
+					<Label
 						htmlFor="lastName"
 						className="block font-bold"
 					>
 						Last Name
-					</label>
-					<InputText
+					</Label>
+					<Input
 						id="lastName"
 						name="lastName"
 						value={user.lastName}
@@ -89,13 +92,13 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 					/>
 				</div>
 				<div className="mb-3 flex-auto">
-					<label
+					<Label
 						htmlFor="email"
 						className="block font-bold"
 					>
 						E-Mail
-					</label>
-					<InputText
+					</Label>
+					<Input
 						id="email"
 						name="email"
 						value={user.email ?? ''}
@@ -104,13 +107,13 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 					/>
 				</div>
 				<div className="mb-3 flex-auto">
-					<label
+					<Label
 						htmlFor="password"
 						className="block font-bold"
 					>
 						Password
-					</label>
-					<Password
+					</Label>
+					<Input
 						id="password"
 						name="password"
 						value={user.password}
@@ -119,21 +122,42 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 					/>
 				</div>
 				<div className="mb-3 flex-auto">
-					<label
+					<Label
 						htmlFor="roles"
 						className="block font-bold"
 					>
 						Roles
-					</label>
-					<MultiSelect
-						name="roles"
-						value={user.roles}
-						onChange={onRolesChange}
-						options={userRoles}
-						optionLabel="label"
-						placeholder="Select Roles"
-						className="md:w-20rem w-full"
-					/>
+					</Label>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button
+								variant="outline"
+								className="w-[180px]"
+							>
+								{user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'Select Roles'}
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent className="w-56">
+							<DropdownMenuLabel>Roles</DropdownMenuLabel>
+							<DropdownMenuSeparator />
+							{Object.values(UserxRole).map((role) => (
+								<DropdownMenuCheckboxItem
+									key={role}
+									checked={user.roles?.includes(role) ?? false}
+									onCheckedChange={() => {
+										const roles = user.roles ?? [];
+										const isSelected = roles.includes(role);
+										const updatedRoles = isSelected
+											? roles.filter((r) => r !== role) // Remove role if already selected
+											: [...roles, role]; // Add role if not selected
+										onRolesChange({ value: updatedRoles }); // Call the handler with updated roles
+									}}
+								>
+									{role}
+								</DropdownMenuCheckboxItem>
+							))}
+						</DropdownMenuContent>
+					</DropdownMenu>
 				</div>
 				<div className="mb-3 flex-auto">
 					<label
@@ -142,14 +166,13 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 					>
 						Phone
 					</label>
-					<InputMask
+					<Input
 						id="phone"
 						name="phone"
-						mask="+99 999 9999999"
 						onChange={onInputChange}
 						placeholder="+43 123 1234567"
 						value={user.phone ?? ''}
-					></InputMask>
+					></Input>
 				</div>
 				<div className="mb-3 flex-auto">
 					<label
@@ -162,7 +185,7 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 						id="enabled"
 						name="enabled"
 						style={{ float: 'right' }}
-						onChange={onUserEnabledChange}
+						onCheckedChange={(checked) => onUserEnabledChange(checked, 'enabled')}
 						checked={user.enabled ?? false}
 					></Checkbox>
 				</div>

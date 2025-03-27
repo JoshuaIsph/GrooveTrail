@@ -4,12 +4,9 @@
  */
 import React, { useEffect, useState } from 'react';
 
-import 'primeicons/primeicons.css';
-import { Button } from 'primereact/button';
-import { Card } from 'primereact/card';
-import { InputMaskChangeEvent } from 'primereact/inputmask';
-
-import { CheckboxChangeEvent } from 'primereact/checkbox';
+import { Button, Card, CardTitle } from '@/components';
+import { CheckedState } from '@radix-ui/react-checkbox';
+import { Plus } from 'lucide-react';
 import { AdminControllerApi, UserxCreateDTO, UserxDTO } from '../generated-skeleton-api';
 import { createUserxRoleArrayFromStrings } from '../utilities/userUtilities';
 import DeleteDialog from './DeleteDialog';
@@ -205,7 +202,7 @@ const UserTable = () => {
 	 * Handle input changes for the user dialog.
 	 * @param event
 	 */
-	const handleInputChange = (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => {
+	const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
 		if (!selectedUser) return;
 
 		const { name, value } = event.target;
@@ -217,12 +214,9 @@ const UserTable = () => {
 	 * Handle user enabled change for the user dialog.
 	 * @param event
 	 */
-	const handleUserEnabledChange = (event: CheckboxChangeEvent) => {
+	const handleUserEnabledChange = (checked: CheckedState, fieldName: string) => {
 		if (!selectedUser) return;
-
-		const { name, checked } = event.target;
-
-		setSelectedUser({ ...selectedUser, [name]: checked });
+		setSelectedUser({ ...selectedUser, [fieldName]: checked });
 	};
 
 	/**
@@ -238,18 +232,13 @@ const UserTable = () => {
 	};
 
 	return (
-		<Card
-			title="User List"
-			className="m-4"
-		>
+		<Card>
+			<CardTitle>User List</CardTitle>
 			{/* Button that opens a new user dialog on click */}
-			<Button
-				label="Add User"
-				icon="pi pi-plus"
-				className="p-button-raised p-button-rounded"
-				style={{ marginBottom: '10px' }}
-				onClick={openNewUserDialog}
-			/>
+			<Button onClick={openNewUserDialog}>
+				<Plus />
+				Add User
+			</Button>
 			<UserListComponent
 				users={users}
 				loading={loading}
