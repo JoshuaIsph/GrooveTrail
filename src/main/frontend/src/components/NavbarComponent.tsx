@@ -2,56 +2,42 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import {
-	NavigationMenu,
-	NavigationMenuContent,
-	NavigationMenuItem,
-	NavigationMenuLink,
-	NavigationMenuList,
-	NavigationMenuTrigger,
-} from '@/components';
 import React from 'react';
-import { Link } from 'react-router-dom';
-import { useUser } from '../Contexts/AuthenticatedUserContext';
-import { HomePageRoute, ManageUsersRoute } from '../routes';
+import {Menubar} from "primereact/menubar";
+import {HomePageRoute, ManageUsersRoute} from "../routes";
+import {useUser} from "../Contexts/AuthenticatedUserContext";
 
 /**
  * Navbar component.
  * TODO: Improve this component to make adding new menu items easier.
  */
 const NavbarComponent: React.FC = () => {
-	const { isAdmin } = useUser();
+    const {isAdmin} = useUser();
 
-	return (
-		<NavigationMenu>
-			<NavigationMenuList>
-				<NavigationMenuItem>
-					<NavigationMenuLink asChild>
-						<Link to={HomePageRoute.url}>Home</Link>
-					</NavigationMenuLink>
-				</NavigationMenuItem>
-				{isAdmin() && (
-					<NavigationMenuItem>
-						<NavigationMenuTrigger>Admin Submenu</NavigationMenuTrigger>
-						<NavigationMenuContent>
-							<ul className="gap-3 p-5 md:w-[400px] lg:w-[500px]">
-								<li className="row-span-3">
-									<NavigationMenuLink asChild>
-										<Link to={ManageUsersRoute.url}>Manage Users</Link>
-									</NavigationMenuLink>
-								</li>
-							</ul>
-						</NavigationMenuContent>
-					</NavigationMenuItem>
-				)}
-				<NavigationMenuItem>
-					<NavigationMenuLink asChild>
-						<Link to="/logout">Logout</Link>
-					</NavigationMenuLink>
-				</NavigationMenuItem>
-			</NavigationMenuList>
-		</NavigationMenu>
-	);
-};
+    const items = [{
+        label: 'Home', icon: 'pi pi-home', url: HomePageRoute.url
+    }, {
+        label: 'Admin Submenu', icon: 'pi pi-star',
+        items: [{
+            label: 'Manage Users', icon: 'pi pi-star', url: ManageUsersRoute.url
+        }]
+    }, {
+        label: "Logout", icon: "pi pi-sign-out", url: "/logout"
+    }];
+
+    const getItems = () => {
+        if (isAdmin()) {
+            return items;
+        } else {
+            return items.filter(item => item.label !== "Admin Submenu");
+        }
+    }
+
+    return (
+        <div className="card">
+            <Menubar model={getItems()}/>
+        </div>
+    );
+}
 
 export default NavbarComponent;

@@ -1,17 +1,24 @@
-import React from 'react';
+/**
+ * This code is part of the skeleton project provided for students of the course "Software
+ * Architecture" offered by Innsbruck University.
+ */
+import React from "react";
 
-import { Button, Checkbox, DataTable } from '@/components/';
-import { Column, ColumnDef, Row } from '@tanstack/react-table';
-import { ArrowUpDown, LoaderCircle, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
-import { UserxDTO } from '../generated-skeleton-api';
-import { rolesBodyTemplate } from './rolesBodyTemplate';
+import {Button} from "primereact/button";
+import {Column} from "primereact/column";
+import {DataTable} from "primereact/datatable";
 
-type TUserListProps = {
-	users: UserxDTO[];
-	loading: boolean;
-	onEditUser: (user: UserxDTO) => void;
-	onDeleteUser: (user: UserxDTO) => void;
-};
+import {Checkbox} from "primereact/checkbox";
+import {rolesBodyTemplate} from "./rolesBodyTemplate";
+import {UserxDTO} from "../generated-skeleton-api";
+
+interface UserListProps {
+    users: UserxDTO[];
+    loading: boolean;
+    onEditUser: (user: UserxDTO) => void;
+    onDeleteUser: (user: UserxDTO) => void;
+}
+
 
 /**
  * Component for displaying a list of users in a DataTable.
@@ -20,98 +27,63 @@ type TUserListProps = {
  * @param onEditUser callback when a user is edited
  * @param onDeleteUser callback when a user is deleted
  */
-const UserListComponent: React.FC<TUserListProps> = ({ users, loading, onEditUser, onDeleteUser }) => {
-	/**
-	 * Renders the action buttons for a user.
-	 * @param rowData
-	 */
-	const renderActionButtons = (row: Row<UserxDTO>) => {
-		return (
-			<div className="flex gap-2">
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() => onEditUser(row.original)}
-				>
-					<SquareArrowOutUpRight />
-					Details
-				</Button>
-				<Button
-					variant="destructive"
-					size="sm"
-					onClick={() => onDeleteUser(row.original)}
-				>
-					<Trash2 />
-					Delete
-				</Button>
-			</div>
-		);
-	};
+const UserListComponent: React.FC<UserListProps> = ({users, loading, onEditUser, onDeleteUser}) => {
 
-	/**
-	 * Renders the column header with a sorting button.
-	 * @param rowData
-	 */
-	const renderSortableColumnHeader = (header: string, column: Column<UserxDTO, unknown>) => {
-		return (
-			<Button
-				variant="ghost"
-				onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-			>
-				{header}
-				<ArrowUpDown className="ml-2 h-4 w-4" />
-			</Button>
-		);
-	};
+    /**
+     * Renders the edit button for a user.
+     * @param rowData
+     */
+    const editButtonTemplate = (rowData: UserxDTO) => {
+        return (<Button
+            label={"Details"}
+            icon="pi pi-external-link"
+            onClick={() => onEditUser(rowData)}
+            aria-label={`Details for ${rowData.username}`}
+        />);
+    };
 
-	const columns: ColumnDef<UserxDTO>[] = [
-		{
-			accessorKey: 'username',
-			header: ({ column }) => renderSortableColumnHeader('Username', column),
-		},
-		{
-			accessorKey: 'firstName',
-			header: ({ column }) => renderSortableColumnHeader('First Name', column),
-		},
-		{
-			accessorKey: 'lastName',
-			header: ({ column }) => renderSortableColumnHeader('Last Name', column),
-		},
-		{
-			accessorKey: 'roles',
-			header: 'Roles',
-			cell: ({ row }) => rolesBodyTemplate(row.original),
-		},
-		{
-			accessorKey: 'enabled',
-			header: 'Enabled',
-			cell: ({ row }) => (
-				<Checkbox
-					checked={row.original.enabled ?? false}
-					disabled
-				/>
-			),
-		},
-		{
-			id: 'actions',
-			cell: ({ row }) => renderActionButtons(row),
-		},
-	];
+    /**
+     * Renders the delete button for a user.
+     * @param rowData
+     */
+    const deleteButtonTemplate = (rowData: UserxDTO) => {
+        return (
+            <Button
+                label={"Delete"}
+                icon="pi pi-trash"
+                className="p-button-rounded p-button-danger"
+                onClick={() => onDeleteUser(rowData)}
+                aria-label={`Delete ${rowData.username}`}
+            />
+        );
+    }
 
-	if (loading) {
-		return (
-			<div>
-				<LoaderCircle />
-			</div>
-		);
-	}
+    /**
+     * Renders the enable button for a user.
+     * @param rowData
+     */
+    const enableButtonTemplate = (rowData: UserxDTO) => {
+        return (
+            <Checkbox checked={rowData.enabled ?? false} disabled={true}
+                      className="p-mr-2"/>
+        )
+    }
 
-	return (
-		<DataTable
-			columns={columns}
-			data={users}
-		/>
-	);
+
+    return (
+        // DataTable for displaying users
+        <DataTable value={users} loading={loading}>
+            <Column field="username" header="Username" sortable></Column>
+            <Column field="firstName" header="First Name" sortable></Column>
+            <Column field="lastName" header="Last Name" sortable></Column>
+            <Column field="roles" header="Roles" body={rolesBodyTemplate}></Column>
+            <Column field="enabled" header="Enabled" body={enableButtonTemplate}></Column>
+            <Column body={editButtonTemplate} exportable={false}
+                    style={{minWidth: '8rem'}}></Column>
+            <Column body={deleteButtonTemplate} exportable={false}
+                    style={{minWidth: '8rem'}}></Column>
+        </DataTable>
+    )
 };
 
 export default UserListComponent;

@@ -2,33 +2,25 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-
-import {
-	Button,
-	Dialog,
-	DialogClose,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/components';
-import { CheckedState } from '@radix-ui/react-checkbox';
-import { Check, X } from 'lucide-react';
 import React from 'react';
-import { UserxCreateDTO } from '../generated-skeleton-api';
+import {Dialog} from 'primereact/dialog';
+import {Button} from "primereact/button";
 import UserForm from './UserForm';
+import {InputMaskChangeEvent} from "primereact/inputmask";
+import {CheckboxChangeEvent} from "primereact/checkbox";
+import {UserxCreateDTO} from "../generated-skeleton-api";
 
-type TUserDialogProps = {
-	visible: boolean;
-	user: UserxCreateDTO | null;
-	isNewUser: boolean;
-	onHide: () => void;
-	onSubmit: () => void;
-	onInputChange: (event: React.ChangeEvent<HTMLInputElement>) => void;
-	onRolesChange: (event: { value: string[] }) => void;
-	onUserEnabledChange: (checked: CheckedState, fieldName: string) => void;
-};
+
+interface UserDialogProps {
+    visible: boolean;
+    user: UserxCreateDTO | null;
+    isNewUser: boolean;
+    onHide: () => void;
+    onSubmit: () => void;
+    onInputChange: (event: React.ChangeEvent<HTMLInputElement> | InputMaskChangeEvent) => void;
+    onRolesChange: (event: { value: string[] }) => void;
+    onUserEnabledChange: (event: CheckboxChangeEvent) => void;
+}
 
 /**
  * Dialog for creating or editing a user.
@@ -41,58 +33,47 @@ type TUserDialogProps = {
  * @param onRolesChange callback when the roles change
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
-const UserDialog: React.FC<TUserDialogProps> = ({
-	visible,
-	user,
-	isNewUser,
-	onHide,
-	onSubmit,
-	onInputChange,
-	onRolesChange,
-	onUserEnabledChange,
-}) => {
-	return (
-		<Dialog
-			open={visible}
-			onOpenChange={(isOpen) => !isOpen && onHide()}
-		>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>{isNewUser ? 'Create New User' : 'Edit User'}</DialogTitle>
-					<DialogDescription></DialogDescription>
-				</DialogHeader>
-				{user && (
-					<UserForm
-						user={user}
-						isNewUser={isNewUser}
-						onInputChange={onInputChange}
-						onRolesChange={onRolesChange}
-						onUserEnabledChange={onUserEnabledChange}
-					/>
-				)}
-				<DialogFooter>
-					<DialogClose asChild>
-						<Button
-							type="button"
-							variant="secondary"
-						>
-							<X />
-							Cancel
-						</Button>
-					</DialogClose>
-					<Button
-						onClick={onSubmit}
-						autoFocus
-						type="button"
-						variant="secondary"
-					>
-						<Check />
-						{isNewUser ? 'Create' : 'Save'}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
-	);
+const UserDialog: React.FC<UserDialogProps> = ({
+                                                   visible,
+                                                   user,
+                                                   isNewUser,
+                                                   onHide,
+                                                   onSubmit,
+                                                   onInputChange,
+                                                   onRolesChange,
+                                                   onUserEnabledChange
+                                               }) => {
+
+    /**
+     * Renders the footer of the dialog.
+     */
+    const renderFooter = () => (
+        <div>
+            <Button label="Cancel" icon="pi pi-times" onClick={onHide} className="p-button-text"/>
+            <Button label={isNewUser ? "Create" : "Save"} icon="pi pi-check" onClick={onSubmit}
+                    autoFocus/>
+        </div>
+    );
+
+    return (
+        <Dialog
+            header={isNewUser ? "Create New User" : "Edit User"}
+            visible={visible}
+            style={{width: '50vw'}}
+            onHide={onHide}
+            footer={renderFooter}
+        >
+            {user && (
+                <UserForm
+                    user={user}
+                    isNewUser={isNewUser}
+                    onInputChange={onInputChange}
+                    onRolesChange={onRolesChange}
+                    onUserEnabledChange={onUserEnabledChange}
+                />
+            )}
+        </Dialog>
+    );
 };
 
 export default UserDialog;

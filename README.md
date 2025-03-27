@@ -8,17 +8,12 @@ by providing a suitable starting point.
 It utilizes Spring Boot and is configured as a Maven web application project with:
 
 This project works with Java 21.
-
-Before you start the webapp you have to run the docker container with the database: `sudo docker-compose up -d`
-You can access the db inside the container via psql if needed: `sudo docker exec -it groovetrail_db psql -U postgres -d groovetrail`
-
-Execute `mvn spring-boot:run` to start the skeleton project and install
+Execute "mvn spring-boot:run" to start the skeleton project and install
 required js libraries.
-To change the frontend env, go to the `src/main/frontend/env` directory and create a `.env.development` file.
-You can copy the dev configuration from the `.env.example` file.
-Execute `npm run dev` in the folder `src/main/frontend` to start the frontend,
-which you can access at http://localhost:3000/ .
-For more available FE comands read the ([README](./src/main/frontend/)).
+Change .env.example to .env (can be found in src/main/frontend) and check
+that the URL is set to "localhost:8080" before starting the frontend.
+Execute "npm start" in the folder src/main/frontend to start the frontend,
+which you can access at http://localhost:3000/ ([see also frontend README](./src/main/frontend/))
 
 This project integrates Springdoc OpenAPI with Swagger UI. You can access the generated API documentation
 at: http://localhost:8080/swagger-ui.html.
