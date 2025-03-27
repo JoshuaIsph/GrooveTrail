@@ -4,6 +4,7 @@ import { Button, Checkbox, DataTable } from '@/components/';
 import { Column, ColumnDef, Row } from '@tanstack/react-table';
 import { ArrowUpDown, LoaderCircle, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
 import { UserxDTO } from '../generated-skeleton-api';
+import { rolesBodyTemplate } from './rolesBodyTemplate';
 
 type TUserListProps = {
 	users: UserxDTO[];
@@ -79,7 +80,7 @@ const UserListComponent: React.FC<TUserListProps> = ({ users, loading, onEditUse
 		{
 			accessorKey: 'roles',
 			header: 'Roles',
-			cell: ({ row }) => row.original.roles?.join(', ') ?? 'N/A',
+			cell: ({ row }) => rolesBodyTemplate(row.original),
 		},
 		{
 			accessorKey: 'enabled',

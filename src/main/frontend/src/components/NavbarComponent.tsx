@@ -2,8 +2,16 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { Menubar } from 'primereact/menubar';
+import {
+	NavigationMenu,
+	NavigationMenuContent,
+	NavigationMenuItem,
+	NavigationMenuLink,
+	NavigationMenuList,
+	NavigationMenuTrigger,
+} from '@/components';
 import React from 'react';
+import { Link } from 'react-router-dom';
 import { useUser } from '../Contexts/AuthenticatedUserContext';
 import { HomePageRoute, ManageUsersRoute } from '../routes';
 
@@ -14,42 +22,40 @@ import { HomePageRoute, ManageUsersRoute } from '../routes';
 const NavbarComponent: React.FC = () => {
 	const { isAdmin } = useUser();
 
-	const items = [
-		{
-			label: 'Home',
-			icon: 'pi pi-home',
-			url: HomePageRoute.url,
-		},
-		{
-			label: 'Admin Submenu',
-			icon: 'pi pi-star',
-			items: [
-				{
-					label: 'Manage Users',
-					icon: 'pi pi-star',
-					url: ManageUsersRoute.url,
-				},
-			],
-		},
-		{
-			label: 'Logout',
-			icon: 'pi pi-sign-out',
-			url: '/logout',
-		},
-	];
-
-	const getItems = () => {
-		if (isAdmin()) {
-			return items;
-		} else {
-			return items.filter((item) => item.label !== 'Admin Submenu');
-		}
-	};
-
 	return (
-		<div className="card">
-			<Menubar model={getItems()} />
-		</div>
+		<NavigationMenu>
+			<NavigationMenuList>
+				<NavigationMenuItem>
+					<Link to={HomePageRoute.url}>
+						<NavigationMenuLink>Home</NavigationMenuLink>
+					</Link>
+				</NavigationMenuItem>
+				{isAdmin() && (
+					<NavigationMenuItem>
+						<NavigationMenuTrigger>Admin Submenu</NavigationMenuTrigger>
+						<NavigationMenuContent>
+							<ul className="gap-3 p-6 md:w-[400px] lg:w-[500px]">
+								<li className="row-span-3">
+									<NavigationMenuLink asChild>
+										<a
+											className="from-muted/50 flex h-full w-full select-none flex-col justify-end rounded-md bg-gradient-to-b to-muted p-6 no-underline outline-none focus:shadow-md"
+											href={ManageUsersRoute.url}
+										>
+											Manage Users
+										</a>
+									</NavigationMenuLink>
+								</li>
+							</ul>
+						</NavigationMenuContent>
+					</NavigationMenuItem>
+				)}
+				<NavigationMenuItem>
+					<Link to="/logout">
+						<NavigationMenuLink>Logout</NavigationMenuLink>
+					</Link>
+				</NavigationMenuItem>
+			</NavigationMenuList>
+		</NavigationMenu>
 	);
 };
 

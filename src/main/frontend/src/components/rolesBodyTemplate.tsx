@@ -1,4 +1,4 @@
-import { Tag } from 'primereact/tag';
+import { Badge } from '@/components';
 import { UserxDTO } from '../generated-skeleton-api';
 
 /**
@@ -11,12 +11,12 @@ export const rolesBodyTemplate = (rowData: UserxDTO) => {
 		<>
 			{[...rowData.roles].map((role) => {
 				return (
-					<Tag
+					<Badge
 						key={role}
-						value={role}
-						severity="info"
-						style={{ marginRight: '.5em' }}
-					/>
+						variant="default"
+					>
+						{role}
+					</Badge>
 				);
 			})}
 		</>
