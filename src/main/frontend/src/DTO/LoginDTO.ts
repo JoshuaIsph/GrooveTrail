@@ -6,7 +6,7 @@
 /**
  * Login DTO
  */
-export interface LoginDTO {
-    username: string;
-    password: string;
-}
+export type TLoginDTO = {
+	username: string;
+	password: string;
+};

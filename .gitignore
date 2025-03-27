@@ -205,6 +205,11 @@ web_modules/
 .env.production.local
 .env.local
 
+src/main/frontend/env/*
+!src/main/frontend/env/.env.example
+
+
+
 # parcel-bundler cache (https://parceljs.org/)
 .cache
 .parcel-cache
