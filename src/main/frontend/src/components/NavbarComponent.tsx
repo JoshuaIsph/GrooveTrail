@@ -26,23 +26,18 @@ const NavbarComponent: React.FC = () => {
 		<NavigationMenu>
 			<NavigationMenuList>
 				<NavigationMenuItem>
-					<Link to={HomePageRoute.url}>
-						<NavigationMenuLink>Home</NavigationMenuLink>
-					</Link>
+					<NavigationMenuLink asChild>
+						<Link to={HomePageRoute.url}>Home</Link>
+					</NavigationMenuLink>
 				</NavigationMenuItem>
 				{isAdmin() && (
 					<NavigationMenuItem>
 						<NavigationMenuTrigger>Admin Submenu</NavigationMenuTrigger>
 						<NavigationMenuContent>
-							<ul className="gap-3 p-6 md:w-[400px] lg:w-[500px]">
+							<ul className="gap-3 p-5 md:w-[400px] lg:w-[500px]">
 								<li className="row-span-3">
 									<NavigationMenuLink asChild>
-										<a
-											className="from-muted/50 flex h-full w-full select-none flex-col justify-end rounded-md bg-gradient-to-b to-muted p-6 no-underline outline-none focus:shadow-md"
-											href={ManageUsersRoute.url}
-										>
-											Manage Users
-										</a>
+										<Link to={ManageUsersRoute.url}>Manage Users</Link>
 									</NavigationMenuLink>
 								</li>
 							</ul>
@@ -50,9 +45,9 @@ const NavbarComponent: React.FC = () => {
 					</NavigationMenuItem>
 				)}
 				<NavigationMenuItem>
-					<Link to="/logout">
-						<NavigationMenuLink>Logout</NavigationMenuLink>
-					</Link>
+					<NavigationMenuLink asChild>
+						<Link to="/logout">Logout</Link>
+					</NavigationMenuLink>
 				</NavigationMenuItem>
 			</NavigationMenuList>
 		</NavigationMenu>

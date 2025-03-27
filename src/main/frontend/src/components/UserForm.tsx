@@ -2,7 +2,18 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { Checkbox, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components';
+import {
+	Button,
+	Checkbox,
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
+	DropdownMenuTrigger,
+	Input,
+	Label,
+} from '@/components';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import React from 'react';
 import { UserxCreateDTO, UserxRole } from '../generated-skeleton-api';
@@ -117,33 +128,36 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 					>
 						Roles
 					</Label>
-					<Select>
-						<SelectTrigger className="w-[180px]">
-							<SelectValue>{user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'Select Roles'}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button
+								variant="outline"
+								className="w-[180px]"
+							>
+								{user.roles && user.roles.length > 0 ? user.roles.join(', ') : 'Select Roles'}
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent className="w-56">
+							<DropdownMenuLabel>Roles</DropdownMenuLabel>
+							<DropdownMenuSeparator />
 							{Object.values(UserxRole).map((role) => (
-								<SelectItem
+								<DropdownMenuCheckboxItem
 									key={role}
-									value={role}
-									onClick={() => {
+									checked={user.roles?.includes(role) ?? false}
+									onCheckedChange={() => {
 										const roles = user.roles ?? [];
 										const isSelected = roles.includes(role);
-										const updatedRoles = isSelected ? roles.filter((r) => r !== role) : [...roles, role];
-										onRolesChange({ value: updatedRoles });
+										const updatedRoles = isSelected
+											? roles.filter((r) => r !== role) // Remove role if already selected
+											: [...roles, role]; // Add role if not selected
+										onRolesChange({ value: updatedRoles }); // Call the handler with updated roles
 									}}
 								>
-									<div className="flex items-center">
-										<Checkbox
-											checked={user.roles?.includes(role) ?? false}
-											className="mr-2"
-										/>
-										{role}
-									</div>
-								</SelectItem>
+									{role}
+								</DropdownMenuCheckboxItem>
 							))}
-						</SelectContent>
-					</Select>
+						</DropdownMenuContent>
+					</DropdownMenu>
 				</div>
 				<div className="mb-3 flex-auto">
 					<label
