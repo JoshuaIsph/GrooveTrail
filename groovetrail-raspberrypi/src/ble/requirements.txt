@@ -1,0 +1,4 @@
+bleak==0.20.0
+asyncio
+psycopg2-binary  # For PostgreSQL support if you're using it
+requests
