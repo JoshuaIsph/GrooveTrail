@@ -192,13 +192,24 @@
                             <npmVersion>10.8.1</npmVersion>
                         </configuration>
                     </execution>
+
                     <execution>
-                        <id>npm install</id>
+                        <id>install pnpm</id>
                         <goals>
                             <goal>npm</goal>
                         </goals>
                         <configuration>
-                            <arguments>install</arguments>
+                            <arguments>install -g pnpm</arguments> <!-- Install pnpm globally using npm -->
+                        </configuration>
+                    </execution>
+
+                    <execution>
+                        <id>pnpm install</id>
+                        <goals>
+                            <goal>npm</goal>
+                        </goals>
+                        <configuration>
+                            <arguments>exec -- pnpm install</arguments>
                             <skip>${skip.frontend}</skip>
                         </configuration>
                     </execution>
