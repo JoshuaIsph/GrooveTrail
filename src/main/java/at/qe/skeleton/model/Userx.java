@@ -56,12 +56,6 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
 
   boolean enabled;
 
-  @OneToMany(mappedBy = "userx", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-  private List<Playlist> playlists;
-
-  @ManyToOne(optional = false)
-  @JoinColumn(name = "net_id", nullable = false)
-  private Net net;
   
   public String getUsername() {
     return username;

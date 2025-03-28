@@ -19,8 +19,8 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Cluster> clusters;
 
-    @OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Userx> users;
+    /*@OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Userx> users;*/
 
 
     @Override
