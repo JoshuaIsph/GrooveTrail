@@ -2,12 +2,6 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { AlertCircle, Music } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { useUser } from '../Contexts/AuthenticatedUserContext';
-import { LoginCrud } from '../utilities/LoginCrud';
-
 import {
 	Alert,
 	AlertDescription,
@@ -20,9 +14,14 @@ import {
 	CardTitle,
 	Input,
 	Label,
-} from '../components';
+} from '@/components';
+import { useUser } from '@/Contexts';
+import { LoginCrud } from '@/utilities';
+import { AlertCircle, Music } from 'lucide-react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 
-function Login() {
+export function Login() {
 	const [username, setUsername] = useState('');
 	const [password, setPassword] = useState('');
 	const [isLoading, setIsLoading] = useState(false);
@@ -127,5 +126,3 @@ function Login() {
 		</div>
 	);
 }
-
-export default Login;

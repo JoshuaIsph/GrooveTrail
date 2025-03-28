@@ -2,11 +2,18 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components';
-import { DialogDescription } from '@radix-ui/react-dialog';
+import {
+	Button,
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+} from '@/components';
+import { UserxDTO } from '@/generated-skeleton-api';
 import { Trash2, X } from 'lucide-react';
 import React from 'react';
-import { UserxDTO } from '../generated-skeleton-api';
 
 type TDeleteDialogProps = {
 	visible: boolean;
@@ -25,7 +32,7 @@ type TDeleteDialogProps = {
  *
  * @returns the delete dialog
  */
-const DeleteDialog: React.FC<TDeleteDialogProps> = ({ visible, onHide, onDelete, user }) => {
+export const DeleteDialog: React.FC<TDeleteDialogProps> = ({ visible, onHide, onDelete, user }) => {
 	/**
 	 * Renders the contents of the delete dialog.
 	 */
@@ -74,5 +81,3 @@ const DeleteDialog: React.FC<TDeleteDialogProps> = ({ visible, onHide, onDelete,
 		</Dialog>
 	);
 };
-
-export default DeleteDialog;

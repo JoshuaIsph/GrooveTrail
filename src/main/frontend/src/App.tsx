@@ -3,12 +3,12 @@
  * Architecture" offered by Innsbruck University.
  */
 //import 'primereact/resources/themes/lara-light-cyan/theme.css';
+import { PrivateRoute, RoleProtectedRoute } from '@/components';
+import { UserProvider } from '@/Contexts';
+import { UserxRole } from '@/generated-skeleton-api';
+import { HomePageRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from '@/routes';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import { UserProvider } from './Contexts/AuthenticatedUserContext';
-import { PrivateRoute, RoleProtectedRoute } from './components';
-import { UserxRole } from './generated-skeleton-api';
-import { HomePageRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from './routes';
 import './styles/App.css';
 
 const App: React.FC = () => {

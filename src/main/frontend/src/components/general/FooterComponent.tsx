@@ -1,7 +1,6 @@
+import { rolesBodyTemplate } from '@/components';
+import { useUser } from '@/Contexts';
 import React from 'react';
-import { useUser } from '../Contexts/AuthenticatedUserContext';
-import '../styles/Footer.css';
-import { rolesBodyTemplate } from './rolesBodyTemplate';
 
 export const FooterComponent: React.FC = () => {
 	// get user context

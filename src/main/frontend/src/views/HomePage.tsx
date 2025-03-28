@@ -2,11 +2,10 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
+import { FooterComponent, NavbarComponent } from '@/components';
 import React from 'react';
-import { FooterComponent } from '../components/FooterComponent';
-import NavbarComponent from '../components/NavbarComponent';
 
-class HomePage extends React.Component {
+export class HomePage extends React.Component {
 	render() {
 		return (
 			<div>
@@ -21,5 +20,3 @@ class HomePage extends React.Component {
 		);
 	}
 }
-
-export default HomePage;

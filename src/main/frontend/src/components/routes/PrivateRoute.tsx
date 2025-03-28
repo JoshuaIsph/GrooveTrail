@@ -2,10 +2,10 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
+import { useUser } from '@/Contexts';
+import { LoginsRoute } from '@/routes';
 import React, { useEffect } from 'react';
 import { Navigate, Outlet } from 'react-router-dom';
-import { useUser } from '../../Contexts/AuthenticatedUserContext';
-import { LoginsRoute } from '../../routes';
 
 /**
  * Private route component that checks if the user is authenticated. Used to protect routes.
