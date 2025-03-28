@@ -9,7 +9,6 @@ import { UserxRole } from '@/generated-skeleton-api';
 import { HomePageRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from '@/routes';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
-import './styles/App.css';
 
 const App: React.FC = () => {
 	return (

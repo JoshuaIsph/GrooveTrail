@@ -4,7 +4,6 @@
  */
 import { FooterComponent, NavbarComponent, UserTable } from '@/components';
 import React from 'react';
-import '../styles/App.css';
 
 export class ManageUsers extends React.Component {
 	render() {
