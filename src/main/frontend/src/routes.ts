@@ -3,10 +3,7 @@
  * Architecture" offered by Innsbruck University.
  */
 
-import HomePage from './views/HomePage';
-import Login from './views/Login';
-import Logout from './views/Logout';
-import ManageUsers from './views/ManageUsers';
+import { HomePage, Login, Logout, ManageUsers } from '@/views';
 
 /**
  * Define the routes of the application.

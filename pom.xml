@@ -192,8 +192,9 @@
                             <npmVersion>10.8.1</npmVersion>
                         </configuration>
                     </execution>
+
                     <execution>
-                        <id>npm install</id>
+                        <id>install npm</id>
                         <goals>
                             <goal>npm</goal>
                         </goals>

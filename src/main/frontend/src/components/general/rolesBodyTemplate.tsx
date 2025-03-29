@@ -1,5 +1,5 @@
 import { Badge } from '@/components';
-import { UserxDTO } from '../generated-skeleton-api';
+import { UserxDTO } from '@/generated-skeleton-api';
 
 /**
  * Renders the roles of a user as tags (such beautiful).

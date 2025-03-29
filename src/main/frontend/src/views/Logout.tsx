@@ -2,15 +2,15 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
+import { useUser } from '@/Contexts';
 import { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useUser } from '../Contexts/AuthenticatedUserContext';
 
 /**
  * Logout component
  */
 
-const Logout = () => {
+export const Logout = () => {
 	const navigate = useNavigate();
 	const { logout } = useUser();
 
@@ -26,5 +26,3 @@ const Logout = () => {
 
 	return <div></div>;
 };
-
-export default Logout;

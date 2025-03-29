@@ -2,10 +2,10 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
+import { BEARER_TOKEN_LOCAL_STORAGE_KEY } from '@/config';
+import { UserxControllerApi, UserxDTO, UserxRole } from '@/generated-skeleton-api';
 import { jwtDecode, JwtPayload } from 'jwt-decode';
 import React, { createContext, useContext, useState } from 'react';
-import { BEARER_TOKEN_LOCAL_STORAGE_KEY } from '../config/config';
-import { UserxControllerApi, UserxDTO, UserxRole } from '../generated-skeleton-api';
 
 /**
  * A context allows us to access the current user from any component in the component tree.

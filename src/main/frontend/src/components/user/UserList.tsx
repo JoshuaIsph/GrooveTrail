@@ -1,10 +1,9 @@
 import React from 'react';
 
-import { Button, Checkbox, DataTable } from '@/components/';
+import { Button, Checkbox, DataTable, rolesBodyTemplate } from '@/components';
+import { UserxDTO } from '@/generated-skeleton-api';
 import { Column, ColumnDef, Row } from '@tanstack/react-table';
 import { ArrowUpDown, LoaderCircle, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
-import { UserxDTO } from '../generated-skeleton-api';
-import { rolesBodyTemplate } from './rolesBodyTemplate';
 
 type TUserListProps = {
 	users: UserxDTO[];
@@ -20,7 +19,7 @@ type TUserListProps = {
  * @param onEditUser callback when a user is edited
  * @param onDeleteUser callback when a user is deleted
  */
-const UserListComponent: React.FC<TUserListProps> = ({ users, loading, onEditUser, onDeleteUser }) => {
+export const UserList: React.FC<TUserListProps> = ({ users, loading, onEditUser, onDeleteUser }) => {
 	/**
 	 * Renders the action buttons for a user.
 	 * @param rowData
@@ -113,5 +112,3 @@ const UserListComponent: React.FC<TUserListProps> = ({ users, loading, onEditUse
 		/>
 	);
 };
-
-export default UserListComponent;

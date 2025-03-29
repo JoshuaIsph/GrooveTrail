@@ -4,19 +4,16 @@
  */
 import React, { useEffect, useState } from 'react';
 
-import { Button, Card, CardTitle } from '@/components';
+import { Button, Card, CardTitle, DeleteDialog, UserDialog, UserList } from '@/components';
+import { AdminControllerApi, UserxCreateDTO, UserxDTO } from '@/generated-skeleton-api';
+import { createUserxRoleArrayFromStrings } from '@/utilities';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import { Plus } from 'lucide-react';
-import { AdminControllerApi, UserxCreateDTO, UserxDTO } from '../generated-skeleton-api';
-import { createUserxRoleArrayFromStrings } from '../utilities/userUtilities';
-import DeleteDialog from './DeleteDialog';
-import UserDialog from './UserDialog';
-import UserListComponent from './UserListComponent';
 
 /**
  * Component for managing users.
  */
-const UserTable = () => {
+export const UserTable = () => {
 	const [users, setUsers] = useState<UserxDTO[]>([]);
 	const [loading, setLoading] = useState<boolean>(true);
 	const [selectedUser, setSelectedUser] = useState<UserxDTO | UserxCreateDTO | null>(null);
@@ -239,7 +236,7 @@ const UserTable = () => {
 				<Plus />
 				Add User
 			</Button>
-			<UserListComponent
+			<UserList
 				users={users}
 				loading={loading}
 				onEditUser={openEditDialog}
@@ -271,5 +268,3 @@ const UserTable = () => {
 		</Card>
 	);
 };
-
-export default UserTable;

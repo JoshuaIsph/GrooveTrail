@@ -12,12 +12,12 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+	UserForm,
 } from '@/components';
+import { UserxCreateDTO } from '@/generated-skeleton-api';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import { Check, X } from 'lucide-react';
 import React from 'react';
-import { UserxCreateDTO } from '../generated-skeleton-api';
-import UserForm from './UserForm';
 
 type TUserDialogProps = {
 	visible: boolean;
@@ -41,7 +41,7 @@ type TUserDialogProps = {
  * @param onRolesChange callback when the roles change
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
-const UserDialog: React.FC<TUserDialogProps> = ({
+export const UserDialog: React.FC<TUserDialogProps> = ({
 	visible,
 	user,
 	isNewUser,
@@ -94,5 +94,3 @@ const UserDialog: React.FC<TUserDialogProps> = ({
 		</Dialog>
 	);
 };
-
-export default UserDialog;

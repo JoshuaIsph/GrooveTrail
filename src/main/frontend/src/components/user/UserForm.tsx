@@ -14,9 +14,9 @@ import {
 	Input,
 	Label,
 } from '@/components';
+import { UserxCreateDTO, UserxRole } from '@/generated-skeleton-api';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import React from 'react';
-import { UserxCreateDTO, UserxRole } from '../generated-skeleton-api';
 
 type TUserFormProps = {
 	user: UserxCreateDTO;
@@ -34,7 +34,7 @@ type TUserFormProps = {
  * @param onRolesChange callback when the roles change
  * @param onUserEnabledChange callback when the user is enabled or disabled
  */
-const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange, onUserEnabledChange }) => {
+export const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange, onUserEnabledChange }) => {
 	return (
 		<div>
 			<h1>
@@ -193,5 +193,3 @@ const UserForm: React.FC<TUserFormProps> = ({ user, onInputChange, onRolesChange
 		</div>
 	);
 };
-
-export default UserForm;

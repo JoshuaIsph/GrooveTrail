@@ -10,16 +10,16 @@ import {
 	NavigationMenuList,
 	NavigationMenuTrigger,
 } from '@/components';
+import { useUser } from '@/Contexts';
+import { HomePageRoute, ManageUsersRoute } from '@/routes';
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { useUser } from '../Contexts/AuthenticatedUserContext';
-import { HomePageRoute, ManageUsersRoute } from '../routes';
 
 /**
  * Navbar component.
  * TODO: Improve this component to make adding new menu items easier.
  */
-const NavbarComponent: React.FC = () => {
+export const NavbarComponent: React.FC = () => {
 	const { isAdmin } = useUser();
 
 	return (
@@ -53,5 +53,3 @@ const NavbarComponent: React.FC = () => {
 		</NavigationMenu>
 	);
 };
-
-export default NavbarComponent;
