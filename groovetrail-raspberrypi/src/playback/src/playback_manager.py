@@ -3,6 +3,9 @@ import subprocess
 import threading
 from flask import Flask, jsonify, request
 
+import asyncio
+from ble.src.ble_manager import send_song_title  # Import the BLE method
+
 # Constants
 PLAYLIST_DIR = "/app/music"
 SUPPORTED_FORMATS = (".mp3", ".wav")
@@ -53,6 +56,10 @@ class PlaylistManager:
         if 0 <= index < len(self.playlist):
             mp3_file = self.playlist[index]
             print(f"[+] Now playing ({index + 1}/{len(self.playlist)}): {mp3_file}")
+
+            # Send song title via BLE
+            song_title = os.path.basename(mp3_file)  # Extract the file name as the song title
+            asyncio.run(send_song_title(song_title))  # Call the BLE method asynchronously
 
             # Start playback process
             self.current_process = run_command_non_blocking(["mpg123", mp3_file])

@@ -5,6 +5,7 @@ from bleak import BleakClient
 DEVICE_ADDRESS = "5a:91:34:d8:9d:41"  # Ersetze mit der MAC-Adresse des Arduino
 MOTION_UUID = "87654321-4321-8765-4321-abcdef123456"  # UUID für Bewegung
 BUTTON_UUID = "43218765-8765-4321-8765-abcdef654321"  # UUID für Buttons
+SONG_TITLE_UUID = "12345678-1234-5678-1234-56789abcdef0"  # UUID für Song-Titel
 
 PLAYBACK_SERVICE_URL = "http://music_player:5000/play"
 STOP_SERVICE_URL = "http://music_player:5000/stop"
@@ -30,6 +31,21 @@ def button_handler(sender, data):
         print("Platzhalter1 gedrückt!")  # Hier kann eine Funktion hinterlegt werden
     elif button_state == 5:
         print("Platzhalter2 gedrückt!")  # Hier kann eine Funktion hinterlegt werden
+
+async def send_song_title(song_title):
+    """
+    Send the song title to the Arduino via BLE.
+    """
+    try:
+        async with BleakClient(BLE_DEVICE_ADDRESS) as client:
+            if client.is_connected:
+                print(f"[+] Sending song title via BLE: {song_title}")
+                await client.write_gatt_char(SONG_TITLE_UUID, song_title.encode("utf-8"))
+                print("[+] Song title sent successfully.")
+            else:
+                print("[!] BLE device not connected.")
+    except Exception as e:
+        print(f"[!] Failed to send song title via BLE: {e}")
 
 async def main():
     async with BleakClient(DEVICE_ADDRESS) as client:
