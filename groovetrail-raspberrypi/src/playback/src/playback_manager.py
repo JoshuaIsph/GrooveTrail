@@ -1,6 +1,7 @@
 import os
 import subprocess
 import threading
+import requests
 from flask import Flask, jsonify, request
 
 
@@ -8,6 +9,8 @@ from flask import Flask, jsonify, request
 PLAYLIST_DIR = "/app/music"
 SUPPORTED_FORMATS = (".mp3", ".wav")
 LOOP_PLAYLIST = True  # Set to False if you don't want looping
+
+BLE_MANAGER_URL = "http://groovetrail-ble:8000/send_song_title"
 
 # Initialize Flask app
 app = Flask(__name__)
@@ -53,8 +56,19 @@ class PlaylistManager:
         """
         if 0 <= index < len(self.playlist):
             mp3_file = self.playlist[index]
-            print(f"[+] Now playing ({index + 1}/{len(self.playlist)}): {mp3_file}")
+            # Extrahiere nur den Dateinamen ohne Pfad und ohne Endung
+            song_title = os.path.splitext(os.path.basename(mp3_file))[0]
+            print(f"[+] Now playing ({index + 1}/{len(self.playlist)}): {song_title}")
 
+            # API-Call Songtitel an den BLE-Manager senden
+            try:
+                response = requests.post(BLE_MANAGER_URL, json={"song_title": song_title})
+                if response.status_code == 200:
+                    print(f"[+] Song title '{song_title}' sent successfully via BLE.")
+                else:
+                    print(f"[!] Failed to send song title: {response.text}")
+            except requests.exceptions.RequestException as e:
+                print(f"[!] Error sending song title: {e}")
 
             # Start playback process
             self.current_process = run_command_non_blocking(["mpg123", mp3_file])
