@@ -3,6 +3,7 @@ import requests
 from bleak import BleakClient
 from flask import Flask, request, jsonify
 import threading
+import time
 
 app = Flask(__name__)
 
@@ -17,6 +18,7 @@ SKIP_SERVICE_URL = "http://music_player:5000/next"
 
 client = None
 loop = asyncio.new_event_loop()
+RECONNECT_DELAY = 5  # Sekunden zwischen Verbindungsversuchen
 
 def motion_handler(sender, data):
     motion_state = int.from_bytes(data, byteorder="little")
@@ -40,23 +42,22 @@ async def send_song_title(song_title):
 async def button_handler(sender, data):
     button_state = int.from_bytes(data, byteorder="little")
     
-    if button_state == 1:
-        print("Play gedrückt!")
-        requests.get(PLAYBACK_SERVICE_URL)
-      
-    elif button_state == 2:
-        print("Stop gedrückt!")
-        requests.get(STOP_SERVICE_URL)
-        
-    elif button_state == 3:
-        print("Skip gedrückt!")
-        requests.get(SKIP_SERVICE_URL)
-        
-    elif button_state == 4:
-        print("Platzhalter1 gedrückt!")
-        
-    elif button_state == 5:
-        print("Platzhalter2 gedrückt!")
+    try:
+        if button_state == 1:
+            print("Play gedrückt!")
+            requests.get(PLAYBACK_SERVICE_URL, timeout=2)
+        elif button_state == 2:
+            print("Stop gedrückt!")
+            requests.get(STOP_SERVICE_URL, timeout=2)
+        elif button_state == 3:
+            print("Skip gedrückt!")
+            requests.get(SKIP_SERVICE_URL, timeout=2)
+        elif button_state == 4:
+            print("Platzhalter1 gedrückt!")
+        elif button_state == 5:
+            print("Platzhalter2 gedrückt!")
+    except requests.exceptions.RequestException as e:
+        print(f"[!] Button action failed: {e}")
 
 @app.route("/send_song_title", methods=["POST"])
 def send_song_title_api():
@@ -65,30 +66,45 @@ def send_song_title_api():
     if not song_title:
         return jsonify({"status": "error", "message": "No song title provided"}), 400
     
-    # Asynchronen Aufruf im richtigen Event Loop durchführen
     future = asyncio.run_coroutine_threadsafe(send_song_title(song_title), loop)
-    result = future.result()
-    return jsonify(result)
+    try:
+        result = future.result(timeout=5)
+        return jsonify(result)
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
 
 async def ble_main():
     global client
-    client = BleakClient(DEVICE_ADDRESS)
-    await client.connect()
-    print(f"Verbunden mit {DEVICE_ADDRESS}")
-    
-    await client.start_notify(MOTION_UUID, motion_handler)
-    await client.start_notify(BUTTON_UUID, lambda sender, data: asyncio.create_task(button_handler(sender, data)))
-    
-    try:
-        while True:
-            await asyncio.sleep(1)
-    except Exception as e:
-        print(f"Fehler in BLE-Verbindung: {e}")
-    finally:
-        print("Beende Verbindung...")
-        await client.stop_notify(MOTION_UUID)
-        await client.stop_notify(BUTTON_UUID)
-        await client.disconnect()
+    while True:  # Endlosschleife für automatische Wiederherstellung
+        try:
+            print("[BLE] Verbindungsaufbau wird versucht...")
+            client = BleakClient(DEVICE_ADDRESS)
+            await client.connect()
+            print(f"Verbunden mit {DEVICE_ADDRESS}")
+            
+            await client.start_notify(MOTION_UUID, motion_handler)
+            await client.start_notify(BUTTON_UUID, 
+                lambda sender, data: asyncio.create_task(button_handler(sender, data)))
+            
+            # Warte solange verbunden
+            while await client.is_connected():
+                await asyncio.sleep(1)
+                
+        except Exception as e:
+            print(f"Fehler in BLE-Verbindung: {e}")
+        finally:
+            # Aufräumen bei Abbruch
+            if client and client.is_connected:
+                print("Beende Verbindung...")
+                try:
+                    await client.stop_notify(MOTION_UUID)
+                    await client.stop_notify(BUTTON_UUID)
+                    await client.disconnect()
+                except Exception as e:
+                    print(f"Fehler beim Verbindungsabbau: {e}")
+        
+        print(f"Neuer Verbindungsversuch in {RECONNECT_DELAY} Sekunden...")
+        await asyncio.sleep(RECONNECT_DELAY)
 
 def run_ble():
     asyncio.set_event_loop(loop)
