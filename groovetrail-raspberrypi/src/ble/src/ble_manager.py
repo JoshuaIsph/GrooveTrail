@@ -5,6 +5,8 @@ from flask import Flask, request, jsonify
 import threading
 import time
 
+from token_manager import TokenManager
+
 app = Flask(__name__)
 
 DEVICE_ADDRESS = "5a:91:34:d8:9d:41"
@@ -16,9 +18,14 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000/play"
 STOP_SERVICE_URL = "http://music_player:5000/stop"
 SKIP_SERVICE_URL = "http://music_player:5000/next"
 
+WEBAPP_IP = "192.168.8.112:8080"
+NIGHTMODE_SERVICE_URL = "http://" + WEBAPP_IP + "/api/rooms/1/toggle-night-mode"
+
 client = None
 loop = asyncio.new_event_loop()
 RECONNECT_DELAY = 5  # Sekunden zwischen Verbindungsversuchen
+
+token_manager = TokenManager()
 
 def motion_handler(sender, data):
     motion_state = int.from_bytes(data, byteorder="little")
@@ -55,7 +62,21 @@ async def button_handler(sender, data):
         elif button_state == 4:
             print("Platzhalter1 gedrückt!")
         elif button_state == 5:
-            print("Platzhalter2 gedrückt!")
+            print("Toggle Nightmode gedrückt!")
+            token = token_manager.get_token()
+            if token:
+                response = requests.put(
+                    NIGHTMODE_SERVICE_URL,
+                    headers={
+                        'Content-Type': 'application/json',
+                        'Authorization': f'Bearer {token}'
+                    },
+                    timeout=5
+                )
+                print(f"Nightmode-Toggle Response: {response.status_code}")
+                print(response.text)
+            else:
+                print("Token nicht gefunden in Login-Antwort:", response_json)
     except requests.exceptions.RequestException as e:
         print(f"[!] Button action failed: {e}")
 
