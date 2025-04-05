@@ -13,6 +13,7 @@ DEVICE_ADDRESS = "5a:91:34:d8:9d:41"
 MOTION_UUID = "87654321-4321-8765-4321-abcdef123456"
 BUTTON_UUID = "43218765-8765-4321-8765-abcdef654321"
 SONG_TITLE_UUID = "12345678-1234-5678-1234-56789abcdef0"
+INFO_UUID = "abcdef01-2345-6789-abcd-ef0123456789"
 
 PLAYBACK_SERVICE_URL = "http://music_player:5000/play"
 STOP_SERVICE_URL = "http://music_player:5000/stop"
@@ -20,12 +21,43 @@ SKIP_SERVICE_URL = "http://music_player:5000/next"
 
 WEBAPP_IP = "192.168.8.112:8080"
 NIGHTMODE_SERVICE_URL = "http://" + WEBAPP_IP + "/api/rooms/1/toggle-night-mode"
+ITERATE_MODI_URL = "http://" + WEBAPP_IP + "/api/rooms/1"
 
 client = None
 loop = asyncio.new_event_loop()
 RECONNECT_DELAY = 5  # Sekunden zwischen Verbindungsversuchen
 
+
+info_functions = []
+info_index = 0  # wird beim Buttondruck erhöht
+
 token_manager = TokenManager()
+
+def send_night_mode(response_json):
+    night_mode_enabled = "Nightmode: " + str(response_json.get("nightModeEnabled"))
+    if night_mode_enabled is not None:
+        # Nur den Wert von "nightModeEnabled" extrahieren und senden
+        future = asyncio.run_coroutine_threadsafe(send_iterating_info(night_mode_enabled), loop)
+        print(f"nightModeEnabled: {night_mode_enabled}")
+    else:
+        print("Feld 'nightModeEnabled' nicht im Antwort-JSON gefunden.")
+
+def send_eco_mode(response_json):
+    # Dummy
+    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: EcoMode"), loop)
+    print("[INFO] EcoMode-Funktion (noch nicht implementiert)")
+
+def send_wake_time(response_json):
+    # Dummy
+    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: WakeTime"), loop)
+    print("[INFO] WakeTime-Funktion (noch nicht implementiert)")
+
+
+info_functions = [
+    send_night_mode,
+    send_eco_mode,
+    send_wake_time
+]
 
 def motion_handler(sender, data):
     motion_state = int.from_bytes(data, byteorder="little")
@@ -46,6 +78,21 @@ async def send_song_title(song_title):
         print(f"[!] Failed to send song title via BLE: {e}")
         return {"status": "error", "message": str(e)}
 
+async def send_iterating_info(info_message):
+    global client
+    try:
+        if client and client.is_connected:
+            print(f"[+] Sending iterating info via BLE: {info_message}")
+            await client.write_gatt_char(INFO_UUID, info_message.encode("utf-8"))
+            print("[+] Iterating info sent successfully.")
+            return {"status": "success", "message": "Iterating info sent"}
+        else:
+            print("[!] BLE device not connected.")
+            return {"status": "error", "message": "BLE device not connected"}
+    except Exception as e:
+        print(f"[!] Failed to send iterating info via BLE: {e}")
+        return {"status": "error", "message": str(e)}
+
 async def button_handler(sender, data):
     button_state = int.from_bytes(data, byteorder="little")
     
@@ -60,7 +107,34 @@ async def button_handler(sender, data):
             print("Skip gedrückt!")
             requests.get(SKIP_SERVICE_URL, timeout=2)
         elif button_state == 4:
-            print("Platzhalter1 gedrückt!")
+            print("Info gedrückt!")
+            token = token_manager.get_token()
+            if token:
+                response = requests.get(
+                    ITERATE_MODI_URL,
+                    headers={
+                        'Content-Type': 'application/json',
+                        'Authorization': f'Bearer {token}'
+                    },
+                    timeout=5
+                )
+                print(f"Info-Toggle Response: {response.status_code}")
+                if response.status_code == 200:
+                    try:
+                        response_json = response.json()
+                        global info_index
+                        if info_functions:
+                            func = info_functions[info_index % len(info_functions)]
+                            func(response_json)
+                            info_index += 1
+                        else:
+                            print("Keine Info-Funktionen definiert.")
+                    except ValueError as e:
+                        print(f"Fehler beim Parsen der JSON-Antwort: {e}")
+                else:
+                    print(f"Fehlerhafte Antwort von der API: {response.status_code}")
+            else:
+                print("Token nicht gefunden in Login-Antwort:", response_json)
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
             token = token_manager.get_token()
@@ -79,6 +153,7 @@ async def button_handler(sender, data):
                 print("Token nicht gefunden in Login-Antwort:", response_json)
     except requests.exceptions.RequestException as e:
         print(f"[!] Button action failed: {e}")
+
 
 @app.route("/send_song_title", methods=["POST"])
 def send_song_title_api():
