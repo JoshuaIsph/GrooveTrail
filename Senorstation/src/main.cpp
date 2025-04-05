@@ -102,22 +102,27 @@ void loop() {
             if (digitalRead(BUTTON_PLAY) == LOW) {
                 buttonCharacteristic.writeValue(1);
                 Serial.println("Play gedrückt");
+                delay(1000); // Debounce-Time
             }
             if (digitalRead(BUTTON_STOP) == LOW) {
                 buttonCharacteristic.writeValue(2);
                 Serial.println("Stop gedrückt");
+                delay(1000); // Debounce-Time
             }
             if (digitalRead(BUTTON_SKIP) == LOW) {
                 buttonCharacteristic.writeValue(3);
                 Serial.println("Skip gedrückt");
+                delay(1000); // Debounce-Time
             }
             if (digitalRead(BUTTON_MODI) == LOW) {
                 buttonCharacteristic.writeValue(4);
                 Serial.println("Info gedrückt");
+                delay(1000); // Debounce-Time
             }
             if (digitalRead(BUTTON_NIGHTMODE) == LOW) {
                 buttonCharacteristic.writeValue(5);
                 Serial.println("Toggle Nightmode gedrückt");
+                delay(1000); // Debounce-Time
             }
 
             delay(100);
