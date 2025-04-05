@@ -6,12 +6,12 @@
 #define BUTTON_STOP 3
 #define BUTTON_SKIP 4
 #define BUTTON_PLACEHOLDER1 5
-#define BUTTON_PLACEHOLDER2 6
+#define BUTTON_NIGHTMODE 6
 
 BLEService motionService("12345678-1234-5678-1234-56789abcdef0"); // Eindeutige UUID
 BLEByteCharacteristic motionCharacteristic("87654321-4321-8765-4321-abcdef123456", BLERead | BLENotify);
 BLEByteCharacteristic buttonCharacteristic("43218765-8765-4321-8765-abcdef654321", BLERead | BLENotify);
-BLECharacteristic songTitleCharacteristic("12345678-1234-5678-1234-56789abcdef0", BLEWrite, 50); 
+BLECharacteristic songTitleCharacteristic("12345678-1234-5678-1234-56789abcdef0", BLEWrite, 50);
 
 int lastMotionState = LOW; // Speichert den letzten Zustand des PIR-Sensors
 String currentSongTitle = ""; // Variable zum Speichern des aktuellen Songtitels
@@ -26,7 +26,7 @@ void setup() {
     pinMode(BUTTON_STOP, INPUT_PULLUP);
     pinMode(BUTTON_SKIP, INPUT_PULLUP);
     pinMode(BUTTON_PLACEHOLDER1, INPUT_PULLUP);
-    pinMode(BUTTON_PLACEHOLDER2, INPUT_PULLUP);
+    pinMode(BUTTON_NIGHTMODE, INPUT_PULLUP);
 
     lcd.begin(16, 2);
     lcd.setCursor(0, 0);
@@ -68,7 +68,7 @@ void loop() {
 
                 lcd.clear();
                 lcd.setCursor(0, 0);
-                
+
                 String displayText = currentSongTitle.substring(0, 16);
                 while (displayText.length() < 16) displayText += " "; // Mit Leerzeichen auffüllen
                 lcd.print(displayText);
@@ -100,9 +100,9 @@ void loop() {
                 buttonCharacteristic.writeValue(4);
                 Serial.println("Platzhalter1 gedrückt");
             }
-            if (digitalRead(BUTTON_PLACEHOLDER2) == LOW) {
+            if (digitalRead(BUTTON_NIGHTMODE) == LOW) {
                 buttonCharacteristic.writeValue(5);
-                Serial.println("Platzhalter2 gedrückt");
+                Serial.println("Toggle Nightmode gedrückt");
             }
 
             delay(100);
