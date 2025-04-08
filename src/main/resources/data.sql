@@ -36,30 +36,6 @@ VALUES ((SELECT ID FROM USERX WHERE USERNAME = 'elvis'), 'ADMIN');
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES) 
 VALUES ((SELECT ID FROM USERX WHERE USERNAME = 'elvis'), 'EMPLOYEE');
 
--- Testing Nightmode toggle:
--- Zuerst die Building-Tabelle befüllen (mit address statt name)
-INSERT INTO BUILDING (ID, ADDRESS)
-VALUES (1, 'Musterstraße 1, 6020 Innsbruck');
-
--- Dann die Room-Tabelle befüllen
-INSERT INTO ROOM (ID, NIGHT_MODE_ENABLED, NIGHT_START_TIME, NIGHT_END_TIME, BUILDING_ID)
-VALUES (
-           1,
-           FALSE,
-           '2024-01-01 22:00:00',  -- NightMode Startzeit (22:00)
-           '2024-01-02 08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
-           1  -- Fremdschlüssel zum Building
-       );
-
-INSERT INTO ROOM (ID, NIGHT_MODE_ENABLED, NIGHT_START_TIME, NIGHT_END_TIME, BUILDING_ID)
-VALUES (
-           2,
-           TRUE,  -- NightMode aktiviert
-           '2024-01-01 23:00:00',  -- Spätere Startzeit
-           '2024-01-02 07:00:00',  -- Frühere Endzeit
-           1  -- Gleiches Gebäude
-       );
-
 -- Update CREATE_USER_ID fields after the initial insert
 UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME = 'admin') WHERE USERNAME = 'admin';
 UPDATE USERX SET CREATE_USER_ID = (SELECT ID FROM USERX WHERE USERNAME = 'admin') WHERE USERNAME = 'user1';
