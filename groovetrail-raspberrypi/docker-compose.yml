@@ -1,20 +1,6 @@
-version: "3.8"  # Optional: Include the version if needed
+version: "3.8"
 
 services:
-
-#  ble:
- #   build: ./src/ble
-  #  container_name: groovetrail-ble
-   # privileged: true  
-    #volumes:
-     # - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
-    #environment:
-     # - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
-      #- PYTHONUNBUFFERED=1
-      #- DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
-    #networks:
-      #- music-network
-
   api:
     build: ./src/api
     container_name: groovetrail-api
@@ -53,6 +39,16 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    networks:
+      - music-network
+
+  init-db:
+    build: ./init-db
+    container_name: groovetrail-init-db
+    depends_on:
+      - postgres-db
+    environment:
+      DATABASE_URL: postgres://groovetrail:securepassword@postgres-db:5432/groovetrail_db
     networks:
       - music-network
 
