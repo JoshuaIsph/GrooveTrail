@@ -47,16 +47,42 @@ def send_eco_mode(response_json):
     future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: EcoMode"), loop)
     print("[INFO] EcoMode-Funktion (noch nicht implementiert)")
 
+def send_default_mode(response_json):
+    # Dummy
+    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: DefaultMode"), loop)
+    print("[INFO] DefaultMode-Funktion (noch nicht implementiert)")
+
+
 def send_wake_time(response_json):
     # Dummy
     future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: WakeTime"), loop)
     print("[INFO] WakeTime-Funktion (noch nicht implementiert)")
 
+def send_current_playlist_name(response_json):
+    # Dummy
+    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: PlaylistName"), loop)
+    print("[INFO] Name of Current Playlist (noch nicht implementiert)")
+
+def send_next_song(response_json):
+    #Dummy
+    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: NextSong"), loop)
+    print("[INFO] Name of next Song in Playlist (noch nicht implementiert)")
+
+def send_timed_nightmode(response_json):
+    # Dummy
+    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: TimedNightmode"), loop)
+    print("[INFO] Timed Nightmode (noch nicht implementiert)")
+
+
 
 info_functions = [
     send_night_mode,
     send_eco_mode,
-    send_wake_time
+    send_default_mode,
+    send_wake_time,
+    send_current_playlist_name,
+    send_next_song,
+    send_timed_nightmode
 ]
 
 def motion_handler(sender, data):
@@ -93,6 +119,53 @@ async def send_iterating_info(info_message):
         print(f"[!] Failed to send iterating info via BLE: {e}")
         return {"status": "error", "message": str(e)}
 
+def button_info():
+    token = token_manager.get_token()
+    if token:
+        response = requests.get(
+            ITERATE_MODI_URL, #TODO: also iterating through the infos
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+        print(f"Info-Toggle Response: {response.status_code}")
+        if response.status_code == 200:
+            try:
+                response_json = response.json()
+                global info_index
+                if info_functions:
+                    func = info_functions[info_index % len(info_functions)]
+                    func(response_json)
+                    info_index += 1
+                else:
+                    print("Keine Info-Funktionen definiert.")
+            except ValueError as e:
+                print(f"Fehler beim Parsen der JSON-Antwort: {e}")
+        else:
+            print(f"Fehlerhafte Antwort von der API: {response.status_code}")
+    else:
+        print("Token nicht gefunden in Login-Antwort:", response_json)
+
+def button_toggle_nigthmode():
+    token = token_manager.get_token()
+    if token:
+        response = requests.put(
+            NIGHTMODE_SERVICE_URL,
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+        print(f"Nightmode-Toggle Response: {response.status_code}")
+        print(response.text)
+    else:
+        print("Token nicht gefunden in Login-Antwort:", response_json)
+#         TODO: toggle new token generation, depending on the response code (all button actions)
+
+
 async def button_handler(sender, data):
     button_state = int.from_bytes(data, byteorder="little")
     
@@ -108,49 +181,11 @@ async def button_handler(sender, data):
             requests.get(SKIP_SERVICE_URL, timeout=2)
         elif button_state == 4:
             print("Info gedrückt!")
-            token = token_manager.get_token()
-            if token:
-                response = requests.get(
-                    ITERATE_MODI_URL,
-                    headers={
-                        'Content-Type': 'application/json',
-                        'Authorization': f'Bearer {token}'
-                    },
-                    timeout=5
-                )
-                print(f"Info-Toggle Response: {response.status_code}")
-                if response.status_code == 200:
-                    try:
-                        response_json = response.json()
-                        global info_index
-                        if info_functions:
-                            func = info_functions[info_index % len(info_functions)]
-                            func(response_json)
-                            info_index += 1
-                        else:
-                            print("Keine Info-Funktionen definiert.")
-                    except ValueError as e:
-                        print(f"Fehler beim Parsen der JSON-Antwort: {e}")
-                else:
-                    print(f"Fehlerhafte Antwort von der API: {response.status_code}")
-            else:
-                print("Token nicht gefunden in Login-Antwort:", response_json)
+            button_info()
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
-            token = token_manager.get_token()
-            if token:
-                response = requests.put(
-                    NIGHTMODE_SERVICE_URL,
-                    headers={
-                        'Content-Type': 'application/json',
-                        'Authorization': f'Bearer {token}'
-                    },
-                    timeout=5
-                )
-                print(f"Nightmode-Toggle Response: {response.status_code}")
-                print(response.text)
-            else:
-                print("Token nicht gefunden in Login-Antwort:", response_json)
+            button_toggle_nigthmode()
+
     except requests.exceptions.RequestException as e:
         print(f"[!] Button action failed: {e}")
 
