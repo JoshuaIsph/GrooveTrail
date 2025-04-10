@@ -1,19 +1,6 @@
 version: "3.8"
 
 services:
-  ble:
-    build: ./src/ble
-    container_name: groovetrail-ble
-    #network_mode: host  # Needed for BLE access
-    privileged: true    # Full hardware access
-    volumes:
-      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
-    environment:
-      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
-      - PYTHONUNBUFFERED=1
-    networks:
-      - music-network
-
   api:
     build: ./src/api
     container_name: groovetrail-api
@@ -23,6 +10,9 @@ services:
       - music-network
     depends_on:
       - playback
+      - postgres-db
+    environment:
+      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
 
   playback:
     container_name: music_player
@@ -30,27 +20,37 @@ services:
     environment:
       - PULSE_SERVER=unix:/run/user/1000/pulse/native
       - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
     volumes:
       - /run/user/1000/pulse:/run/user/1000/pulse
     devices:
       - /dev/snd
     networks:
       - music-network
- 
 
-  # postgres-db:
-  #   image: postgres:15-alpine
-  #   container_name: groovetrail-postgres
-  #   environment:
-  #     POSTGRES_USER: groovetrail
-  #     POSTGRES_PASSWORD: securepassword
-  #     POSTGRES_DB: groovetrail_db
-  #   ports:
-  #     - "5432:5432"
-  #   volumes:
-  #     - pgdata:/var/lib/postgresql/data
-  #   networks:
-  #     - music-network
+  postgres-db:
+    image: postgres:15-alpine
+    container_name: groovetrail-postgres
+    environment:
+      - POSTGRES_USER=groovetrail
+      - POSTGRES_PASSWORD=securepassword
+      - POSTGRES_DB=groovetrail_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - music-network
+
+  init-db:
+    build: ./src/init-db
+    container_name: groovetrail-init-db
+    depends_on:
+      - postgres-db
+    environment:
+      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+    networks:
+      - music-network
 
 networks:
   music-network:
