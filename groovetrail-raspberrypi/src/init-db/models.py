@@ -1,5 +1,6 @@
 from sqlalchemy.orm import declarative_base, relationship
-from sqlalchemy import Column, Integer, String, Boolean, Time, ForeignKey
+from sqlalchemy import Table, Column, Integer, String, Boolean, Time, ForeignKey
+
 
 Base = declarative_base()
 
@@ -102,8 +103,9 @@ class Speaker(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
+    bluetooth_mac_address = Column(String, nullable=True)  # Adding bluetooth_mac_address field
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=True)  # This allows room association to be nullable
     room = relationship("Room", back_populates="speakers")
 
     sensor_stations = relationship("SensorStation", back_populates="speaker", cascade="all, delete-orphan")
