@@ -3,9 +3,8 @@
  * Architecture" offered by Innsbruck University.
  */
 
+import { default as axios, default as globalAxios } from 'axios';
 import { TLoginDTO } from '../DTO/LoginDTO';
-import axios from 'axios';
-import globalAxios from 'axios';
 
 // import {axiosInstance} from "../config/config";
 

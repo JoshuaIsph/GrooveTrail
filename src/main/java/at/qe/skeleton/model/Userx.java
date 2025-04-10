@@ -10,6 +10,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.io.Serializable;
 import java.time.LocalDateTime;
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
@@ -19,6 +20,8 @@ import java.util.Set;
  * This class is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
+
+//todo UserxRole enum still in use -> should probably be changed to Roles
 @Entity
 public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>, UserDetails {
 
@@ -52,6 +55,7 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   private Set<UserxRole> roles;
 
   boolean enabled;
+
   
   public String getUsername() {
     return username;

@@ -2,14 +2,10 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
-import React, { createContext, useContext, useState } from 'react';
-import { BEARER_TOKEN_LOCAL_STORAGE_KEY } from '../config/config';
+import { BEARER_TOKEN_LOCAL_STORAGE_KEY } from '@/config';
+import { UserxControllerApi, UserxDTO, UserxRole } from '@/generated-skeleton-api';
 import { jwtDecode, JwtPayload } from 'jwt-decode';
-import {
-	UserxControllerApi,
-	UserxDTO,
-	UserxRole,
-} from '../generated-skeleton-api';
+import React, { createContext, useContext, useState } from 'react';
 
 /**
  * A context allows us to access the current user from any component in the component tree.
@@ -55,9 +51,7 @@ type TCustomJwtPayload = JwtPayload & {
  * @param children The child components of the UserProvider
  * @returns The UserContext.Provider component
  */
-export function UserProvider({
-	children,
-}: Readonly<{ children: React.ReactNode }>) {
+export function UserProvider({ children }: Readonly<{ children: React.ReactNode }>) {
 	// States the UserProvider manages
 	// Docs: https://react.dev/reference/react/useState
 	const [error, setError] = useState<Error | null>(null);
@@ -111,9 +105,7 @@ export function UserProvider({
 		}
 
 		const authenticationController = new UserxControllerApi();
-		const authenticationStatus = await authenticationController
-			.getCurrentUser()
-			.then((response) => response.status);
+		const authenticationStatus = await authenticationController.getCurrentUser().then((response) => response.status);
 
 		if (authenticationStatus === 200) {
 			return true;

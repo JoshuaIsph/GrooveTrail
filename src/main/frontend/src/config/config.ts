@@ -3,8 +3,9 @@
  * Architecture" offered by Innsbruck University.
  */
 import globalAxios from 'axios';
+export const BEARER_TOKEN_LOCAL_STORAGE_KEY = 'bearerToken';
 
-export const API_BASE_URL = process.env.REACT_APP_BACKEND_SERVER_URL;
+export const API_BASE_URL: string = import.meta.env.VITE_BACKEND_SERVER_URL as string;
 
 // Configure the global axios which is used by the generated API
 globalAxios.defaults.baseURL = API_BASE_URL;
@@ -19,10 +20,6 @@ globalAxios.interceptors.request.use(
 		return request;
 	},
 	(error) => {
-		return Promise.reject(
-			error instanceof Error ? error : new Error(String(error))
-		);
+		return Promise.reject(error instanceof Error ? error : new Error(String(error)));
 	}
 );
-
-export const BEARER_TOKEN_LOCAL_STORAGE_KEY = 'bearerToken';

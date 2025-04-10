@@ -13,7 +13,8 @@ RUN apt-get update && apt-get install -y \
 
 # Copy requirements file and install Python dependencies
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
 # Copy your application code into the container
 COPY src/ ./src

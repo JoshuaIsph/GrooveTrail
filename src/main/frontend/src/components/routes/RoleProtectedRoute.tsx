@@ -1,7 +1,7 @@
+import { useUser } from '@/Contexts';
 import { UserxRole } from '@/generated-skeleton-api';
+import { HomePageRoute } from '@/routes';
 import { Navigate, Outlet } from 'react-router-dom';
-import { useUser } from '../../Contexts/AuthenticatedUserContext';
-import { HomePageRoute } from '../../routes';
 
 type TRoleProtectedRouteProps = {
 	roles: UserxRole[];
@@ -11,11 +11,7 @@ type TRoleProtectedRouteProps = {
 function RoleProtectedRoute({ roles, matchAll }: TRoleProtectedRouteProps) {
 	const { isRole } = useUser();
 
-	return isRole(roles, matchAll) ? (
-		<Outlet />
-	) : (
-		<Navigate to={HomePageRoute.url} />
-	);
+	return isRole(roles, matchAll) ? <Outlet /> : <Navigate to={HomePageRoute.url} />;
 }
 
 export { RoleProtectedRoute };
