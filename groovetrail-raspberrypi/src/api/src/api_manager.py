@@ -1,6 +1,8 @@
-# api_manager.py
+import os
+import psycopg2
 import requests
 from fastapi import FastAPI
+from typing import List
 
 from token_manager import TokenManager
 
@@ -16,6 +18,31 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000"  # This is the name of the pla
 WEBAPP_URL = "http://192.168.8.112:8080"
 
 token_manager = TokenManager()
+# Get the DATABASE_URL environment variable (set in Docker Compose)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
+#2 Function to connect to PostgreSQL using DATABASE_URL
+def get_db_connection():
+    conn = psycopg2.connect(DATABASE_URL)
+    return conn
+
+# Endpoint to fetch all speakers
+@app.get("/speakers")
+def get_speakers():
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM speaker;")
+    speakers = cur.fetchall()
+    cur.close()
+    conn.close()
+
+    # Format the results as a list of dictionaries
+    speaker_list = [{"id": speaker[0], "mac_address": speaker[1], "name": speaker[2]} for speaker in speakers]
+    return {"speakers": speaker_list}
+@app.get("/")
+def root():
+    print("root ....")
+    return {"message": "root"}
 
 @app.get("/play")
 def play():
