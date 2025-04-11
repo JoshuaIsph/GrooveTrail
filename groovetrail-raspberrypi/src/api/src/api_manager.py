@@ -55,8 +55,8 @@ def play():
     # Send a request to the webapp to start playing
     response_webapp = requests.get(f"{WEBAPP_URL}/play")
     if response.status_code == 200:
-            return {"message": "Play send to webapp"}
-        return {"message": "Failed to send play to webapp"}, 400
+        return {"message": "Play send to webapp"}
+    return {"message": "Failed to send play to webapp"}, 400
 
 @app.get("/stop")
 def stop():
@@ -89,7 +89,7 @@ def toggle_night_mode():
         raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
     try:
-        response = requests.put(
+        response = requests.get(
             f"{WEBAPP_URL}/api/rooms/{ROOM_ID}/toggle-night-mode",
             headers={
                 'Content-Type': 'application/json',

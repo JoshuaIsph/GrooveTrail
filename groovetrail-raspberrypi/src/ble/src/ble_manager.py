@@ -22,7 +22,7 @@ SKIP_SERVICE_URL = "http://music_player:5000/next"
 WEBAPP_IP = "192.168.8.112:8080"
 NIGHTMODE_SERVICE_URL = "http://" + WEBAPP_IP + "/api/rooms/1/toggle-night-mode"
 ITERATE_MODI_URL = "http://" + WEBAPP_IP + "/api/rooms/1"
-API_MANAGER_URL = "http://groovetrail-api:5000"  # Name des Containers
+API_MANAGER_URL = "http://groovetrail-api:8000"  # Name des Containers
 
 client = None
 loop = asyncio.new_event_loop()
