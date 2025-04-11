@@ -2,10 +2,20 @@
 import requests
 from fastapi import FastAPI
 
+from token_manager import TokenManager
+
 app = FastAPI()
+ROOM_ID = "1"
 
 # Define the base URL of the playback service
 PLAYBACK_SERVICE_URL = "http://music_player:5000"  # This is the name of the playback container
+
+#Define the base URL of the ble service
+
+#Define the base URL of the webapp
+WEBAPP_URL = "http://192.168.8.112:8080"
+
+token_manager = TokenManager()
 
 @app.get("/play")
 def play():
@@ -14,6 +24,12 @@ def play():
     if response.status_code == 200:
         return {"message": "Playback started"}
     return {"message": "Failed to start playback"}, 400
+
+    # Send a request to the webapp to start playing
+    response_webapp = requests.get(f"{WEBAPP_URL}/play")
+    if response.status_code == 200:
+            return {"message": "Play send to webapp"}
+        return {"message": "Failed to send play to webapp"}, 400
 
 @app.get("/stop")
 def stop():
@@ -35,3 +51,35 @@ def previous_track():
     if response.status_code == 200:
         return {"message": "Previous track"}
     return {"message": "Failed to go to previous track"}, 400
+
+
+
+@app.get("/toggle-night-mode")
+def toggle_night_mode():
+    token = token_manager.get_token()
+
+    if not token:
+        raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+    try:
+        response = requests.put(
+            f"{WEBAPP_URL}/api/rooms/{ROOM_ID}/toggle-night-mode",
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        print(f"Nightmode-Toggle Response: {response.status_code}")
+        print(response.text)
+
+        if response.status_code == 401:
+            # TODO: Trigger new token generation logic here
+            raise HTTPException(status_code=401, detail="Token ungültig oder abgelaufen")
+
+        return {"status": "success", "response_code": response.status_code}
+
+    except requests.exceptions.RequestException as e:
+        print("Fehler bei Anfrage an Nightmode-Service:", e)
+        raise HTTPException(status_code=500, detail="Interner Verbindungsfehler")

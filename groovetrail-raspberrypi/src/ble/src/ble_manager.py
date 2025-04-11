@@ -22,6 +22,7 @@ SKIP_SERVICE_URL = "http://music_player:5000/next"
 WEBAPP_IP = "192.168.8.112:8080"
 NIGHTMODE_SERVICE_URL = "http://" + WEBAPP_IP + "/api/rooms/1/toggle-night-mode"
 ITERATE_MODI_URL = "http://" + WEBAPP_IP + "/api/rooms/1"
+API_MANAGER_URL = "http://groovetrail-api:5000"  # Name des Containers
 
 client = None
 loop = asyncio.new_event_loop()
@@ -148,22 +149,22 @@ def button_info():
     else:
         print("Token nicht gefunden in Login-Antwort:", response_json)
 
-def button_toggle_nigthmode():
-    token = token_manager.get_token()
-    if token:
-        response = requests.put(
-            NIGHTMODE_SERVICE_URL,
-            headers={
-                'Content-Type': 'application/json',
-                'Authorization': f'Bearer {token}'
-            },
-            timeout=5
-        )
-        print(f"Nightmode-Toggle Response: {response.status_code}")
-        print(response.text)
-    else:
-        print("Token nicht gefunden in Login-Antwort:", response_json)
-#         TODO: toggle new token generation, depending on the response code (all button actions)
+# def button_toggle_nigthmode():
+#     token = token_manager.get_token()
+#     if token:
+#         response = requests.put(
+#             NIGHTMODE_SERVICE_URL,
+#             headers={
+#                 'Content-Type': 'application/json',
+#                 'Authorization': f'Bearer {token}'
+#             },
+#             timeout=5
+#         )
+#         print(f"Nightmode-Toggle Response: {response.status_code}")
+#         print(response.text)
+#     else:
+#         print("Token nicht gefunden in Login-Antwort:", response_json)
+# #         TODO: toggle new token generation, depending on the response code (all button actions)
 
 
 async def button_handler(sender, data):
@@ -173,6 +174,7 @@ async def button_handler(sender, data):
         if button_state == 1:
             print("Play gedrückt!")
             requests.get(PLAYBACK_SERVICE_URL, timeout=2)
+            requests.post(f"{API_MANAGER_URL}/play", timeout=2)
         elif button_state == 2:
             print("Stop gedrückt!")
             requests.get(STOP_SERVICE_URL, timeout=2)
@@ -184,7 +186,8 @@ async def button_handler(sender, data):
             button_info()
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
-            button_toggle_nigthmode()
+            #button_toggle_nigthmode()
+            requests.get(f"{API_MANAGER_URL}/toggle-night-mode", timeout=2)
 
     except requests.exceptions.RequestException as e:
         print(f"[!] Button action failed: {e}")

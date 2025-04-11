@@ -34,13 +34,13 @@ public class RoomController {
 
     }
 
-    @PutMapping("/{id}/toggle-night-mode")
+    @GetMapping("/{id}/toggle-night-mode")
     public ResponseEntity<RoomDTO> toggleNightMode(@PathVariable Long id) {
         Room updatedRoom = roomService.toggleNightMode(id);
         return ResponseEntity.ok(roomMapper.mapTo(updatedRoom));
     }
 
-    @PutMapping("/{id}/night-schedule")
+    @GetMapping("/{id}/night-schedule")
     public ResponseEntity<RoomDTO> updateNightSchedule(
             @PathVariable Long id,
             @RequestBody RoomDTO roomDTO) {
