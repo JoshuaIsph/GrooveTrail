@@ -1,5 +1,7 @@
+import os
 import asyncio
 import requests
+import psycopg2
 from bleak import BleakClient
 from flask import Flask, request, jsonify
 import threading
@@ -24,6 +26,9 @@ NIGHTMODE_SERVICE_URL = "http://" + WEBAPP_IP + "/api/rooms/1/toggle-night-mode"
 ITERATE_MODI_URL = "http://" + WEBAPP_IP + "/api/rooms/1"
 API_MANAGER_URL = "http://groovetrail-api:8000"  # Name des Containers
 
+# Get the DATABASE_URL environment variable (set in Docker Compose)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
 client = None
 loop = asyncio.new_event_loop()
 RECONNECT_DELAY = 5  # Sekunden zwischen Verbindungsversuchen
@@ -33,6 +38,11 @@ info_functions = []
 info_index = 0  # wird beim Buttondruck erhöht
 
 token_manager = TokenManager()
+
+#2 Function to connect to PostgreSQL using DATABASE_URL
+def get_db_connection():
+    conn = psycopg2.connect(DATABASE_URL)
+    return conn
 
 def send_night_mode(response_json):
     night_mode_enabled = "Nightmode: " + str(response_json.get("nightModeEnabled"))
@@ -120,34 +130,63 @@ async def send_iterating_info(info_message):
         print(f"[!] Failed to send iterating info via BLE: {e}")
         return {"status": "error", "message": str(e)}
 
-def button_info():
-    token = token_manager.get_token()
-    if token:
-        response = requests.get(
-            ITERATE_MODI_URL, #TODO: also iterating through the infos
-            headers={
-                'Content-Type': 'application/json',
-                'Authorization': f'Bearer {token}'
-            },
-            timeout=5
-        )
-        print(f"Info-Toggle Response: {response.status_code}")
-        if response.status_code == 200:
-            try:
-                response_json = response.json()
-                global info_index
-                if info_functions:
-                    func = info_functions[info_index % len(info_functions)]
-                    func(response_json)
-                    info_index += 1
-                else:
-                    print("Keine Info-Funktionen definiert.")
-            except ValueError as e:
-                print(f"Fehler beim Parsen der JSON-Antwort: {e}")
+def button_info(room_id):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Versuche, den Eintrag aus der Datenbank zu holen
+        cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
+        row = cur.fetchone()
+
+        if row:
+            print("Info aus der Datenbank geladen.")
+            response_json = {"nightModeEnabled": row[0]}
+
         else:
-            print(f"Fehlerhafte Antwort von der API: {response.status_code}")
-    else:
-        print("Token nicht gefunden in Login-Antwort:", response_json)
+            print("Keine Info in der Datenbank gefunden – API Call wird gemacht.")
+            token = token_manager.get_token()
+            if not token:
+                print("Token konnte nicht abgerufen werden.")
+                return
+
+            response = requests.get(
+                ITERATE_MODI_URL,
+                headers={
+                    'Content-Type': 'application/json',
+                    'Authorization': f'Bearer {token}'
+                },
+                timeout=5
+            )
+
+            if response.status_code == 200:
+                response_json = response.json()
+
+                # In Datenbank speichern
+                cur.execute(
+                    "INSERT INTO infos (type, data) VALUES (%s, %s);", #TODO: not correct
+                    ("modi", json.dumps(response_json))  # JSON als Text speichern
+                )
+                conn.commit()
+            else:
+                print(f"Fehlerhafte API-Antwort: {response.status_code}")
+                return
+
+        # Daten an Funktion übergeben
+        global info_index
+        if info_functions:
+            func = info_functions[info_index % len(info_functions)]
+            func(response_json)
+            info_index += 1
+        else:
+            print("Keine Info-Funktionen definiert.")
+
+    except Exception as e:
+        print(f"Fehler in button_info: {e}")
+    finally:
+        cur.close()
+        conn.close()
+
 
 # def button_toggle_nigthmode():
 #     token = token_manager.get_token()
@@ -183,7 +222,7 @@ async def button_handler(sender, data):
             requests.get(SKIP_SERVICE_URL, timeout=2)
         elif button_state == 4:
             print("Info gedrückt!")
-            button_info()
+            button_info(1) #only room_id 1 mockup
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
             #button_toggle_nigthmode()

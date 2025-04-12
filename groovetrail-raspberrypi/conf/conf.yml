@@ -1,3 +1,5 @@
 bluetooth:
-  device_name: JBL-Box
-  mac_address: 2C:FD:B4:95:14:D3
+  # device_name: JBL-Box
+  # mac_address: 2C:FD:B4:95:14:D3
+  device_name: Emberton-Box
+  mac_address: 04:21:44:8A:DB:EA

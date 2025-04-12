@@ -3,6 +3,7 @@ import psycopg2
 import requests
 from fastapi import FastAPI
 from typing import List
+from fastapi import HTTPException, Request
 
 from token_manager import TokenManager
 
@@ -110,3 +111,57 @@ def toggle_night_mode():
     except requests.exceptions.RequestException as e:
         print("Fehler bei Anfrage an Nightmode-Service:", e)
         raise HTTPException(status_code=500, detail="Interner Verbindungsfehler")
+
+
+# Endpoints to receive all Infos for the Display
+
+@app.put("/status-nightmode")
+async def update_status_nightmode(request: Request):
+    try:
+        # Empfange die Daten aus dem Request-Body
+        data = await request.json()
+        room_id = data.get("room_id")
+        status = data.get("status")
+
+        # Validierung
+        if room_id is None or status is None:
+            raise HTTPException(status_code=400, detail="room_id und status müssen angegeben werden")
+
+        # Verbindung zur Datenbank aufbauen
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Überprüfen, ob bereits ein Eintrag für die gegebene room_id existiert
+        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
+        existing_entry = cur.fetchone()
+
+        if existing_entry:
+            # Eintrag existiert, also Update des Status
+            cur.execute(
+                "UPDATE nightmodes SET status = %s WHERE room_id = %s;",
+                (status, room_id)
+            )
+            conn.commit()
+            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
+        else:
+            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
+                (status, room_id)
+            )
+            conn.commit()
+            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
+
+        # Ressourcen freigeben
+        cur.close()
+        conn.close()
+
+        return {
+            "message": message,
+            "room_id": room_id,
+            "new_status": status
+        }
+
+    except Exception as e:
+        print("Fehler beim Aktualisieren des NightMode-Status:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")

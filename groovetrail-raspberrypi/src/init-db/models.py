@@ -10,8 +10,8 @@ class NightMode(Base):
     __tablename__ = "nightmodes"
 
     id = Column(Integer, primary_key=True)
-    start_time = Column(Time, nullable=False)
-    end_time = Column(Time, nullable=False)
+    start_time = Column(Time, nullable=True)
+    end_time = Column(Time, nullable=True)
     status = Column(Boolean, default=False)
 
     room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
