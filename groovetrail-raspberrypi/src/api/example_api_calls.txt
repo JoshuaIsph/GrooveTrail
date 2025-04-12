@@ -1,0 +1,13 @@
+curl http://localhost:8000/play      
+
+curl -X PUT http://localhost:8000/nightmode-times \                       
+  -H "Content-Type: application/json" \
+  -d '{
+    "room_id": 1,
+    "start_time": "23:00:00",
+    "end_time": "06:00:00"
+  }'
+
+curl -X PUT "http://localhost:8000/status-nightmode" \                    
+    -H "Content-Type: application/json" \
+    -d '{"room_id": 1, "status": false}'

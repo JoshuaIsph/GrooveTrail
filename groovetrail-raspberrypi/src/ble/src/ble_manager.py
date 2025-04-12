@@ -7,11 +7,10 @@ from flask import Flask, request, jsonify
 import threading
 import time
 
-from token_manager import TokenManager
-
 app = Flask(__name__)
 
 DEVICE_ADDRESS = "5a:91:34:d8:9d:41"
+
 MOTION_UUID = "87654321-4321-8765-4321-abcdef123456"
 BUTTON_UUID = "43218765-8765-4321-8765-abcdef654321"
 SONG_TITLE_UUID = "12345678-1234-5678-1234-56789abcdef0"
@@ -21,37 +20,84 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000/play"
 STOP_SERVICE_URL = "http://music_player:5000/stop"
 SKIP_SERVICE_URL = "http://music_player:5000/next"
 
-WEBAPP_IP = "192.168.8.112:8080"
-NIGHTMODE_SERVICE_URL = "http://" + WEBAPP_IP + "/api/rooms/1/toggle-night-mode"
-ITERATE_MODI_URL = "http://" + WEBAPP_IP + "/api/rooms/1"
-API_MANAGER_URL = "http://groovetrail-api:8000"  # Name des Containers
-
-# Get the DATABASE_URL environment variable (set in Docker Compose)
-DATABASE_URL = os.getenv("DATABASE_URL")
+API_MANAGER_URL = "http://groovetrail-api:8000"  
 
 client = None
 loop = asyncio.new_event_loop()
 RECONNECT_DELAY = 5  # Sekunden zwischen Verbindungsversuchen
 
-
 info_functions = []
 info_index = 0  # wird beim Buttondruck erhöht
 
-token_manager = TokenManager()
+async def send_iterating_info(info_message):
+    global client
+    try:
+        if client and client.is_connected:
+            print(f"[+] Sending iterating info via BLE: {info_message}")
+            await client.write_gatt_char(INFO_UUID, info_message.encode("utf-8"))
+            print("[+] Iterating info sent successfully.")
+            return {"status": "success", "message": "Iterating info sent"}
+        else:
+            print("[!] BLE device not connected.")
+            return {"status": "error", "message": "BLE device not connected"}
+    except Exception as e:
+        print(f"[!] Failed to send iterating info via BLE: {e}")
+        return {"status": "error", "message": str(e)}
 
-#2 Function to connect to PostgreSQL using DATABASE_URL
-def get_db_connection():
-    conn = psycopg2.connect(DATABASE_URL)
-    return conn
+def send_night_mode(room_id):
+    try:
+        response = requests.get(f"{API_MANAGER_URL}/nightmode-status-info/{room_id}", timeout=5)
+        
+        if response.status_code == 200:
+            data = response.json()
+            print(f"NightMode Info: {data['nightModeEnabled']} (Quelle: {data['source']})")
 
-def send_night_mode(response_json):
-    night_mode_enabled = "Nightmode: " + str(response_json.get("nightModeEnabled"))
-    if night_mode_enabled is not None:
-        # Nur den Wert von "nightModeEnabled" extrahieren und senden
-        future = asyncio.run_coroutine_threadsafe(send_iterating_info(night_mode_enabled), loop)
-        print(f"nightModeEnabled: {night_mode_enabled}")
-    else:
-        print("Feld 'nightModeEnabled' nicht im Antwort-JSON gefunden.")
+            night_mode_enabled = "Nightmode: " + str(data.get("nightModeEnabled"))
+            
+            if night_mode_enabled:
+                # Nur den Wert von "nightModeEnabled" extrahieren und senden
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(night_mode_enabled), loop)
+                print(f"nightModeEnabled: {night_mode_enabled}")
+            else:
+                print("Feld 'nightModeEnabled' nicht im Antwort-JSON gefunden.")
+
+            return data
+        
+        else:
+            print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
+            return None
+
+    except Exception as e:
+        print(f"Fehler beim Request an API Manager: {e}")
+        return None
+
+def send_timed_nightmode(room_id):
+    try:
+        response = requests.get(f"{API_MANAGER_URL}/nightmode-time-info/{room_id}", timeout=5)
+
+        if response.status_code == 200:
+            data = response.json()
+            print(f"Timed NightMode Info: {data['start_time']} (Quelle: {data['source']})")
+
+            timed_info = "Timed-Ni:" + str(data.get("start_time"))
+
+            if timed_info:
+                # Nur den Wert von "start_time" extrahieren und senden
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(timed_info), loop)
+                print(f"start_time: {timed_info}")
+            else:
+                print("Feld 'start_time' nicht im Antwort-JSON gefunden.")
+
+            return data
+
+        else:
+            print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
+            return None
+
+    except Exception as e:
+        print(f"Fehler in send_timed_nightmode: {e}")
+        return None
+    
 
 def send_eco_mode(response_json):
     # Dummy
@@ -79,23 +125,6 @@ def send_next_song(response_json):
     future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: NextSong"), loop)
     print("[INFO] Name of next Song in Playlist (noch nicht implementiert)")
 
-def send_timed_nightmode(response_json):
-    # Dummy
-    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: TimedNightmode"), loop)
-    print("[INFO] Timed Nightmode (noch nicht implementiert)")
-
-
-
-info_functions = [
-    send_night_mode,
-    send_eco_mode,
-    send_default_mode,
-    send_wake_time,
-    send_current_playlist_name,
-    send_next_song,
-    send_timed_nightmode
-]
-
 def motion_handler(sender, data):
     motion_state = int.from_bytes(data, byteorder="little")
     print(f"Bewegung: {'Ja' if motion_state else 'Nein'}")
@@ -115,105 +144,26 @@ async def send_song_title(song_title):
         print(f"[!] Failed to send song title via BLE: {e}")
         return {"status": "error", "message": str(e)}
 
-async def send_iterating_info(info_message):
-    global client
-    try:
-        if client and client.is_connected:
-            print(f"[+] Sending iterating info via BLE: {info_message}")
-            await client.write_gatt_char(INFO_UUID, info_message.encode("utf-8"))
-            print("[+] Iterating info sent successfully.")
-            return {"status": "success", "message": "Iterating info sent"}
-        else:
-            print("[!] BLE device not connected.")
-            return {"status": "error", "message": "BLE device not connected"}
-    except Exception as e:
-        print(f"[!] Failed to send iterating info via BLE: {e}")
-        return {"status": "error", "message": str(e)}
-
-def button_info(room_id):
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Versuche, den Eintrag aus der Datenbank zu holen
-        cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
-        row = cur.fetchone()
-
-        if row:
-            print("Info aus der Datenbank geladen.")
-            response_json = {"nightModeEnabled": row[0]}
-
-        else:
-            print("Keine Info in der Datenbank gefunden – API Call wird gemacht.")
-            token = token_manager.get_token()
-            if not token:
-                print("Token konnte nicht abgerufen werden.")
-                return
-
-            response = requests.get(
-                ITERATE_MODI_URL,
-                headers={
-                    'Content-Type': 'application/json',
-                    'Authorization': f'Bearer {token}'
-                },
-                timeout=5
-            )
-
-            if response.status_code == 200:
-                response_json = response.json()
-
-                # In Datenbank speichern
-                cur.execute(
-                    "INSERT INTO infos (type, data) VALUES (%s, %s);", #TODO: not correct
-                    ("modi", json.dumps(response_json))  # JSON als Text speichern
-                )
-                conn.commit()
-            else:
-                print(f"Fehlerhafte API-Antwort: {response.status_code}")
-                return
-
-        # Daten an Funktion übergeben
-        global info_index
-        if info_functions:
-            func = info_functions[info_index % len(info_functions)]
-            func(response_json)
-            info_index += 1
-        else:
-            print("Keine Info-Funktionen definiert.")
-
-    except Exception as e:
-        print(f"Fehler in button_info: {e}")
-    finally:
-        cur.close()
-        conn.close()
-
-
-# def button_toggle_nigthmode():
-#     token = token_manager.get_token()
-#     if token:
-#         response = requests.put(
-#             NIGHTMODE_SERVICE_URL,
-#             headers={
-#                 'Content-Type': 'application/json',
-#                 'Authorization': f'Bearer {token}'
-#             },
-#             timeout=5
-#         )
-#         print(f"Nightmode-Toggle Response: {response.status_code}")
-#         print(response.text)
-#     else:
-#         print("Token nicht gefunden in Login-Antwort:", response_json)
-# #         TODO: toggle new token generation, depending on the response code (all button actions)
-
+info_functions = [
+    send_night_mode,
+    send_timed_nightmode,
+    # send_eco_mode,
+    # send_default_mode,
+    # send_wake_time,
+    # send_current_playlist_name,
+    # send_next_song
+    
+]
 
 async def button_handler(sender, data):
+    global info_index
     button_state = int.from_bytes(data, byteorder="little")
     
     try:
         if button_state == 1:
             print("Play gedrückt!")
             requests.get(PLAYBACK_SERVICE_URL, timeout=2)
-            requests.post(f"{API_MANAGER_URL}/play", timeout=2)
+            requests.get(f"{API_MANAGER_URL}/play_webapp", timeout=2)
         elif button_state == 2:
             print("Stop gedrückt!")
             requests.get(STOP_SERVICE_URL, timeout=2)
@@ -222,10 +172,15 @@ async def button_handler(sender, data):
             requests.get(SKIP_SERVICE_URL, timeout=2)
         elif button_state == 4:
             print("Info gedrückt!")
-            button_info(1) #only room_id 1 mockup
+            # Direkt hier iterieren und Info-Funktion ausführen
+            if info_functions:
+                current_func = info_functions[info_index % len(info_functions)]
+                current_func(1) # TODO: room_id
+                info_index += 1
+            else:
+                print("Keine Info-Funktionen definiert.")
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
-            #button_toggle_nigthmode()
             requests.get(f"{API_MANAGER_URL}/toggle-night-mode", timeout=2)
 
     except requests.exceptions.RequestException as e:
