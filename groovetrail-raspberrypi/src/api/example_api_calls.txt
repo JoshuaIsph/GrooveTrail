@@ -11,3 +11,16 @@ curl -X PUT http://localhost:8000/nightmode-times \
 curl -X PUT "http://localhost:8000/status-nightmode" \                    
     -H "Content-Type: application/json" \
     -d '{"room_id": 1, "status": false}'
+
+curl -X PUT http://localhost:8000/status-ecomode \
+     -H "Content-Type: application/json" \
+     -d '{"status": false}'
+
+curl -X PUT http://localhost:8000/next-timed-playback-times \
+     -H "Content-Type: application/json" \
+     -d '{
+           "room_id": 1,
+           "start_time": "22:00",
+           "end_time": "06:00",
+           "playlist_id": 1
+         }'

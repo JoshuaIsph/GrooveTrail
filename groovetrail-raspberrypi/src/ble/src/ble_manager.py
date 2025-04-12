@@ -95,30 +95,95 @@ def send_timed_nightmode(room_id):
             return None
 
     except Exception as e:
-        print(f"Fehler in send_timed_nightmode: {e}")
+        print(f"Fehler beim Request an API Manager: {e}")
         return None
     
 
-def send_eco_mode(response_json):
+def send_eco_mode(room_id):
+    try:
+        response = requests.get(f"{API_MANAGER_URL}/ecomode-info", timeout=5)
+
+        if response.status_code == 200:
+            data = response.json()
+            print(f"EcoMode Info: {data['ecoModeEnabled']} (Quelle: {data['source']})")
+
+            eco_mode_enabled = "EcoMode: " + str(data.get("ecoModeEnabled"))
+
+            if eco_mode_enabled:
+                # Nur den Wert von "ecoModeEnabled" extrahieren und senden
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(eco_mode_enabled), loop)
+                print(f"EcoMode: {eco_mode_enabled}")
+            else:
+                print("Feld 'ecoModeEnabled' nicht im Antwort-JSON gefunden.")
+
+            return data
+
+        else:
+            print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
+            return None
+
+    except Exception as e:
+        print(f"Fehler beim Request an API Manager: {e}")
+        return None
+
+def send_next_timed_playback(room_id):
+    try:
+        response = requests.get(f"{API_MANAGER_URL}/next-timed-playback-info/{room_id}", timeout=5)
+
+        if response.status_code == 200:
+            data = response.json()
+            print(f"Next Timed Playback Info: {data['start_time']} (Quelle: {data['source']})")
+
+            next_playback_info = "NextPlay:" + str(data.get("start_time"))
+
+            if next_playback_info:
+                # Nur den Wert von "start_time" extrahieren und senden
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(next_playback_info), loop)
+                print(f"start_time: {next_playback_info}")
+            else:
+                print("Feld 'start_time' nicht im Antwort-JSON gefunden.")  
+            
+            return data
+        else:
+            print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
+            return None
+    except Exception as e:
+        print(f"Fehler beim Request an API Manager: {e}")
+        return None
+
+def send_current_playlist_name(room_id):
+    try:
+        response = requests.get(f"{API_MANAGER_URL}/current-playlist-name", timeout=5)
+
+        if response.status_code == 200:
+            data = response.json()
+            print(f"Playlist: {data['name']} (Quelle: {data['source']})")
+
+            playlist_name = "Playlist: " + str(data.get("name"))
+
+            if playlist_name:
+                # Nur den Wert von "name" extrahieren und senden
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(playlist_name), loop)
+                print(f"Playlist: {playlist_name}")
+            else:
+                print("Feld 'name' nicht im Antwort-JSON gefunden.")
+            return data
+        else:
+            print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
+            return None
+    except Exception as e:
+        print(f"Fehler beim Request an API Manager: {e}")
+        return None
+
     # Dummy
-    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: EcoMode"), loop)
-    print("[INFO] EcoMode-Funktion (noch nicht implementiert)")
+    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: PlaylistName"), loop)
+    print("[INFO] Name of Current Playlist (noch nicht implementiert)")
 
 def send_default_mode(response_json):
     # Dummy
     future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: DefaultMode"), loop)
     print("[INFO] DefaultMode-Funktion (noch nicht implementiert)")
 
-
-def send_wake_time(response_json):
-    # Dummy
-    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: WakeTime"), loop)
-    print("[INFO] WakeTime-Funktion (noch nicht implementiert)")
-
-def send_current_playlist_name(response_json):
-    # Dummy
-    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: PlaylistName"), loop)
-    print("[INFO] Name of Current Playlist (noch nicht implementiert)")
 
 def send_next_song(response_json):
     #Dummy
@@ -147,10 +212,10 @@ async def send_song_title(song_title):
 info_functions = [
     send_night_mode,
     send_timed_nightmode,
-    # send_eco_mode,
+    send_eco_mode,
     # send_default_mode,
-    # send_wake_time,
-    # send_current_playlist_name,
+    send_next_timed_playback,
+    send_current_playlist_name,
     # send_next_song
     
 ]
@@ -181,7 +246,7 @@ async def button_handler(sender, data):
                 print("Keine Info-Funktionen definiert.")
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
-            requests.get(f"{API_MANAGER_URL}/toggle-night-mode", timeout=2)
+            requests.get(f"{API_MANAGER_URL}/toggle-night-mode?room_id={1}", timeout=2) #TODO: room_id
 
     except requests.exceptions.RequestException as e:
         print(f"[!] Button action failed: {e}")
