@@ -29,17 +29,24 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
         return id;
     }
 
-    @OneToOne
-    @JoinColumn(name = "cluster_id", nullable = false)
+    /*
+     * @OneToOne
+     * 
+     * @JoinColumn(name = "cluster_id", nullable = false)
+     * private Cluster cluster;
+     */
+    @OneToOne(mappedBy = "playlist")
     private Cluster cluster;
 
     @OneToMany(mappedBy = "playlist", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Song> songs;
-    
-    /*@ManyToOne
-    @JoinColumn(name = "userx_id", nullable = false)
-    private Userx userx;*/
 
+    /*
+     * @ManyToOne
+     * 
+     * @JoinColumn(name = "userx_id", nullable = false)
+     * private Userx userx;
+     */
 
     public List<Song> getSongs() {
         return songs;
@@ -92,8 +99,10 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Playlist)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Playlist))
+            return false;
         Playlist playlist = (Playlist) o;
         return Objects.equals(id, playlist.id) &&
                 Objects.equals(name, playlist.name) &&
