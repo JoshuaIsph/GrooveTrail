@@ -14,6 +14,10 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    //TODO: add logic to toggle boolean if planed starttime and endtime occurs
+    @Column(nullable = false)
+    private boolean nightModeEnabled = false;
+
     @Column(nullable = false)
     private LocalDateTime nightStartTime;
 
@@ -62,6 +66,14 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
 
     public void setNightEndTime(LocalDateTime nightEndTime) {
         this.nightEndTime = nightEndTime;
+    }
+
+    public boolean isNightModeEnabled() {
+        return nightModeEnabled;
+    }
+
+    public void setNightModeEnabled(boolean nightModeEnabled) {
+        this.nightModeEnabled = nightModeEnabled;
     }
 
     @Override

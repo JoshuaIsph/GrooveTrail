@@ -1,6 +1,20 @@
 version: "3.8"
 
 services:
+  ble:
+    build: ./src/ble
+    container_name: groovetrail-ble
+    #network_mode: host  # Needed for BLE access
+    privileged: true    # Full hardware access
+    volumes:
+      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
+    environment:
+      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+    networks:
+      - music-network
+
   api:
     build: ./src/api
     container_name: groovetrail-api
@@ -51,6 +65,9 @@ services:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
     networks:
       - music-network
+    volumes:
+      - ./conf:/app/conf
+
 
 networks:
   music-network:
