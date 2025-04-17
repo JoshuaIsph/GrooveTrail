@@ -37,6 +37,7 @@ services:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
     volumes:
       - /run/user/1000/pulse:/run/user/1000/pulse
+      - /home/pi/g3t2/groovetrail-raspberrypi/media/music:/app/music
     devices:
       - /dev/snd
     networks:
