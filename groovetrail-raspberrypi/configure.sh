@@ -33,9 +33,9 @@ if ! grep -q "^speakers:" "$CONFIG_FILE"; then
     echo -e "\nspeakers:" >> "$CONFIG_FILE"
 fi
 
-# Manuelle MAC-Adressen hinzufügen
+# Manuelle MAC-Adressen und Namen hinzufügen
 echo ""
-read -rp "Möchtest du MAC-Adressen manuell hinzufügen? (y/n): " ADD_MANUAL
+read -rp "Möchtest du MAC-Adressen und zugehörige Namen manuell hinzufügen? (y/n): " ADD_MANUAL
 if [[ "$ADD_MANUAL" == "y" || "$ADD_MANUAL" == "Y" ]]; then
     while true; do
         read -rp "MAC-Adresse eingeben (oder leer lassen zum Beenden): " MAC
@@ -47,8 +47,9 @@ if [[ "$ADD_MANUAL" == "y" || "$ADD_MANUAL" == "Y" ]]; then
             echo "[!] Ungültige MAC-Adresse. Bitte erneut eingeben."
             continue
         fi
-        # Append the MAC address to the speakers list
-        sed -i "/^speakers:/a\  - \"$MAC\"" "$CONFIG_FILE"
+        read -rp "Name des Lautsprechers eingeben: " SPEAKER_NAME
+        # Append the MAC address and speaker name as a key-value pair
+        sed -i "/^speakers:/a\  - mac: \"$MAC\"\n    name: \"$SPEAKER_NAME\"" "$CONFIG_FILE"
     done
 fi
 

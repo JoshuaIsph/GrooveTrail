@@ -1,7 +1,9 @@
-webserver: "23"
-room: "345"
-id: "34"
+webserver: "31"
+room: "3"
+id: "345"
 
 speakers:
-  - "2C:FD:B4:95:14:D3"
-  - "2C:FD:B4:95:14:D3"
+  - mac: "2C:FD:B4:95:14:D5"
+    name: "lola"
+  - mac: "2C:FD:B4:95:14:D6"
+    name: "jbl"
