@@ -47,7 +47,7 @@ public class NetServiceTest {
     TimedPlaybackNet timedNet;
 
     @BeforeEach
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void setup() {
         for (Net net : netRepository.findAll()) {
             netRepository.delete(net);
@@ -71,7 +71,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testCreateDefaultNet() {
         NetDefaultCreateDTO dto = new NetDefaultCreateDTO(DEFAULT_NAME);
         Net net = netCreateMapper.mapFrom(dto);
@@ -82,7 +82,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testCreateEcoNet() {
         NetEcoCreateDTO dto = new NetEcoCreateDTO(DEFAULT_NAME, 5000);
         EcoNet ecoNet = (EcoNet) netService.saveNet(netCreateMapper.mapFrom(dto));
@@ -92,7 +92,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testCreateTimedPlaybackNet() {
         Timestamp start = Timestamp.from(Instant.now());
         Timestamp end = Timestamp.from(Instant.now().plusSeconds(3600));
@@ -105,7 +105,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetNetById() {
         Optional<Net> result = netService.getNet(ecoNet.getId());
 
@@ -114,7 +114,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetNetByIdNotFound() {
         Optional<Net> result = netService.getNet(99999L);
 
@@ -122,7 +122,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetAllNets() {
         List<Net> nets = netService.getAllNets();
 
@@ -133,7 +133,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testUpdateDefaultNet() {
         final String NEW_NAME = "Updated Default";
         NetDefaultCreateDTO dto = new NetDefaultCreateDTO(NEW_NAME);
@@ -145,7 +145,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testUpdateEcoNet() {
         final String NEW_NAME = "Updated Eco";
         NetEcoCreateDTO dto = new NetEcoCreateDTO(NEW_NAME, 45000);
@@ -161,7 +161,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testUpdateTimedNet() {
         final String NEW_NAME = "Updated Timed";
         Timestamp newStart = Timestamp.from(Instant.now().plusSeconds(600));
@@ -180,7 +180,7 @@ public class NetServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testDeleteNet() {
         Net net = netService.saveNet(netCreateMapper.mapFrom(new NetDefaultCreateDTO(DEFAULT_NAME)));
         Long id = net.getId();
