@@ -39,7 +39,7 @@ public class NetControllerTest {
     private Long testNetId;
 
     @BeforeEach
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void setup() {
         netRepository.findAll().forEach(net -> netService.deleteNet(net.getId()));
 
@@ -50,7 +50,7 @@ public class NetControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetAllNets() throws Exception {
         mockMvc.perform(get(BASE_URL))
                 .andExpect(status().isOk())
@@ -59,7 +59,7 @@ public class NetControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetNetById() throws Exception {
         mockMvc.perform(get(BASE_URL + "/" + testNetId))
                 .andExpect(status().isOk())
@@ -68,14 +68,14 @@ public class NetControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetNetByIdNotFound() throws Exception {
         mockMvc.perform(get(BASE_URL + "99999"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testCreateDefaultNet() throws Exception {
         final String NEW_NAME = "New Name";
         NetDefaultCreateDTO dto = new NetDefaultCreateDTO(NEW_NAME);
@@ -89,7 +89,7 @@ public class NetControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testDeleteNet() throws Exception {
         mockMvc.perform(delete(BASE_URL + "/" + testNetId))
                 .andExpect(status().isNoContent());
