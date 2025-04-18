@@ -15,13 +15,13 @@ WITH user_ids AS (
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
 SELECT ID, ROLE FROM (
                          VALUES
-                             ('admin', 'ADMIN'),
-                             ('admin', 'EMPLOYEE'),
-                             ('user1', 'MANAGER'),
-                             ('user1', 'EMPLOYEE'),
-                             ('user2', 'EMPLOYEE'),
-                             ('elvis', 'ADMIN'),
-                             ('elvis', 'EMPLOYEE')
+                             ('admin', 'SYSTEM_ADMIN'),
+                             ('admin', 'NET_USER'),
+                             ('user1', 'NET_ADMIN'),
+                             ('user1', 'NET_USER'),
+                             ('user2', 'NET_USER'),
+                             ('elvis', 'SYSTEM_ADMIN'),
+                             ('elvis', 'NET_USER')
                      ) AS role_map(username, role)
                          JOIN user_ids ON role_map.username = user_ids.USERNAME
     ON CONFLICT DO NOTHING;
