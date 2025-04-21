@@ -1,7 +1,10 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.Song;
+import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -13,9 +16,15 @@ import java.util.Optional;
 public class SongService {
 
     private final SongRepository songRepository;
+    private final PlaylistRepository playlistRepository;
 
     @Autowired
-    public SongService(SongRepository songRepository) { this.songRepository = songRepository; }
+    public SongService(SongRepository songRepository, PlaylistRepository playlistRepository) {
+        this.songRepository = songRepository;
+        this.playlistRepository = playlistRepository;
+    }
+
+
 
     public Optional<Song> loadSong(Long id) {
         return songRepository.findById(id);
@@ -30,6 +39,29 @@ public class SongService {
         songOpt.ifPresent(s -> songRepository.delete(s));
     }
 
+    public void addSongsToPlaylist(Long playlistId, Long userId, List<Long> songIds) {
+        Playlist playlist = playlistRepository.findById(playlistId)
+                .orElseThrow(() -> new EntityNotFoundException("Playlist not found with id: " + playlistId));
+
+        List<Song> songs = songIds.stream().map(songId -> songRepository.findById(songId)
+                .orElseThrow(() -> new EntityNotFoundException("Song not found with id: " + songId)))
+                .toList();
+
+        playlist.getSongs().addAll(songs);
+        playlistRepository.save(playlist);
+    }
+
+    public void removeSongsFromPlaylist(Long playlistId, Long userId, List<Long> songIds) {
+        Playlist playlist = playlistRepository.findById(playlistId)
+                .orElseThrow(() -> new EntityNotFoundException("Playlist not found with id: " + playlistId));
+
+        List<Song> songsToRemove = songIds.stream().map(songId -> songRepository.findById(songId)
+                .orElseThrow(() -> new EntityNotFoundException("Song not found with id: " + songId)))
+                .toList();
+
+        playlist.getSongs().removeAll(songsToRemove);
+        playlistRepository.save(playlist);
+    }
 
 
 

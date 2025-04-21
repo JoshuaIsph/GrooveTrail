@@ -54,4 +54,30 @@ public class SongController {
             return ResponseEntity.notFound().build();
         }
     }
+
+    @PostMapping("/{playlistId}/{userId}/add-to-playlist")
+    public ResponseEntity<Void> AddSongsToPlaylist(@PathVariable Long playlistId,
+                                                   @PathVariable Long userId,
+                                                   @RequestBody List<Long> songIds) {
+        songService.addSongsToPlaylist(playlistId, userId, songIds);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{playlistId}/{userId}/remove-from-playlist")
+    public ResponseEntity<Void> RemoveSongsFromPlaylist(@PathVariable Long playlistId,
+                                                        @PathVariable Long userId,
+                                                        @RequestBody List<Long> songIds) {
+        songService.removeSongsFromPlaylist(playlistId, userId, songIds);
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/{userId}/add-favourite")
+    public ResponseEntity<Void> AddFavouriteSongs(List<Long> songIds, @PathVariable Long userId) {
+        throw new UnsupportedOperationException("not yet implemented");
+    }
+
+    @PostMapping("/{userId}/remove-favourite")
+    public ResponseEntity<Void> RemoveFavouriteSongs(List<Long> songIds, @PathVariable Long userId) {
+        throw new UnsupportedOperationException("not yet implemented");
+    }
 }

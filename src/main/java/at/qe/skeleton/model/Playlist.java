@@ -35,11 +35,10 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
 
     @OneToMany(mappedBy = "playlist", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Song> songs;
-    
-    /*@ManyToOne
-    @JoinColumn(name = "userx_id", nullable = false)
-    private Userx userx;*/
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "userx_id", nullable = false)
+    private Userx userx;
 
     public List<Song> getSongs() {
         return songs;

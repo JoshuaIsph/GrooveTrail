@@ -37,6 +37,8 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   private LocalDateTime createDate;
   @ManyToOne(optional = true)
   private Userx updateUser;
+  @OneToMany(mappedBy = "userx", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  private List<Playlist> playlists;
   @UpdateTimestamp
   private LocalDateTime updateDate;
   
@@ -55,6 +57,14 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   private Set<UserxRole> roles;
 
   boolean enabled;
+
+  public List<Playlist> getPlaylists() {
+    return playlists;
+  }
+
+  public void setPlaylists(List<Playlist> playlists) {
+        this.playlists = playlists;
+  }
 
   
   public String getUsername() {
