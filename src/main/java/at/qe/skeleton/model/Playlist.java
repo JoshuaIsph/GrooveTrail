@@ -29,9 +29,9 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
         return id;
     }
 
-    @OneToOne
-    @JoinColumn(name = "cluster_id", nullable = false)
-    private Cluster cluster;
+    @OneToMany
+    @JoinColumn(name = "cluster_id", nullable = true)
+    private List<Cluster> clusters;
 
     @OneToMany(mappedBy = "playlist", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Song> songs;
@@ -49,12 +49,12 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
         this.songs = songs;
     }
 
-    public Cluster getCluster() {
-        return cluster;
+    public List<Cluster> getCluster() {
+        return clusters;
     }
 
-    public void setCluster(Cluster cluster) {
-        this.cluster = cluster;
+    public void setClusters(List<Cluster> clusters) {
+        this.clusters = clusters;
     }
 
     @Override
