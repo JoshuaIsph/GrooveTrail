@@ -143,6 +143,21 @@ public class PlaylistControllerTest {
                 .andExpect(jsonPath("$.songs[0].name").value(NAME_SONG));
     }
 
+    @Test
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+    void testRemoveSongFromPlaylist() throws Exception {
+        SongReferenceDTO songReferenceDTO = new SongReferenceDTO(song.getId());
+        mockMvc.perform(post(BASE_URL + "/" + testPlaylistId + "/songs")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(songReferenceDTO)));
+
+        mockMvc.perform(delete(BASE_URL + "/" + testPlaylistId + "/songs/" + song.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.songs").isArray())
+                .andExpect(jsonPath("$.songs.length()").value(0));
+    }
+
+
 
     @Test
     @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})

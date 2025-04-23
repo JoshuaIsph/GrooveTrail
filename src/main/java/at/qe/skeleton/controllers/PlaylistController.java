@@ -10,6 +10,7 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -78,6 +79,12 @@ public class PlaylistController {
 
         return ResponseEntity.ok(playlistResponseMapper.mapTo(updated));
     }
+
+    @DeleteMapping("/{id}/songs/{songId}")
+    public Playlist removeSongFromPlaylist(@PathVariable Long id, @PathVariable Long songId) {
+        return playlistService.removeSongFromPlaylist(id, songId);
+    }
+
 
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deletePlaylist(@PathVariable Long id) {

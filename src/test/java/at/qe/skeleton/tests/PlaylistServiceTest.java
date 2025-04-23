@@ -126,6 +126,21 @@ public class PlaylistServiceTest {
 
     @Test
     @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+    @Transactional
+    void testRemoveSongFromPlaylist() {
+        playlistService.addSongToPlaylist(playlistPublic.getId(), song.getId());
+        Playlist playlistWithSong = playlistService.getPlaylist(playlistPublic.getId()).orElseThrow();
+
+        assertEquals(1, playlistWithSong.getSongs().size());
+
+        playlistService.removeSongFromPlaylist(playlistPublic.getId(), song.getId());
+        Playlist updated = playlistService.getPlaylist(playlistPublic.getId()).orElseThrow();
+
+        assertFalse(updated.getSongs().contains(song));
+    }
+
+    @Test
+    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testDeleteNet() {
         Playlist playlistDelete = playlistService.savePlaylist(playlistCreateMapper.mapFrom(new PlaylistCreateDTO(NAME_PUBLIC, DESCRIPTION_PUBLIC, STATE_PUBLIC)));
         Long id = playlistDelete.getId();
