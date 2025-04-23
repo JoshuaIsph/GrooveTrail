@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -29,16 +30,17 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
         return id;
     }
 
-    @OneToOne
-    @JoinColumn(name = "cluster_id", nullable = false)
-    private Cluster cluster;
+    @OneToMany
+    @JoinColumn(name = "cluster_id", nullable = true)
+    private List<Cluster> clusters;
 
     @OneToMany(mappedBy = "playlist", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Song> songs;
+    //private List<Song> songs;
+    private List<Song> songs = new ArrayList<>();
     
-    /*@ManyToOne
+    @ManyToOne
     @JoinColumn(name = "userx_id", nullable = false)
-    private Userx userx;*/
+    private Userx owner;
 
 
     public List<Song> getSongs() {
@@ -49,12 +51,12 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
         this.songs = songs;
     }
 
-    public Cluster getCluster() {
-        return cluster;
+    public List<Cluster> getCluster() {
+        return clusters;
     }
 
-    public void setCluster(Cluster cluster) {
-        this.cluster = cluster;
+    public void setClusters(List<Cluster> clusters) {
+        this.clusters = clusters;
     }
 
     @Override
@@ -89,6 +91,10 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
     public void setState(State state) {
         this.state = state;
     }
+
+    public Userx getOwner() { return owner; }
+
+    public void setOwner(Userx owner) { this.owner = owner; }
 
     @Override
     public boolean equals(Object o) {

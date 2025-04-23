@@ -23,7 +23,7 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     @JoinColumn(name = "net_id", nullable = false)
     private Net net;
 
-    @OneToOne
+    @ManyToOne
     @JoinColumn(name = "playlist_id", nullable = false)
     private Playlist playlist;
 

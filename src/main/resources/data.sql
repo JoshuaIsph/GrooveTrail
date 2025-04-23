@@ -60,3 +60,12 @@ VALUES
         1
     )
 ON CONFLICT (ID) DO NOTHING;
+
+INSERT INTO SONG (name, artist, duration, path)
+VALUES
+    ('Dancing in the Moonlight', 'Toploader', 3.52, '/music/toploader-dancing.mp3'),
+    ('Bohemian Rhapsody', 'Queen', 5.55, '/music/queen-bohemian.mp3'),
+    ('Imagine', 'John Lennon', 3.12, '/music/lennon-imagine.mp3'),
+    ('Africa', 'Toto', 4.21, '/music/toto-africa.mp3'),
+    ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
+ON CONFLICT DO NOTHING;
