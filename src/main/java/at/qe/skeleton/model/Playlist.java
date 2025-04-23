@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -34,7 +35,8 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
     private List<Cluster> clusters;
 
     @OneToMany(mappedBy = "playlist", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Song> songs;
+    //private List<Song> songs;
+    private List<Song> songs = new ArrayList<>();
     
     /*@ManyToOne
     @JoinColumn(name = "userx_id", nullable = false)
