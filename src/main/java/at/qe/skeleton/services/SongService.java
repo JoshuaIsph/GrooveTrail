@@ -63,6 +63,10 @@ public class SongService {
         playlistRepository.save(playlist);
     }
 
+    public void addFavouriteSongs(Long userId, Long playlistId) {
+        throw new UnsupportedOperationException("not yet implemented!");
+    }
+
 
 
 
