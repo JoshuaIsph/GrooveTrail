@@ -38,9 +38,9 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
     //private List<Song> songs;
     private List<Song> songs = new ArrayList<>();
     
-    /*@ManyToOne
+    @ManyToOne
     @JoinColumn(name = "userx_id", nullable = false)
-    private Userx userx;*/
+    private Userx owner;
 
 
     public List<Song> getSongs() {
@@ -91,6 +91,10 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
     public void setState(State state) {
         this.state = state;
     }
+
+    public Userx getOwner() { return owner; }
+
+    public void setOwner(Userx owner) { this.owner = owner; }
 
     @Override
     public boolean equals(Object o) {

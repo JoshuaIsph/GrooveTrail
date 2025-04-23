@@ -5,7 +5,6 @@ import at.qe.skeleton.dtos.SongReferenceDTO;
 import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.Song;
 import at.qe.skeleton.model.State;
-import at.qe.skeleton.repositories.AbstractRepository;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
 import at.qe.skeleton.services.PlaylistService;
@@ -25,16 +24,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@WithMockUser(username = "user1", authorities = {"NET_USER"})
 public class PlaylistControllerTest {
 
     @Autowired
     private MockMvc mockMvc;
 
     @Autowired
-    private PlaylistRepository playlistRepository;
+    private SongRepository songRepository;
 
     @Autowired
-    private SongRepository songRepository;
+    private PlaylistRepository playlistRepository;
 
     @Autowired
     private PlaylistService playlistService;
@@ -45,13 +45,13 @@ public class PlaylistControllerTest {
     private static final String BASE_URL = "/api/playlists";
     private static final String NAME = "Test Playlist";
     private static final String DESCRIPTION = "Test Playlist Description";
-    private static final State STATE = State.PUBLIC;
+    private static final State STATE = State.PRIVATE;
     private Long testPlaylistId;
     private Song song;
     private static final String NAME_SONG = "Test Song";
 
     @BeforeEach
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+    @WithMockUser(username = "user1", authorities = {"NET_USER"})
     void setup() {
         playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
         songRepository.findAll().forEach(song -> songRepository.delete(song));
@@ -59,7 +59,8 @@ public class PlaylistControllerTest {
         Playlist playlist = new Playlist();
         playlist.setName(NAME);
         playlist.setDescription(DESCRIPTION);
-        Playlist saved = playlistRepository.save(playlist);
+        playlist.setState(STATE);
+        Playlist saved = playlistService.savePlaylist(playlist);
         testPlaylistId = saved.getId();
 
         song = new Song();
@@ -71,7 +72,6 @@ public class PlaylistControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetAllPlaylists() throws Exception {
         mockMvc.perform(get(BASE_URL))
                 .andExpect(status().isOk())
@@ -80,23 +80,30 @@ public class PlaylistControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetPlaylistById() throws Exception {
         mockMvc.perform(get(BASE_URL + "/" + testPlaylistId))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(testPlaylistId))
-                .andExpect(jsonPath("$.name").value(NAME));
+                .andExpect(jsonPath("$.name").value(NAME))
+                .andExpect(jsonPath("$.state").value(STATE.toString()));
     }
 
+    /*
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+    @WithMockUser(username = "user2", authorities = {"NET_USER"})
+    void testGetPlaylistByIdUnauthorized() throws Exception {
+        mockMvc.perform(get(BASE_URL + "/" + testPlaylistId))
+                .andExpect(status().isForbidden());
+    }
+     */
+
+    @Test
     void testGetPlaylistByIdNotFound() throws Exception {
         mockMvc.perform(get(BASE_URL + "99999"))
                 .andExpect(status().isNotFound());
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testCreatePlaylist() throws Exception {
         final String NAME_NEW = "New Name";
         final String DESCRIPTION_NEW = "New Description";
@@ -112,7 +119,6 @@ public class PlaylistControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testUpdatePlaylist() throws Exception {
         final String UPDATED_NAME = "Updated Playlist Name";
         final String UPDATED_DESCRIPTION = "Updated Description";
@@ -130,7 +136,6 @@ public class PlaylistControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testAddExistingSongToPlaylist() throws Exception {
         SongReferenceDTO songReferenceDTO = new SongReferenceDTO(song.getId());
 
@@ -144,7 +149,6 @@ public class PlaylistControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testRemoveSongFromPlaylist() throws Exception {
         SongReferenceDTO songReferenceDTO = new SongReferenceDTO(song.getId());
         mockMvc.perform(post(BASE_URL + "/" + testPlaylistId + "/songs")
@@ -158,9 +162,7 @@ public class PlaylistControllerTest {
     }
 
 
-
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testDeletePlaylist() throws Exception {
         mockMvc.perform(delete(BASE_URL + "/" + testPlaylistId))
                 .andExpect(status().isNoContent());

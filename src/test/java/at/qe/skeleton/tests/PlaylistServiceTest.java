@@ -21,6 +21,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@WithMockUser(username = "user1", authorities = {"NET_USER"})
 public class PlaylistServiceTest {
 
     @Autowired
@@ -46,7 +47,6 @@ public class PlaylistServiceTest {
     Song song;
 
     @BeforeEach
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void setup() {
         playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
         songRepository.findAll().forEach(song -> songRepository.delete(song));
@@ -66,7 +66,6 @@ public class PlaylistServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testCreatePlaylist() {
         PlaylistCreateDTO dto = new PlaylistCreateDTO(NAME_PUBLIC,DESCRIPTION_PUBLIC,STATE_PUBLIC);
         Playlist playlist = playlistCreateMapper.mapFrom(dto);
@@ -77,7 +76,6 @@ public class PlaylistServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetPlaylistById() {
         Optional<Playlist> result = playlistService.getPlaylist(playlistPublic.getId());
 
@@ -86,23 +84,20 @@ public class PlaylistServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    void testGetNetByIdNotFound() {
+    void testGetPlaylistByIdNotFound() {
         Optional<Playlist> result = playlistService.getPlaylist(99999L);
 
         assertTrue(result.isEmpty());
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    void testGetAllNets() {
+    void testGetAllPlaylists() {
         List<Playlist> playlists = playlistService.getAllPlaylists();
 
         assertEquals(1, playlists.size());
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testUpdatePlaylist() {
         final String NAME_NEW = "Updated Playlist Name";
         PlaylistCreateDTO dto = new PlaylistCreateDTO(NAME_NEW, DESCRIPTION_PUBLIC, STATE_PUBLIC);
@@ -115,7 +110,6 @@ public class PlaylistServiceTest {
 
     @Test
     @Transactional
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testAddSongToPlaylist() {
         Playlist updatedPlaylist = playlistService.addSongToPlaylist(playlistPublic.getId(), song.getId());
 
@@ -125,7 +119,6 @@ public class PlaylistServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     @Transactional
     void testRemoveSongFromPlaylist() {
         playlistService.addSongToPlaylist(playlistPublic.getId(), song.getId());
@@ -140,7 +133,6 @@ public class PlaylistServiceTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testDeleteNet() {
         Playlist playlistDelete = playlistService.savePlaylist(playlistCreateMapper.mapFrom(new PlaylistCreateDTO(NAME_PUBLIC, DESCRIPTION_PUBLIC, STATE_PUBLIC)));
         Long id = playlistDelete.getId();

@@ -81,8 +81,9 @@ public class PlaylistController {
     }
 
     @DeleteMapping("/{id}/songs/{songId}")
-    public Playlist removeSongFromPlaylist(@PathVariable Long id, @PathVariable Long songId) {
-        return playlistService.removeSongFromPlaylist(id, songId);
+    public ResponseEntity<PlaylistResponseDTO> removeSongFromPlaylist(@PathVariable Long id, @PathVariable Long songId) {
+        Playlist playlist = playlistService.removeSongFromPlaylist(id, songId);
+        return ResponseEntity.ok(playlistResponseMapper.mapTo(playlist));
     }
 
 
