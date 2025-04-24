@@ -24,8 +24,8 @@ public class Song implements Persistable <Long>, Comparable<Song>, Serializable 
     @Column(nullable = false)
     private String path;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "playlist_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "playlist_id", nullable = true)
     private Playlist playlist;
 
     public String getName() {

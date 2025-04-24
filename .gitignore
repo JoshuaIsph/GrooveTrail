@@ -205,6 +205,8 @@ web_modules/
 .env.production.local
 .env.local
 
+*lock.json
+*lock.yaml
 src/main/frontend/env/*
 !src/main/frontend/env/.env.example
 

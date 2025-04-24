@@ -1,17 +1,23 @@
 #include <ArduinoBLE.h>
+#include "rgb_lcd.h" // Grove LCD library
 
 #define MOTION_PIN 7  // PIR-Sensor an Pin 7
 #define BUTTON_PLAY 2
 #define BUTTON_STOP 3
 #define BUTTON_SKIP 4
-#define BUTTON_PLACEHOLDER1 5
-#define BUTTON_PLACEHOLDER2 6
+#define BUTTON_MODI 5
+#define BUTTON_NIGHTMODE 6
 
 BLEService motionService("12345678-1234-5678-1234-56789abcdef0"); // Eindeutige UUID
 BLEByteCharacteristic motionCharacteristic("87654321-4321-8765-4321-abcdef123456", BLERead | BLENotify);
 BLEByteCharacteristic buttonCharacteristic("43218765-8765-4321-8765-abcdef654321", BLERead | BLENotify);
+BLECharacteristic songTitleCharacteristic("12345678-1234-5678-1234-56789abcdef0", BLEWrite, 50);
+BLECharacteristic infoCharacteristic("abcdef01-2345-6789-abcd-ef0123456789", BLEWrite | BLERead, 50); 
 
 int lastMotionState = LOW; // Speichert den letzten Zustand des PIR-Sensors
+String currentSongTitle = ""; // Variable zum Speichern des aktuellen Songtitels
+String currentInfoMessage = ""; // Variable zum Speichern der aktuellen Nachricht
+rgb_lcd lcd;
 
 void setup() {
     Serial.begin(9600);
@@ -21,8 +27,13 @@ void setup() {
     pinMode(BUTTON_PLAY, INPUT_PULLUP);
     pinMode(BUTTON_STOP, INPUT_PULLUP);
     pinMode(BUTTON_SKIP, INPUT_PULLUP);
-    pinMode(BUTTON_PLACEHOLDER1, INPUT_PULLUP);
-    pinMode(BUTTON_PLACEHOLDER2, INPUT_PULLUP);
+    pinMode(BUTTON_MODI, INPUT_PULLUP);
+    pinMode(BUTTON_NIGHTMODE, INPUT_PULLUP);
+
+    lcd.begin(16, 2);
+    lcd.setCursor(0, 0);
+    delay(2000);
+    lcd.clear();
 
     // BLE starten
     if (!BLE.begin()) {
@@ -35,6 +46,8 @@ void setup() {
 
     motionService.addCharacteristic(motionCharacteristic);
     motionService.addCharacteristic(buttonCharacteristic);
+    motionService.addCharacteristic(songTitleCharacteristic); 
+    motionService.addCharacteristic(infoCharacteristic);
     BLE.addService(motionService);
 
     BLE.advertise();
@@ -48,6 +61,34 @@ void loop() {
         Serial.println("Raspberry Pi verbunden!");
 
         while (central.connected()) {
+            // Prüfe auf neuen Songtitel
+            if (songTitleCharacteristic.written()) {
+                char songTitle[51]; // Puffer für den Songtitel (50 Zeichen + Nullterminator)
+                int len = songTitleCharacteristic.readValue((uint8_t*)songTitle, 50);
+                songTitle[len] = '\0'; // Nullterminator hinzufügen
+
+                currentSongTitle = String(songTitle); // In String umwandeln
+
+                lcd.setCursor(0, 0);
+                String displayText = currentSongTitle.substring(0, 16);
+                while (displayText.length() < 16) displayText += " "; // Mit Leerzeichen auffüllen
+                lcd.print(displayText);
+            }
+
+            // Prüfe, ob eine Nachricht an die INFO_UUID gesendet wurde
+            if (infoCharacteristic.written()) {
+                char infoMessage[51]; // Puffer für die Nachricht (50 Zeichen + Nullterminator)
+                int len = infoCharacteristic.readValue((uint8_t*)infoMessage, 50);
+                infoMessage[len] = '\0'; // Nullterminator hinzufügen
+
+                currentInfoMessage = String(infoMessage); // In String umwandeln
+
+                lcd.setCursor(0, 1);  // Zeile 2, Position 0
+                String displayMessage = currentInfoMessage.substring(0, 16); // Zeige nur 16 Zeichen
+                while (displayMessage.length() < 16) displayMessage += " "; // Mit Leerzeichen auffüllen
+                lcd.print(displayMessage);  // Nachricht anzeigen
+            }
+
             // PIR-Sensor Status nur bei Änderung senden
             int motionState = digitalRead(MOTION_PIN);
             if (motionState != lastMotionState) {
@@ -61,22 +102,27 @@ void loop() {
             if (digitalRead(BUTTON_PLAY) == LOW) {
                 buttonCharacteristic.writeValue(1);
                 Serial.println("Play gedrückt");
+                delay(1000); // Debounce-Time
             }
             if (digitalRead(BUTTON_STOP) == LOW) {
                 buttonCharacteristic.writeValue(2);
                 Serial.println("Stop gedrückt");
+                delay(1000); // Debounce-Time
             }
             if (digitalRead(BUTTON_SKIP) == LOW) {
                 buttonCharacteristic.writeValue(3);
                 Serial.println("Skip gedrückt");
+                delay(1000); // Debounce-Time
             }
-            if (digitalRead(BUTTON_PLACEHOLDER1) == LOW) {
+            if (digitalRead(BUTTON_MODI) == LOW) {
                 buttonCharacteristic.writeValue(4);
-                Serial.println("Platzhalter1 gedrückt");
+                Serial.println("Info gedrückt");
+                delay(1000); // Debounce-Time
             }
-            if (digitalRead(BUTTON_PLACEHOLDER2) == LOW) {
+            if (digitalRead(BUTTON_NIGHTMODE) == LOW) {
                 buttonCharacteristic.writeValue(5);
-                Serial.println("Platzhalter2 gedrückt");
+                Serial.println("Toggle Nightmode gedrückt");
+                delay(1000); // Debounce-Time
             }
 
             delay(100);
