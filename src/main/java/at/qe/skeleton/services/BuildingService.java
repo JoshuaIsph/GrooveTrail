@@ -21,12 +21,12 @@ public class BuildingService {
         this.roomRepository = roomRepository;
     }
 
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_USER')")
     public Optional<Building> getBuilding(long id) {
         return buildingRepository.findById(id);
     }
 
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_USER')")
     public List<Building> getAllBuildings() {
         return buildingRepository.findAll();
     }
@@ -36,7 +36,7 @@ public class BuildingService {
         return buildingRepository.save(building);
     }
 
-    @PreAuthorize("hasAuthority('NET_USER')")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Building addRoomToBuilding(Long buildingId, Long roomId) {
         Building building = buildingRepository.findById(buildingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
@@ -54,7 +54,7 @@ public class BuildingService {
         return buildingRepository.save(building);
     }
 
-    @PreAuthorize("hasAuthority('NET_USER')")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Building removeRoomFromBuilding(Long buildingId, Long roomId) {
         Building building = buildingRepository.findById(buildingId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
@@ -71,7 +71,7 @@ public class BuildingService {
     }
 
 
-    @PreAuthorize("hasAuthority('NET_USER')")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteBuilding(Long id) {
         Building building = buildingRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Net with ID " + id + " not found"));
