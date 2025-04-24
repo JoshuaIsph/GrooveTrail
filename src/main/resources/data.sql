@@ -38,8 +38,8 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
 -- ===================================================
 
 -- Zuerst die Building-Tabelle befüllen (mit address statt name)
-INSERT INTO BUILDING (ID, ADDRESS)
-VALUES (1, 'Musterstraße 1, 6020 Innsbruck')
+INSERT INTO BUILDING (ADDRESS)
+VALUES ('Musterstraße 1, 6020 Innsbruck')
 ON CONFLICT (ID) DO NOTHING;
 
 -- Dann die Room-Tabelle befüllen
