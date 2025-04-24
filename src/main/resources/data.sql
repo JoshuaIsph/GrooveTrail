@@ -1,12 +1,12 @@
 ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID DROP NOT NULL;
 
 INSERT INTO USERX (ENABLED, FIRST_NAME, LAST_NAME, PASSWORD, USERNAME, CREATE_USER_ID, CREATE_DATE)
-VALUES 
+VALUES
     (TRUE, 'Admin', 'Istrator', '{noop}passwd', 'admin', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Susi', 'Kaufgern', '{noop}passwd', 'user1', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Max', 'Mustermann', '{noop}passwd', 'user2', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Elvis', 'The King', '{noop}passwd', 'elvis', NULL, '2024-01-01 00:00:00')
-ON CONFLICT (USERNAME) DO NOTHING;
+    ON CONFLICT (USERNAME) DO NOTHING;
 
 WITH user_ids AS (
     SELECT USERNAME, ID FROM USERX WHERE USERNAME IN ('admin', 'user1', 'user2', 'elvis')
@@ -14,17 +14,17 @@ WITH user_ids AS (
 
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
 SELECT ID, ROLE FROM (
-    VALUES
-        ('admin', 'ADMIN'),
-        ('admin', 'EMPLOYEE'),
-        ('user1', 'MANAGER'),
-        ('user1', 'EMPLOYEE'),
-        ('user2', 'EMPLOYEE'),
-        ('elvis', 'ADMIN'),
-        ('elvis', 'EMPLOYEE')
-) AS role_map(username, role)
-JOIN user_ids ON role_map.username = user_ids.USERNAME
-ON CONFLICT DO NOTHING;
+                         VALUES
+                             ('admin', 'SYSTEM_ADMIN'),
+                             ('admin', 'NET_USER'),
+                             ('user1', 'NET_ADMIN'),
+                             ('user1', 'NET_USER'),
+                             ('user2', 'NET_USER'),
+                             ('elvis', 'SYSTEM_ADMIN'),
+                             ('elvis', 'NET_USER')
+                     ) AS role_map(username, role)
+                         JOIN user_ids ON role_map.username = user_ids.USERNAME
+    ON CONFLICT DO NOTHING;
 
 UPDATE USERX SET CREATE_USER_ID = (
     SELECT ID FROM USERX WHERE USERNAME = 'admin'
@@ -32,3 +32,40 @@ UPDATE USERX SET CREATE_USER_ID = (
 WHERE CREATE_USER_ID IS NULL;
 
 ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
+
+-- ===================================================
+-- Testing Nightmode toggle:
+-- ===================================================
+
+-- Zuerst die Building-Tabelle befüllen (mit address statt name)
+INSERT INTO BUILDING (ADDRESS)
+VALUES ('Musterstraße 1, 6020 Innsbruck')
+ON CONFLICT (ID) DO NOTHING;
+
+-- Dann die Room-Tabelle befüllen
+INSERT INTO ROOM (ID, NIGHT_MODE_ENABLED, NIGHT_START_TIME, NIGHT_END_TIME, BUILDING_ID)
+VALUES
+    (
+        1,
+        FALSE,
+        '2024-01-01 22:00:00',  -- NightMode Startzeit (22:00)
+        '2024-01-02 08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
+        1
+    ),
+    (
+        2,
+        TRUE,
+        '2024-01-01 23:00:00',  -- Spätere Startzeit
+        '2024-01-02 07:00:00',  -- Frühere Endzeit
+        1
+    )
+ON CONFLICT (ID) DO NOTHING;
+
+INSERT INTO SONG (name, artist, duration, path)
+VALUES
+    ('Dancing in the Moonlight', 'Toploader', 3.52, '/music/toploader-dancing.mp3'),
+    ('Bohemian Rhapsody', 'Queen', 5.55, '/music/queen-bohemian.mp3'),
+    ('Imagine', 'John Lennon', 3.12, '/music/lennon-imagine.mp3'),
+    ('Africa', 'Toto', 4.21, '/music/toto-africa.mp3'),
+    ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
+ON CONFLICT DO NOTHING;

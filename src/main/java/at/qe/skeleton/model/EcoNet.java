@@ -2,14 +2,16 @@ package at.qe.skeleton.model;
 
 
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 
 import java.time.Duration;
 
 @Entity
+@DiscriminatorValue("ECO")
 public class EcoNet extends Net {
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Duration timeoutDuration;
 
     public Duration getTimeoutDuration() {

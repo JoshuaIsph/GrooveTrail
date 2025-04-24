@@ -7,6 +7,9 @@ import java.io.Serializable;
 import java.util.List;
 
 @Entity
+@Inheritance(strategy = InheritanceType.JOINED)
+@DiscriminatorColumn(name = "mode_type")
+@DiscriminatorValue("Net")
 public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     @Id

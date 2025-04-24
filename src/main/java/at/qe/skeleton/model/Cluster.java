@@ -30,7 +30,7 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     @JoinColumn(name = "net_id", nullable = false)
     private Net net;
 
-    @OneToOne(cascade = { CascadeType.PERSIST, CascadeType.MERGE })
+    @ManyToOne
     @JoinColumn(name = "playlist_id", nullable = false)
     private Playlist playlist;
 
