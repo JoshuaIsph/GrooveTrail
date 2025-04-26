@@ -353,7 +353,7 @@ async def update_nightmode_times(request: Request):
         start_time = data.get("start_time")
         end_time = data.get("end_time")
 
-        if room_id is None or start_time is None or end_time is None:
+        if room_id is None:
             raise HTTPException(status_code=400, detail="room_id, start_time und end_time müssen angegeben werden")
 
         conn = get_db_connection()
@@ -447,7 +447,7 @@ async def update_next_timed_playback_times(request: Request):
         end_time = data.get("end_time")
         playlist_id = data.get("playlist_id")
 
-        if room_id is None or start_time is None or end_time is None or playlist_id is None:
+        if room_id is None:
             raise HTTPException(status_code=400, detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
 
         conn = get_db_connection()
