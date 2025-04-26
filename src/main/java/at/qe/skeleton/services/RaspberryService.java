@@ -192,20 +192,6 @@ public class RaspberryService {
 	}
 
 	/**
-	 * Find raspberries by name
-	 * 
-	 * @param name the raspberry name to search for
-	 * @return list of raspberries with the given name
-	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	public List<Raspberry> getRaspberriesByName(String name) {
-		if (name == null || name.trim().isEmpty()) {
-			throw new InvalidEntityException("Raspberry name cannot be empty");
-		}
-		return raspberryRepository.findByName(name);
-	}
-
-	/**
 	 * Validate a raspberry before saving
 	 *
 	 * @param raspberry the raspberry to validate

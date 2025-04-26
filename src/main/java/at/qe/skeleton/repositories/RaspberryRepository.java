@@ -47,12 +47,4 @@ public interface RaspberryRepository extends AbstractRepository<Raspberry, Long>
 	 */
 	List<Raspberry> findByClusterId(Long clusterId);
 
-	/**
-	 * Find a raspberry by its name
-	 * 
-	 * @param name the raspberry name to search for
-	 * @return list of raspberries with the given name
-	 */
-	List<Raspberry> findByName(String name);
-
 }

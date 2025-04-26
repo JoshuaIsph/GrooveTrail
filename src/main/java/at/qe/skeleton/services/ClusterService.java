@@ -163,7 +163,7 @@ public class ClusterService {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cluster must be assigned to a net");
 		}
 
-		// for now but not sure if this shoud hold in general
+		// for now but not sure if this should hold in general
 		if (cluster.getPlaylist() == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cluster must be assigned a playlist");
 		}
