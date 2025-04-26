@@ -84,6 +84,34 @@ def previous_track():
 # Endpoint to toggle night mode on Webapp
 @app.get("/toggle-night-mode")
 def toggle_night_mode(room_id: str):
+    # Toggle night mode on local database (TODO: syncronisierung with webapp)
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Aktuellen Status auslesen
+        cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
+        row = cur.fetchone()
+
+        if row is None:
+            print(f"Kein Eintrag für room_id {room_id} gefunden.")
+            return
+
+        current_status = row[0]
+
+        # Status umdrehen (toggle)
+        new_status = not current_status
+
+        # Neuen Status speichern
+        cur.execute("UPDATE nightmodes SET status = %s WHERE room_id = %s;", (new_status, room_id))
+        conn.commit()
+
+        print(f"Nightmode für room_id {room_id} erfolgreich auf {new_status} gesetzt.")
+
+    except Exception as e:
+        print(f"Fehler beim Toggeln von Nightmode: {e}")
+
+    # Toggle night mode on webapp
     token = token_manager.get_token()
 
     if not token:
@@ -115,14 +143,14 @@ def toggle_night_mode(room_id: str):
 # Endpoints to fetch Data first from the DB and then from the Webapp
 
 @app.get("/nightmode-status-info/{room_id}")
-def fetch_nightmode_info(room_id: str):
+def fetch_nightmode_status_info(room_id: str):
     try:
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
         row = cur.fetchone()
 
-        if row:
+        if row: #TODO: not only if row exists, but also if start_time is not none
             print("Status Nightmode aus der Datenbank geladen.")
             return {"nightModeEnabled": row[0], "source": "database"}
 
@@ -133,7 +161,7 @@ def fetch_nightmode_info(room_id: str):
                 raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
             response = requests.get(
-                f"{WEBAPP_URL}/api/rooms/{room_id}/toggle-night-mode",
+                f"{WEBAPP_URL}/api/rooms/{room_id}/nightmode-status",
                 headers={
                     'Content-Type': 'application/json',
                     'Authorization': f'Bearer {token}'
@@ -148,8 +176,8 @@ def fetch_nightmode_info(room_id: str):
 
             # In die Datenbank speichern
             cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
-                (response_json["nightModeEnabled"], room_id)
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
+                (response_json["nightStartTime"], response_json["nightEndTime"],response_json["nightModeEnabled"], room_id)
             )
             conn.commit()
 
@@ -161,21 +189,44 @@ def fetch_nightmode_info(room_id: str):
 
 
 @app.get("/nightmode-time-info/{room_id}")
-def fetch_nightmode_info(room_id: str):
+def fetch_nightmode_time_info(room_id: str):
     try:
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("SELECT start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
         row = cur.fetchone()
 
-        if row:
+        if row:  #TODO: not only if row exists, but also if start_time is not none
             print("Timed Nightmode aus der Datenbank geladen.")
-            start_time  = row[0]
-            return {"start_time": str(start_time), "source": "database"}
+            nightStartTime  = row[0]
+            return {"nightStartTime": str(nightStartTime), "source": "database"}
         
         else:
-            print("TODO: Implement db insert for timed nightmode")
-            #TODO
+            #Token holen und API-Call machen
+            token = token_manager.get_token()
+            if not token:
+                raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+            response = requests.get(
+                f"{WEBAPP_URL}/api/rooms/{room_id}/night-schedule",
+                headers={
+                    'Content-Type': 'application/json',
+                    'Authorization': f'Bearer {token}'
+                },
+                timeout=5
+            )
+
+            if response.status_code != 200:
+                raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+            response_json = response.json()
+
+            # In die Datenbank speichern
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
+                (response_json["nightStartTime"], response_json["nightEndTime"],response_json["nightModeEnabled"], room_id)
+            )
+            conn.commit()
+
+            return {"nightStartTime": response_json["nightStartTime"], "nightEndTime": response_json["nightEndTime"], "source": "external_api"}
     
     except Exception as e:
         print("Fehler beim Abrufen der Nightmode-Time-Info:", e)
