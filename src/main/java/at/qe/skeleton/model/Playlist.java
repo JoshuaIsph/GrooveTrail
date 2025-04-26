@@ -35,13 +35,12 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
     private List<Cluster> clusters;
 
     @OneToMany(mappedBy = "playlist", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    //private List<Song> songs;
+    // private List<Song> songs;
     private List<Song> songs = new ArrayList<>();
-    
+
     @ManyToOne
     @JoinColumn(name = "userx_id", nullable = false)
     private Userx owner;
-
 
     public List<Song> getSongs() {
         return songs;
@@ -92,14 +91,20 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
         this.state = state;
     }
 
-    public Userx getOwner() { return owner; }
+    public Userx getOwner() {
+        return owner;
+    }
 
-    public void setOwner(Userx owner) { this.owner = owner; }
+    public void setOwner(Userx owner) {
+        this.owner = owner;
+    }
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Playlist)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Playlist))
+            return false;
         Playlist playlist = (Playlist) o;
         return Objects.equals(id, playlist.id) &&
                 Objects.equals(name, playlist.name) &&
