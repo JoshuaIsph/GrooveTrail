@@ -48,15 +48,15 @@ VALUES
     (
         1,
         FALSE,
-        '2024-01-01 22:00:00',  -- NightMode Startzeit (22:00)
-        '2024-01-02 08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
+        '22:00:00',  -- NightMode Startzeit (22:00)
+        '08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
         1
     ),
     (
         2,
         TRUE,
-        '2024-01-01 23:00:00',  -- Spätere Startzeit
-        '2024-01-02 07:00:00',  -- Frühere Endzeit
+        '23:00:00',  -- Spätere Startzeit
+        '07:00:00',  -- Frühere Endzeit
         1
     )
 ON CONFLICT (ID) DO NOTHING;
