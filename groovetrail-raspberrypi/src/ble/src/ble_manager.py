@@ -77,16 +77,16 @@ def send_timed_nightmode(room_id):
 
         if response.status_code == 200:
             data = response.json()
-            print(f"Timed NightMode Info: {data['start_time']} (Quelle: {data['source']})")
+            print(f"Timed NightMode Info: {data['nightStartTime']} (Quelle: {data['source']})")
 
-            timed_info = "Timed-Ni:" + str(data.get("start_time"))
+            timed_info = "Timed-Ni:" + str(data.get("nightStartTime"))
 
             if timed_info:
                 # Nur den Wert von "start_time" extrahieren und senden
                 future = asyncio.run_coroutine_threadsafe(send_iterating_info(timed_info), loop)
-                print(f"start_time: {timed_info}")
+                print(f"nightStartTime: {timed_info}")
             else:
-                print("Feld 'start_time' nicht im Antwort-JSON gefunden.")
+                print("Feld 'nightStartTime' nicht im Antwort-JSON gefunden.")
 
             return data
 
@@ -175,10 +175,6 @@ def send_current_playlist_name(room_id):
         print(f"Fehler beim Request an API Manager: {e}")
         return None
 
-    # Dummy
-    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: PlaylistName"), loop)
-    print("[INFO] Name of Current Playlist (noch nicht implementiert)")
-
 def send_default_mode(response_json):
     # Dummy
     future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: DefaultMode"), loop)
@@ -247,6 +243,7 @@ async def button_handler(sender, data):
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
             requests.get(f"{API_MANAGER_URL}/toggle-night-mode?room_id={1}", timeout=2) #TODO: room_id
+            send_night_mode(1) #TODO: room_id
 
     except requests.exceptions.RequestException as e:
         print(f"[!] Button action failed: {e}")
