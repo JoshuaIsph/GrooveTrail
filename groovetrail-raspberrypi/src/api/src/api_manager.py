@@ -54,22 +54,6 @@ def root():
     print("root ....")
     return {"message": "root"}
 
-@app.get("/speakers")
-def get_speakers():
-    """
-    Retrieve all speakers from the 'speaker' table.
-    Returns a list of speakers as a structured JSON response.
-    """
-    conn = get_db_connection()
-    cur = conn.cursor()
-    cur.execute("SELECT * FROM speaker;")
-    speakers = cur.fetchall()
-    cur.close()
-    conn.close()
-
-    speaker_list = [{"id": speaker[0], "mac_address": speaker[1], "name": speaker[2]} for speaker in speakers]
-    return {"speakers": speaker_list}
-
 @app.get("/play")
 def play():
     """
@@ -100,16 +84,6 @@ def next_track():
     if response.status_code == 200:
         return {"message": "Next track"}
     return {"message": "Failed to skip to next track"}, 400
-
-@app.get("/previous")
-def previous_track():
-    """
-    Send a request to go back to the previous track.
-    """
-    response = requests.get(f"{PLAYBACK_SERVICE_URL}/previous")
-    if response.status_code == 200:
-        return {"message": "Previous track"}
-    return {"message": "Failed to go to previous track"}, 400
 
 
 # -------------------------------
@@ -224,12 +198,23 @@ def delete_playlist(playlist_id: int):
     return {"message": f"Playlist {playlist_id} deleted successfully"}
 
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
-def add_song_to_playlist(playlist_id: int, song_id: int):
+async def add_song_to_playlist(playlist_id: int, song_id: int, file: UploadFile = File(...)):
     """
-    Mock endpoint to add a song to a specific playlist.
+    Endpoint, um eine MP3-Datei zu empfangen und sie in einen Ordner zu speichern.
     """
-    print(f"Adding song with ID {song_id} to playlist with ID {playlist_id}...")
-    return {"message": f"Song {song_id} added to playlist {playlist_id} successfully"}
+    # Überprüfen, ob der Dateityp korrekt ist
+    if not file.filename.endswith(".mp3"):
+        raise HTTPException(status_code=400, detail="Nur MP3-Dateien erlaubt.")
+    
+    # Speicherpfad
+    file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}_{file.filename}")
+
+    # Datei speichern
+    with open(file_location, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+
+    print(f"Song {file.filename} (ID: {song_id}) wurde zu Playlist {playlist_id} hinzugefügt.")
+    return {"message": f"Song {song_id} zur Playlist {playlist_id} erfolgreich hinzugefügt."}
 
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):

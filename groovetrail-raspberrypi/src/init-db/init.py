@@ -15,6 +15,7 @@ from models import (
     DefaultMode,
     SensorStation,
 )
+#TODO load data from Server
 
 # Load configuration from conf.yml
 def load_config():

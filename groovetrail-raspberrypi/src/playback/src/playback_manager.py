@@ -25,6 +25,7 @@ class PlaylistManager:
         self.playback_lock = threading.Lock()
 
     def load_playlist(self):
+        #TODO load playlist from a Database
         files = [
             os.path.join(self.playlist_dir, f)
             for f in sorted(os.listdir(self.playlist_dir))
