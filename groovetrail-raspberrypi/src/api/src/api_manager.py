@@ -1,32 +1,65 @@
 import os
 import psycopg2
 import requests
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, Request
 from typing import List
-from fastapi import HTTPException, Request
 
-from token_manager import TokenManager
+from token_manager import TokenManager  # Custom module to handle token retrieval/management
 
-app = FastAPI()
+app = FastAPI()  # Initialize the FastAPI app instance
 
-# Define the base URL of the playback service
-PLAYBACK_SERVICE_URL = "http://music_player:5000"  # This is the name of the playback container
+# -------------------------------
+# Configuration Constants
+# -------------------------------
 
-#Define the base URL of the webapp
+# Base URL for the music playback service (likely another container in Docker Compose)
+PLAYBACK_SERVICE_URL = "http://music_player:5000"
+
+# Base URL for the frontend web application
 WEBAPP_URL = "http://192.168.8.112:8080"
 
+# Initialize the TokenManager class to retrieve/manage access tokens
 token_manager = TokenManager()
-# Get the DATABASE_URL environment variable (set in Docker Compose)
+
+# Get the database URL from environment variables (injected by Docker Compose)
 DATABASE_URL = os.getenv("DATABASE_URL")
 
-#2 Function to connect to PostgreSQL using DATABASE_URL
+
+# -------------------------------
+# Helper Functions
+# -------------------------------
+
 def get_db_connection():
+    """
+    Establish and return a new PostgreSQL database connection using the DATABASE_URL.
+    This function is reused for all DB-related operations to ensure fresh connections.
+    """
     conn = psycopg2.connect(DATABASE_URL)
     return conn
 
-# Endpoint to fetch all speakers
+
+# -------------------------------
+# Raspberry Pi - Exposed Endpoints
+# -------------------------------
+
+# -------------------------------
+# Endpoints to control the music playback
+# -------------------------------
+@app.get("/")
+def root():
+    """
+    Root endpoint for health checking.
+    Just returns a simple message indicating the server is running.
+    """
+    print("root ....")
+    return {"message": "root"}
+
 @app.get("/speakers")
 def get_speakers():
+    """
+    Retrieve all speakers from the 'speaker' table.
+    Returns a list of speakers as a structured JSON response.
+    """
     conn = get_db_connection()
     cur = conn.cursor()
     cur.execute("SELECT * FROM speaker;")
@@ -34,33 +67,25 @@ def get_speakers():
     cur.close()
     conn.close()
 
-    # Format the results as a list of dictionaries
     speaker_list = [{"id": speaker[0], "mac_address": speaker[1], "name": speaker[2]} for speaker in speakers]
     return {"speakers": speaker_list}
-@app.get("/")
-def root():
-    print("root ....")
-    return {"message": "root"}
 
 @app.get("/play")
 def play():
+    """
+    Send a request to the playback service to start playing music.
+    """
     print("starting to play ....")
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/play")
     if response.status_code == 200:
         return {"message": "Playback started"}
     return {"message": "Failed to send play to music_player"}, 400
 
-@app.get("/play-webapp")
-def play_webapp():
-    print("send play ....")
-    # Send a request to the webapp to start playing
-    response_webapp = requests.get(f"{WEBAPP_URL}/play") #TODO: right slug
-    if response.status_code == 200:
-        return {"message": "Play send to webapp"}
-    return {"message": "Failed to send play to webapp"}, 400
-
 @app.get("/stop")
 def stop():
+    """
+    Send a request to the playback service to stop playing music.
+    """
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/stop")
     if response.status_code == 200:
         return {"message": "Playback stopped"}
@@ -68,6 +93,9 @@ def stop():
 
 @app.get("/next")
 def next_track():
+    """
+    Send a request to skip to the next track.
+    """
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/next")
     if response.status_code == 200:
         return {"message": "Next track"}
@@ -75,15 +103,165 @@ def next_track():
 
 @app.get("/previous")
 def previous_track():
+    """
+    Send a request to go back to the previous track.
+    """
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/previous")
     if response.status_code == 200:
         return {"message": "Previous track"}
     return {"message": "Failed to go to previous track"}, 400
 
 
-# Endpoint to toggle night mode on Webapp
+# -------------------------------
+# Night Mode and Eco Mode Management into the database
+# -------------------------------
+
+@app.put("/status-nightmode")
+async def update_status_nightmode(request: Request):
+    """
+    Update or insert the night mode status for a given room.
+    If an entry exists, it updates it; otherwise, it creates a new one.
+    """
+    try:
+        data = await request.json()
+        room_id = data.get("room_id")
+        status = data.get("status")
+
+        if room_id is None or status is None:
+            raise HTTPException(status_code=400, detail="room_id und status müssen angegeben werden")
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Check if nightmode entry for this room already exists
+        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
+        existing_entry = cur.fetchone()
+
+        if existing_entry:
+            # Update existing entry
+            cur.execute("UPDATE nightmodes SET status = %s WHERE room_id = %s;", (status, room_id))
+            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
+        else:
+            # Create a new entry
+            cur.execute("INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);", (status, room_id))
+            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
+
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        return {
+            "message": message,
+            "room_id": room_id,
+            "new_status": status
+        }
+
+    except Exception as e:
+        print("Fehler beim Aktualisieren des NightMode-Status:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
+
+@app.put("/status-ecomode")
+async def update_status_ecomode(request: Request):
+    """
+    Update the eco mode status globally.
+    Ensures that at least one entry exists and either updates or creates it.
+    """
+    try:
+        data = await request.json()
+        status = data.get("status")
+
+        if status is None:
+            raise HTTPException(status_code=400, detail="Status muss angegeben werden")
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Check if any eco mode status entry exists
+        cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
+        has_entry = cur.fetchone()[0]
+
+        if has_entry:
+            # Update existing status
+            cur.execute("UPDATE ecomodes SET status = %s;", (status,))
+            message = "EcoMode-Status wurde erfolgreich aktualisiert"
+        else:
+            # Insert new status
+            cur.execute("INSERT INTO ecomodes (status) VALUES (%s);", (status,))
+            message = "Neuer EcoMode-Eintrag wurde erfolgreich hinzugefügt"
+
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        return {
+            "message": message,
+            "new_status": status
+        }
+
+    except Exception as e:
+        print("Fehler beim Aktualisieren des EcoMode-Status:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
+
+
+# -------------------------------
+# Playlist Management (Mock Endpoints)
+# -------------------------------
+
+@app.post("/playlist/{playlist_id}/start")
+def start_playlist(playlist_id: int):
+    """
+    Mock endpoint to start playing a specific playlist.
+    """
+    print(f"Starting playlist with ID {playlist_id}...")
+    return {"message": f"Playlist {playlist_id} started successfully"}
+
+@app.delete("/playlist/{playlist_id}/delete")
+def delete_playlist(playlist_id: int):
+    """
+    Mock endpoint to delete a specific playlist.
+    """
+    print(f"Deleting playlist with ID {playlist_id}...")
+    return {"message": f"Playlist {playlist_id} deleted successfully"}
+
+@app.post("/playlist/{playlist_id}/addSong/{song_id}")
+def add_song_to_playlist(playlist_id: int, song_id: int):
+    """
+    Mock endpoint to add a song to a specific playlist.
+    """
+    print(f"Adding song with ID {song_id} to playlist with ID {playlist_id}...")
+    return {"message": f"Song {song_id} added to playlist {playlist_id} successfully"}
+
+@app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
+def delete_song_from_playlist(playlist_id: int, song_id: int):
+    """
+    Mock endpoint to remove a song from a specific playlist.
+    """
+    print(f"Deleting song with ID {song_id} from playlist with ID {playlist_id}...")
+    return {"message": f"Song {song_id} deleted from playlist {playlist_id} successfully"}
+
+
+# -------------------------------
+# WebApp Connection Endpoints
+# -------------------------------
+
+@app.get("/play-webapp")
+def play_webapp():
+    """
+    Send a request to the webapp to start playback.
+    Used to control the frontend application remotely.
+    """
+    print("send play ....")
+    response_webapp = requests.get(f"{WEBAPP_URL}/play")
+    if response_webapp.status_code == 200:
+        return {"message": "Play sent to webapp"}
+    return {"message": "Failed to send play to webapp"}, 400
+
 @app.get("/toggle-night-mode")
 def toggle_night_mode(room_id: str):
+    """
+    Remotely toggle night mode for a specific room through the webapp's API.
+    Requires a valid token from the TokenManager.
+    """
     token = token_manager.get_token()
 
     if not token:
@@ -103,7 +281,6 @@ def toggle_night_mode(room_id: str):
         print(response.text)
 
         if response.status_code == 401:
-            # TODO: Trigger new token generation logic here
             raise HTTPException(status_code=401, detail="Token ungültig oder abgelaufen")
 
         return {"status": "success", "response_code": response.status_code}
@@ -112,10 +289,13 @@ def toggle_night_mode(room_id: str):
         print("Fehler bei Anfrage an Nightmode-Service:", e)
         raise HTTPException(status_code=500, detail="Interner Verbindungsfehler")
 
-# Endpoints to fetch Data first from the DB and then from the Webapp
-
 @app.get("/nightmode-status-info/{room_id}")
 def fetch_nightmode_info(room_id: str):
+    """
+    Fetch the current night mode status for a given room.
+    - Tries the local database first for fast access.
+    - If not found, fetches from the external webapp API and saves the result locally.
+    """
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -127,7 +307,7 @@ def fetch_nightmode_info(room_id: str):
             return {"nightModeEnabled": row[0], "source": "database"}
 
         else:
-            # Token holen und API-Call machen
+            # No entry found in local DB, fetch from external WebApp
             token = token_manager.get_token()
             if not token:
                 raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
@@ -146,7 +326,7 @@ def fetch_nightmode_info(room_id: str):
 
             response_json = response.json()
 
-            # In die Datenbank speichern
+            # Save the fetched status into the database for future faster access
             cur.execute(
                 "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
                 (response_json["nightModeEnabled"], room_id)
@@ -158,280 +338,22 @@ def fetch_nightmode_info(room_id: str):
     except Exception as e:
         print("Fehler beim Abrufen der Nightmode-Info:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-
-
-@app.get("/nightmode-time-info/{room_id}")
-def fetch_nightmode_info(room_id: str):
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
-        row = cur.fetchone()
-
-        if row:
-            print("Timed Nightmode aus der Datenbank geladen.")
-            start_time  = row[0]
-            return {"start_time": str(start_time), "source": "database"}
-        
-        else:
-            print("TODO: Implement db insert for timed nightmode")
-            #TODO
     
-    except Exception as e:
-        print("Fehler beim Abrufen der Nightmode-Time-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
-
-@app.get("/ecomode-info")
-def fetch_ecomode_info():
+    
+@app.get("/sync")
+def sync_with_webapp():
+    """
+    Mock endpoint to send a sync request to the webapp.
+    - Sends a GET request to the `/sync` endpoint of the webapp.
+    - Returns the response from the webapp or an error message if the request fails.
+    """
+    print("Sending sync request to the webapp...")
     try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT status FROM ecomodes;")
-        row = cur.fetchone()
-
-        if row:
-            print("EcoMode-Info aus der Datenbank geladen.")
-            return {"ecoModeEnabled": row[0], "source": "database"}
-
+        response = requests.get(f"{WEBAPP_URL}/sync", timeout=5)
+        if response.status_code == 200:
+            return {"message": "Sync request sent successfully", "response": response.json()}
         else:
-            print("TODO: Implement API call to fetch EcoMode info")
-            #TODO
-
-    except Exception as e:
-        print("Fehler beim Abrufen der EcoMode-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
-
-
-@app.get("/next-timed-playback-info/{room_id}")
-def fetch_next_timed_playback_info(room_id: str):
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT start_time FROM timedplaybacks WHERE room_id = %s;", (room_id,))
-        row = cur.fetchone()
-
-        if row:
-            print("Next timed playback aus der Datenbank geladen.")
-            start_time = row[0]
-            return {"start_time": str(start_time), "source": "database"}
-        else:
-            print("TODO: Implement API call to fetch next timed playback info")
-            #TODO
-    except Exception as e:
-        print("Fehler beim Abrufen der Next Timed Playback Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
-
-@app.get("/current-playlist-name")
-def fetch_current_playlist_name():
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT name FROM playlists;")
-        row = cur.fetchone()
-
-        if row:
-            print("Aktuelle Playlist aus der Datenbank geladen.")
-            return {"name": row[0], "source": "database"}
-
-        else:
-            print("TODO: Implement API call to fetch current playlist name")
-            #TODO
-    except Exception as e:
-        print("Fehler beim Abrufen des Playlist-Namens:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
-
-
-# Endpoints to receive all Infos for the Display
-
-@app.put("/status-nightmode")
-async def update_status_nightmode(request: Request):
-    try:
-        # Empfange die Daten aus dem Request-Body
-        data = await request.json()
-        room_id = data.get("room_id")
-        status = data.get("status")
-
-        # Validierung
-        if room_id is None or status is None:
-            raise HTTPException(status_code=400, detail="room_id und status müssen angegeben werden")
-
-        # Verbindung zur Datenbank aufbauen
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Überprüfen, ob bereits ein Eintrag für die gegebene room_id existiert
-        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
-        existing_entry = cur.fetchone()
-
-        if existing_entry:
-            # Eintrag existiert, also Update des Status
-            cur.execute(
-                "UPDATE nightmodes SET status = %s WHERE room_id = %s;",
-                (status, room_id)
-            )
-            conn.commit()
-            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
-        else:
-            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
-            cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
-                (status, room_id)
-            )
-            conn.commit()
-            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
-
-        # Ressourcen freigeben
-        cur.close()
-        conn.close()
-
-        return {
-            "message": message,
-            "room_id": room_id,
-            "new_status": status
-        }
-
-    except Exception as e:
-        print("Fehler beim Aktualisieren des NightMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
-@app.put("/nightmode-times")
-async def update_nightmode_times(request: Request):
-    try:
-        data = await request.json()
-        room_id = data.get("room_id")
-        start_time = data.get("start_time")
-        end_time = data.get("end_time")
-
-        if room_id is None or start_time is None or end_time is None:
-            raise HTTPException(status_code=400, detail="room_id, start_time und end_time müssen angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Prüfen, ob der Eintrag existiert
-        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
-        existing_entry = cur.fetchone()
-
-        if existing_entry:
-            cur.execute(
-                "UPDATE nightmodes SET start_time = %s, end_time = %s WHERE room_id = %s;",
-                (start_time, end_time, room_id)
-            )
-            conn.commit()
-            message = f"Start- und Endzeit für room_id {room_id} aktualisiert."
-        else:
-            cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, false, %s);",
-                (start_time, end_time, room_id)
-            )
-            conn.commit()
-            message = f"Neuer Eintrag mit Start- und Endzeit für room_id {room_id} erstellt."
-
-        cur.close()
-        conn.close()
-
-        return {
-            "message": message,
-            "room_id": room_id,
-            "start_time": start_time,
-            "end_time": end_time
-        }
-
-    except Exception as e:
-        print("Fehler beim Aktualisieren der Zeiten:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
-
-@app.put("/status-ecomode")
-async def update_status_ecomode(request: Request):
-    try:
-        data = await request.json()
-        status = data.get("status")
-
-        if status is None:
-            raise HTTPException(status_code=400, detail="Status muss angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        #Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
-        cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
-        has_entry = cur.fetchone()[0]
-
-        if has_entry:
-            #Update des Status
-            cur.execute(
-                "UPDATE ecomodes SET status = %s;",
-                (status,)
-            )
-            conn.commit()
-            message = f"EcoMode-Status wurde erfolgreich aktualisiert"
-        else:
-            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
-            cur.execute(
-                "INSERT INTO ecomodes (status) VALUES (%s);",
-                (status,)
-            )
-            conn.commit()
-            message = f"Neuer EcoMode-Eintrag wurde erfolgreich hinzugefügt"
-
-        # Ressourcen freigeben
-        cur.close()
-        conn.close()
-
-        return {
-            "message": message,
-            "new_status": status
-        }
-
-    except Exception as e:
-        print("Fehler beim Aktualisieren des EcoMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
-@app.put("/next-timed-playback-times")
-async def update_next_timed_playback_times(request: Request):
-    try:
-        data = await request.json()
-        room_id = data.get("room_id")
-        start_time = data.get("start_time")
-        end_time = data.get("end_time")
-        playlist_id = data.get("playlist_id")
-
-        if room_id is None or start_time is None or end_time is None or playlist_id is None:
-            raise HTTPException(status_code=400, detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Prüfen, ob der Eintrag existiert
-        cur.execute("SELECT id FROM timedplaybacks WHERE room_id = %s;", (room_id,))
-        existing_entry = cur.fetchone()
-
-        if existing_entry:
-            cur.execute(
-                "UPDATE timedplaybacks SET start_time = %s, end_time = %s, playlist_id = %s WHERE room_id = %s;",
-                (start_time, end_time, playlist_id, room_id)
-            )
-            conn.commit()
-            message = f"Start- und Endzeit für room_id {room_id} aktualisiert."
-        else:
-            cur.execute(
-                "INSERT INTO timedplaybacks (start_time, end_time, room_id, playlist_id) VALUES (%s, %s, %s, %s);",
-                (start_time, end_time, room_id, playlist_id)
-            )
-            conn.commit()
-            message = f"Neuer Eintrag mit Start- und Endzeit für room_id {room_id} erstellt."
-
-        cur.close()
-        conn.close()
-
-        return {
-            "message": message,
-            "room_id": room_id,
-            "start_time": start_time,
-            "end_time": end_time,
-            "playlist_id": playlist_id
-        }
-
-    except Exception as e:
-        print("Fehler beim Aktualisieren der Zeiten:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
+            return {"message": "Failed to sync with webapp", "status_code": response.status_code}, response.status_code
+    except requests.exceptions.RequestException as e:
+        print("Error while sending sync request:", e)
+        raise HTTPException(status_code=500, detail="Failed to connect to the webapp")
