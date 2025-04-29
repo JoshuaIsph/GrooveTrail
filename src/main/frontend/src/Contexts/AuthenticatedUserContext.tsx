@@ -25,11 +25,9 @@ type TUserContext = {
 	logout: () => void;
 	error: Error | null;
 	isRole: (roles: UserxRole[], matchAll?: boolean) => boolean;
-	// [ToDo]: remove after BE refactor to proper roles
-	isAdmin: () => boolean;
-	isManager: () => boolean;
-	isEmployee: () => boolean;
-	//
+	isSysAdmin: () => boolean;
+	isNetAdmin: () => boolean;
+	isNetUser: () => boolean;
 	userIsAuthenticated: () => boolean | Promise<boolean>;
 };
 
@@ -127,14 +125,16 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	}
 
 	// [ToDo]: remove after BE refactor to proper roles
-	function isAdmin() {
-		return getCurrentUser().roles!.some((role) => role === UserxRole.ADMIN);
+	function isSysAdmin() {
+		return getCurrentUser().roles!.some((role) => role === UserxRole.SYSTEM_ADMIN);
 	}
-	function isManager() {
-		return getCurrentUser().roles!.some((role) => role === UserxRole.MANAGER);
+	function isNetAdmin() {
+		return getCurrentUser().roles!.some((role) => role === UserxRole.NET_ADMIN || role === UserxRole.SYSTEM_ADMIN);
 	}
-	function isEmployee() {
-		return getCurrentUser().roles!.some((role) => role === UserxRole.EMPLOYEE);
+	function isNetUser() {
+		return getCurrentUser().roles!.some(
+			(role) => role === UserxRole.NET_USER || role === UserxRole.NET_ADMIN || role === UserxRole.SYSTEM_ADMIN
+		);
 	}
 	//
 
@@ -154,9 +154,9 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 				logout,
 				error,
 				isRole,
-				isAdmin,
-				isManager,
-				isEmployee,
+				isSysAdmin,
+				isNetAdmin,
+				isNetUser,
 				userIsAuthenticated,
 			}}
 		>

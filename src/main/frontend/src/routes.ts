@@ -3,21 +3,17 @@
  * Architecture" offered by Innsbruck University.
  */
 
-import { HomePage, Login, Logout, ManageUsers } from '@/views';
+import { AdminPage, DashboardPage, Login, Logout, ManageUsers } from '@/views';
 
 /**
  * Define the routes of the application.
  */
 
-export const HomePageRoute = {
+export const DashboardRoute = {
 	url: '/',
-	component: HomePage,
+	component: DashboardPage,
 };
 
-export const ManageUsersRoute = {
-	url: '/manage-users',
-	component: ManageUsers,
-};
 export const LoginsRoute = {
 	url: '/login',
 	component: Login,
@@ -25,4 +21,14 @@ export const LoginsRoute = {
 export const LogoutsRoute = {
 	url: '/logout',
 	component: Logout,
+};
+
+export const AdminRoute = {
+	url: '/admin',
+	component: AdminPage,
+};
+
+export const ManageUsersRoute = {
+	url: '/manage-users',
+	component: ManageUsers,
 };
