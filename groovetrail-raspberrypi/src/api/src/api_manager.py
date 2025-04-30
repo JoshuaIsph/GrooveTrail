@@ -54,16 +54,16 @@ def root():
     print("root ....")
     return {"message": "root"}
 
-@app.get("/play")
-def play():
+@app.get("/play/{playlist_id}")
+def play(playlist_id: int):
     """
-    Send a request to the playback service to start playing music.
+    Send a request to the playback service to start playing music for a specific playlist.
     """
-    print("starting to play ....")
-    response = requests.get(f"{PLAYBACK_SERVICE_URL}/play")
+    print(f"Starting to play playlist {playlist_id} ....")
+    response = requests.post(f"{PLAYBACK_SERVICE_URL}/play?playlist_id={playlist_id}")
     if response.status_code == 200:
-        return {"message": "Playback started"}
-    return {"message": "Failed to send play to music_player"}, 400
+        return {"message": f"Playback started for playlist {playlist_id}"}
+    return {"message": f"Failed to send play request for playlist {playlist_id}"}, 400
 
 @app.get("/stop")
 def stop():
