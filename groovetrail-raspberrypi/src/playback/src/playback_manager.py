@@ -4,6 +4,7 @@ import threading
 import time
 import requests
 from flask import Flask, jsonify, request
+import psycopg2
 
 # Constants
 SUPPORTED_FORMATS = (".mp3", ".wav")
@@ -18,7 +19,6 @@ def get_db_connection():
     Establish and return a new PostgreSQL database connection using the DATABASE_URL.
     This function is reused for all DB-related operations to ensure fresh connections.
     """
-    import psycopg2
     conn = psycopg2.connect(DATABASE_URL)
     return conn
 
@@ -36,11 +36,31 @@ class PlaylistManager:
     def load_playlist(self, playlist_id):
         """
         Load the playlist from the database for the given playlist_id.
+        If playlist_id is 0 or the playlist does not exist, load the default playlist.
         - Returns: A list of file paths for the songs in the playlist.
         """
         try:
             conn = get_db_connection()
             cur = conn.cursor()
+
+            # Check if the playlist exists in the database
+            if playlist_id != 0:
+                cur.execute("SELECT COUNT(*) FROM playlists WHERE id = %s;", (playlist_id,))
+                playlist_exists = cur.fetchone()[0]
+            else:
+                playlist_exists = False
+
+            # If the playlist does not exist or playlist_id is 0, load the default playlist
+            if not playlist_exists:
+                print("[!] Playlist not found or ID is 0. Loading default playlist.")
+                cur.execute("SELECT id FROM playlists WHERE default = 1 LIMIT 1;")
+                default_playlist = cur.fetchone()
+                if not default_playlist:
+                    print("[!] No default playlist found in the database.")
+                    cur.close()
+                    conn.close()
+                    return []
+                playlist_id = default_playlist[0]
 
             # Query to fetch song file paths for the given playlist_id
             cur.execute("""
@@ -120,6 +140,11 @@ class PlaylistManager:
                         break
 
     def start_playback(self, playlist_id):
+        """
+        Start playback for the given playlist_id.
+        If playlist_id is 0 or does not exist, play the default playlist.
+        - Returns: True if playback started successfully, False otherwise.
+        """
         if self.playback_thread and self.playback_thread.is_alive():
             print("[!] Playback already running.")
             return False

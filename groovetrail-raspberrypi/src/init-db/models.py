@@ -45,6 +45,7 @@ class Playlist(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
+    default = Column(Integer, nullable=False)
 
     songs = relationship("Song", secondary=playlist_song_association, back_populates="playlists")
     timed_playbacks = relationship("TimedPlayback", back_populates="playlist", cascade="all, delete-orphan")
