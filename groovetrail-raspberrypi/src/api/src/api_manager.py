@@ -180,14 +180,13 @@ async def update_status_ecomode(request: Request):
 # -------------------------------
 # Playlist Management (Mock Endpoints)
 # -------------------------------
-
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
     """
     Endpoint to start playing a specific playlist.
     - Checks if the playlist exists in the database.
-    - If not, fetches it from the webserver and saves it to the database.
-    - If it exists, sends a play request to the music player.
+    - If not, fetches it from the webserver and saves it to the database along with its songs.
+    - Sends a play request to the music player with the playlist ID.
     """
     try:
         # Step 1: Check if the playlist exists in the database
@@ -211,17 +210,28 @@ def start_playlist(playlist_id: int):
                 "INSERT INTO playlists (id, name, description) VALUES (%s, %s, %s);",
                 (playlist_data["id"], playlist_data["name"], playlist_data["description"])
             )
-            conn.commit()
-            print(f"Playlist with ID {playlist_id} saved to the database.")
 
-        # Step 4: Send a play request to the music player
+            # Step 4: Save the songs associated with the playlist
+            for song in playlist_data.get("songs", []):
+                cur.execute(
+                    "INSERT INTO songs (id, title, artist) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING;",
+                    (song["id"], song["title"], song["artist"])
+                )
+                cur.execute(
+                    "INSERT INTO playlist_song_association (playlist_id, song_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
+                    (playlist_id, song["id"])
+                )
+            conn.commit()
+            print(f"Playlist with ID {playlist_id} and its songs saved to the database.")
+
+        # Step 5: Send a play request to the music player
         print(f"Sending play request for playlist ID {playlist_id} to the music player...")
         response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
         
         if response.status_code == 200:
             return {"message": f"Playlist {playlist_id} started successfully"}
         else:
-            raise HTTPException(status_code=500, detail="Failed to start playlist in music player")
+            raise HTTPException(status_code=response.status_code, detail="Failed to start playlist playback")
 
     except Exception as e:
         print(f"Error starting playlist {playlist_id}: {e}")

@@ -80,6 +80,9 @@ class PlaylistManager:
         except Exception as e:
             print(f"[!] Error loading playlist {playlist_id} from database: {e}")
             return []
+        finally:
+            cur.close()
+            conn.close()
 
     def play_track(self, index):
         if not 0 <= index < len(self.playlist):
@@ -120,18 +123,19 @@ class PlaylistManager:
             print(f"[!] Error while playing track: {e}")
             return False
 
-    def playback_loop(self):
-        while not self.stop_event.is_set():
-            track_finished = self.play_track(self.current_index)
-            
-            if self.stop_event.is_set():
-                break
-                
-            if self.skip_event.is_set():
-                self.skip_event.clear()
-                continue
-                
-            if track_finished:
+def playback_loop(self):
+    while not self.stop_event.is_set():
+        track_finished = self.play_track(self.current_index)
+
+        if self.stop_event.is_set():
+            break
+
+        if self.skip_event.is_set():
+            self.skip_event.clear()
+            continue
+
+        if track_finished:
+            with self.playback_lock:
                 self.current_index += 1
                 if self.current_index >= len(self.playlist):
                     if LOOP_PLAYLIST:
@@ -199,10 +203,14 @@ playlist_manager = PlaylistManager()
 # Flask routes
 @app.route("/play/<int:playlist_id>", methods=["GET"])
 def play(playlist_id):
-    if playlist_manager.start_playback(playlist_id):
-        return jsonify({"status": "playing", "playlist_id": playlist_id}), 200
-    return jsonify({"status": "failed to start playback", "playlist_id": playlist_id}), 400
-
+    try:
+        if playlist_manager.start_playback(playlist_id):
+            return jsonify({"status": "playing", "playlist_id": playlist_id}), 200
+        return jsonify({"status": "failed to start playback", "playlist_id": playlist_id}), 400
+    except Exception as e:
+        print(f"[!] Error in /play endpoint: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
 @app.route("/stop", methods=["GET"])
 def stop():
     playlist_manager.stop_playback()
