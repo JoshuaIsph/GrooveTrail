@@ -184,18 +184,88 @@ async def update_status_ecomode(request: Request):
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
     """
-    Mock endpoint to start playing a specific playlist.
+    Endpoint to start playing a specific playlist.
+    - Checks if the playlist exists in the database.
+    - If not, fetches it from the webserver and saves it to the database.
+    - If it exists, sends a play request to the music player.
     """
-    print(f"Starting playlist with ID {playlist_id}...")
-    return {"message": f"Playlist {playlist_id} started successfully"}
+    try:
+        # Step 1: Check if the playlist exists in the database
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+        playlist = cur.fetchone()
+
+        if not playlist:
+            # Step 2: Fetch the playlist from the webserver
+            print(f"Playlist with ID {playlist_id} not found in the database. Fetching from webserver...")
+            response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}")
+            
+            if response.status_code != 200:
+                raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist from webserver")
+
+            playlist_data = response.json()
+
+            # Step 3: Save the fetched playlist to the database
+            cur.execute(
+                "INSERT INTO playlists (id, name, description) VALUES (%s, %s, %s);",
+                (playlist_data["id"], playlist_data["name"], playlist_data["description"])
+            )
+            conn.commit()
+            print(f"Playlist with ID {playlist_id} saved to the database.")
+
+        # Step 4: Send a play request to the music player
+        print(f"Sending play request for playlist ID {playlist_id} to the music player...")
+        response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
+        
+        if response.status_code == 200:
+            return {"message": f"Playlist {playlist_id} started successfully"}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to start playlist in music player")
+
+    except Exception as e:
+        print(f"Error starting playlist {playlist_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+    finally:
+        cur.close()
+        conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
 def delete_playlist(playlist_id: int):
     """
-    Mock endpoint to delete a specific playlist.
+    Deletes a playlist and removes all songs that are not associated with any other playlist.
+    - Receives: `playlist_id` (int) - The ID of the playlist to delete.
+    - Returns: A JSON object indicating the result of the deletion.
     """
-    print(f"Deleting playlist with ID {playlist_id}...")
-    return {"message": f"Playlist {playlist_id} deleted successfully"}
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Step 1: Delete the playlist from the playlist_song_association table
+        cur.execute("DELETE FROM playlist_song_association WHERE playlist_id = %s;", (playlist_id,))
+
+        # Step 2: Delete the playlist from the playlists table
+        cur.execute("DELETE FROM playlists WHERE id = %s;", (playlist_id,))
+
+        # Step 3: Find orphaned songs (songs not associated with any playlist)
+        cur.execute("""
+            DELETE FROM songs
+            WHERE id NOT IN (
+                SELECT DISTINCT song_id
+                FROM playlist_song_association
+            );
+        """)
+
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        return {"message": f"Playlist {playlist_id} and orphaned songs deleted successfully"}
+
+    except Exception as e:
+        print(f"Error deleting playlist {playlist_id}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete playlist")
 
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
 async def add_song_to_playlist(playlist_id: int, song_id: int, file: UploadFile = File(...)):
@@ -219,10 +289,42 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, file: UploadFile 
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
     """
-    Mock endpoint to remove a song from a specific playlist.
+    Deletes a specific song from a playlist.
+    If the song is not associated with any other playlist, it is also deleted from the songs table.
+    - Receives: `playlist_id` (int) - The ID of the playlist.
+               `song_id` (int) - The ID of the song to delete.
+    - Returns: A JSON object indicating the result of the deletion.
     """
-    print(f"Deleting song with ID {song_id} from playlist with ID {playlist_id}...")
-    return {"message": f"Song {song_id} deleted from playlist {playlist_id} successfully"}
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Step 1: Remove the song from the playlist_song_association table
+        cur.execute(
+            "DELETE FROM playlist_song_association WHERE playlist_id = %s AND song_id = %s;",
+            (playlist_id, song_id)
+        )
+
+        # Step 2: Check if the song is associated with any other playlist
+        cur.execute(
+            "SELECT COUNT(*) FROM playlist_song_association WHERE song_id = %s;",
+            (song_id,)
+        )
+        association_count = cur.fetchone()[0]
+
+        # Step 3: If the song is not associated with any other playlist, delete it from the songs table
+        if association_count == 0:
+            cur.execute("DELETE FROM songs WHERE id = %s;", (song_id,))
+
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        return {"message": f"Song {song_id} deleted from playlist {playlist_id} successfully"}
+
+    except Exception as e:
+        print(f"Error deleting song {song_id} from playlist {playlist_id}: {e}")
+        raise HTTPException(status_code=500, detail="Failed to delete song from playlist")
 
 
 # -------------------------------
