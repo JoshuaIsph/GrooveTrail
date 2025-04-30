@@ -12,10 +12,10 @@ import java.sql.Timestamp;
 @DiscriminatorValue("TP")
 public class TimedPlaybackCluster extends Cluster {
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Timestamp startTime;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Timestamp endTime;
 
     @ManyToOne(optional = false)
