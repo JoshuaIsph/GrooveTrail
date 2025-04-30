@@ -1,39 +1,53 @@
+
 #!/bin/bash
 
-# Replace this with your speaker's MAC address
-DEVICE_MAC="2C:FD:B4:95:14:D3"
+set -e
 
-echo "[+] Starting Bluetooth setup for device: $DEVICE_MAC"
+echo "[+] Starting setup for Raspberry Pi dependencies..."
 
-# Turn on Bluetooth if it's off
-echo "[+] Powering on Bluetooth..."
-bluetoothctl << EOF
-power on
-EOF
+# Update package list
+echo "[+] Updating package list..."
+sudo apt-get update
 
-# Make sure the agent is on (to handle pairing)
-echo "[+] Setting agent to NoInputNoOutput..."
-bluetoothctl << EOF
-agent NoInputNoOutput
-default-agent
-EOF
+# Install system dependencies
+echo "[+] Installing system dependencies..."
+sudo apt-get install -y python3 python3-pip sqlite3 bluez pulseaudio pulseaudio-module-bluetooth
 
-# Pair with the device
-echo "[+] Pairing with the device..."
-bluetoothctl << EOF
-pair $DEVICE_MAC
-EOF
+# Install Python dependencies
+echo "[+] Installing Python dependencies..."
+pip3 install --upgrade pip
+pip3 install -r /home/pi/g3t2/groovetrail-raspberrypi/requirements.txt
 
-# Trust the device so it auto-connects in the future
-echo "[+] Trusting the device..."
-bluetoothctl << EOF
-trust $DEVICE_MAC
-EOF
+# Enable Bluetooth audio sink
+echo "[+] Configuring PulseAudio for Bluetooth audio sink..."
+if ! grep -q "load-module module-bluetooth-policy" /etc/pulse/default.pa; then
+    echo "load-module module-bluetooth-policy" | sudo tee -a /etc/pulse/default.pa
+fi
+if ! grep -q "load-module module-bluetooth-discover" /etc/pulse/default.pa; then
+    echo "load-module module-bluetooth-discover" | sudo tee -a /etc/pulse/default.pa
+fi
 
-# Connect to the device
-echo "[+] Connecting to the device..."
-bluetoothctl << EOF
-connect $DEVICE_MAC
-EOF
+# Check if PulseAudio is running
+echo "[+] Checking if PulseAudio is running..."
+if pulseaudio --check; then
+    echo "[✓] PulseAudio is running."
+else
+    echo "[!] PulseAudio is not running. Starting it now..."
+    pulseaudio --start
+fi
 
-echo "[+] Bluetooth setup complete!"
+# Verify PulseAudio socket
+echo "[+] Verifying PulseAudio socket..."
+if [ -S /run/user/1000/pulse/native ]; then
+    echo "[✓] PulseAudio socket is available."
+else
+    echo "[!] PulseAudio socket is missing. Please check your configuration."
+    exit 1
+fi
+
+# Restart services
+echo "[+] Restarting Bluetooth and PulseAudio services..."
+sudo systemctl restart bluetooth
+pulseaudio --start
+
+echo "[✓] Setup completed successfully!"
