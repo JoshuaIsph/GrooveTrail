@@ -210,10 +210,52 @@ async def update_status_ecomode(request: Request):
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
     """
-    Mock endpoint to start playing a specific playlist.
+    Endpoint to start playing a specific playlist.
+    - Checks if the playlist exists in the database.
+    - If not, fetches it from the webserver and saves it to the database.
+    - If it exists, sends a play request to the music player.
     """
-    print(f"Starting playlist with ID {playlist_id}...")
-    return {"message": f"Playlist {playlist_id} started successfully"}
+    try:
+        # Step 1: Check if the playlist exists in the database
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+        playlist = cur.fetchone()
+
+        if not playlist:
+            # Step 2: Fetch the playlist from the webserver
+            print(f"Playlist with ID {playlist_id} not found in the database. Fetching from webserver...")
+            response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}")
+            
+            if response.status_code != 200:
+                raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist from webserver")
+
+            playlist_data = response.json()
+
+            # Step 3: Save the fetched playlist to the database
+            cur.execute(
+                "INSERT INTO playlists (id, name, description) VALUES (%s, %s, %s);",
+                (playlist_data["id"], playlist_data["name"], playlist_data["description"])
+            )
+            conn.commit()
+            print(f"Playlist with ID {playlist_id} saved to the database.")
+
+        # Step 4: Send a play request to the music player
+        print(f"Sending play request for playlist ID {playlist_id} to the music player...")
+        response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
+        
+        if response.status_code == 200:
+            return {"message": f"Playlist {playlist_id} started successfully"}
+        else:
+            raise HTTPException(status_code=500, detail="Failed to start playlist in music player")
+
+    except Exception as e:
+        print(f"Error starting playlist {playlist_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+    finally:
+        cur.close()
+        conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
 def delete_playlist(playlist_id: int):
