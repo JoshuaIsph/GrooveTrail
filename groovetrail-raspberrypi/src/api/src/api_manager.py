@@ -24,6 +24,8 @@ token_manager = TokenManager()
 # Get the database URL from environment variables (injected by Docker Compose)
 DATABASE_URL = os.getenv("DATABASE_URL")
 
+UPLOAD_FOLDER = "/app/music"
+
 
 # -------------------------------
 # Helper Functions
@@ -178,7 +180,7 @@ async def update_status_ecomode(request: Request):
 
 
 # -------------------------------
-# Playlist Management (Mock Endpoints)
+# Playlist Management 
 # -------------------------------
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
@@ -213,6 +215,29 @@ def start_playlist(playlist_id: int):
 
             # Step 4: Save the songs associated with the playlist
             for song in playlist_data.get("songs", []):
+                # Download the MP3 file for the song
+                mp3_url = song.get("mp3_url")
+                if not mp3_url:
+                    print(f"[!] No MP3 URL provided for song ID {song['id']}. Skipping download.")
+                    continue
+
+                try:
+                    mp3_response = requests.get(mp3_url, stream=True)
+                    if mp3_response.status_code == 200:
+                        # Save the MP3 file to the UPLOAD_FOLDER
+                        file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song['id']}.mp3")
+                        with open(file_location, "wb") as mp3_file:
+                            for chunk in mp3_response.iter_content(chunk_size=8192):
+                                mp3_file.write(chunk)
+                        print(f"[+] MP3 file for song ID {song['id']} saved to {file_location}.")
+                    else:
+                        print(f"[!] Failed to download MP3 for song ID {song['id']}. Status code: {mp3_response.status_code}")
+                        continue
+                except Exception as e:
+                    print(f"[!] Error downloading MP3 for song ID {song['id']}: {e}")
+                    continue
+
+                # Save the song metadata to the database
                 cur.execute(
                     "INSERT INTO songs (id, title, artist) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING;",
                     (song["id"], song["title"], song["artist"])
@@ -221,8 +246,9 @@ def start_playlist(playlist_id: int):
                     "INSERT INTO playlist_song_association (playlist_id, song_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
                     (playlist_id, song["id"])
                 )
-            conn.commit()
-            print(f"Playlist with ID {playlist_id} and its songs saved to the database.")
+
+        conn.commit()
+        print(f"Playlist with ID {playlist_id} and its songs saved to the database.")
 
         # Step 5: Send a play request to the music player
         print(f"Sending play request for playlist ID {playlist_id} to the music player...")
@@ -239,6 +265,7 @@ def start_playlist(playlist_id: int):
 
     finally:
         cur.close()
+        conn.close()
         conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
