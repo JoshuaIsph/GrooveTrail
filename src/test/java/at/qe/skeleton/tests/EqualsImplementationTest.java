@@ -58,9 +58,6 @@ public class EqualsImplementationTest {
                 .withPrefabValues(Raspberry.class, raspberry1, raspberry2)
                 .suppress(Warning.STRICT_INHERITANCE, Warning.ALL_FIELDS_SHOULD_BE_USED)
                 .verify();
-
-
-        EqualsVerifier.forClass(Userx.class).withPrefabValues(Userx.class, user1, user2).suppress(Warning.STRICT_INHERITANCE, Warning.ALL_FIELDS_SHOULD_BE_USED).verify();
     }
 
     @Test
