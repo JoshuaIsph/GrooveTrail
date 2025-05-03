@@ -69,3 +69,18 @@ VALUES
     ('Africa', 'Toto', 4.21, '/music/toto-africa.mp3'),
     ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO playlist (description, name, state, userx_id)
+VALUES
+    ('this playlist is for testing purposes', 'test playlist', 'PUBLIC', 1)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO net (mode_type, name) VALUES ('Net', 'test net')
+ON CONFLICT DO NOTHING;
+
+INSERT INTO cluster (id, name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, playlist_id)
+VALUES (1, 'Test EcoCluster', 'ECO', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1, 1, 1)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO raspberry (id, web_app_lp, cluster_id) VALUES (1, 1,1)
+ON CONFLICT DO NOTHING;
