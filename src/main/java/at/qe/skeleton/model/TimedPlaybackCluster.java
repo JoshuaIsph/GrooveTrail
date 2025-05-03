@@ -18,8 +18,8 @@ public class TimedPlaybackCluster extends Cluster {
     @Column(nullable = true)
     private Timestamp endTime;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "timed_playlist_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "timed_playlist_id", nullable = true)
     private Playlist timedPlaylist;
 
     public Timestamp getStartTime() {
