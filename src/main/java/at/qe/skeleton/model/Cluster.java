@@ -5,6 +5,7 @@ import org.springframework.data.domain.Persistable;
 import java.util.List;
 import java.util.Objects;
 import java.io.Serializable;
+import java.util.Set;
 
 @Entity
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
@@ -24,7 +25,7 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     private String name;
 
     @OneToMany(mappedBy = "cluster", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Raspberry> raspberries;
+    private Set<Raspberry> raspberries;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "net_id", nullable = false)
@@ -69,11 +70,11 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
         this.name = name;
     }
 
-    public List<Raspberry> getRaspberries() {
+    public Set<Raspberry> getRaspberries() {
         return raspberries;
     }
 
-    public void setRaspberries(List<Raspberry> raspberries) {
+    public void setRaspberries(Set<Raspberry> raspberries) {
         this.raspberries = raspberries;
     }
 

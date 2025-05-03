@@ -1,9 +1,6 @@
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.model.Net;
-import at.qe.skeleton.model.Playlist;
-import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.ClusterRepository;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
@@ -15,10 +12,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
-
+import java.util.*;
+//TODO NO ENPOINT FOR CLUSTER MODE CHANGING YET
 @Service
 public class ClusterService {
 
@@ -81,6 +76,43 @@ public class ClusterService {
 	}
 
 	/**
+	 * Updates an existing cluster with new details
+	 *
+	 * @param id ID of the cluster to update
+	 * @param clusterDetails Updated cluster information
+	 * @return The updated cluster
+	 * @throws EntityNotFoundException if the cluster doesn't exist
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
+	public Cluster updateCluster(Long id, Cluster clusterDetails) {
+		Cluster existingCluster = clusterRepository.findById(id)
+				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
+
+		existingCluster.setName(clusterDetails.getName());
+		existingCluster.setNet(clusterDetails.getNet());
+		existingCluster.setPlaylist(clusterDetails.getPlaylist());
+		existingCluster.setRaspberries(clusterDetails.getRaspberries());
+
+		if (existingCluster instanceof EcoCluster && clusterDetails instanceof EcoCluster) {
+			((EcoCluster) existingCluster).setTimeoutDuration(((EcoCluster) clusterDetails).getTimeoutDuration());
+		} else if (existingCluster instanceof TimedPlaybackCluster existingTimedCluster && clusterDetails instanceof TimedPlaybackCluster detailsTimedCluster) {
+            existingTimedCluster.setStartTime(detailsTimedCluster.getStartTime());
+			existingTimedCluster.setEndTime(detailsTimedCluster.getEndTime());
+			if (detailsTimedCluster.getTimedPlaylist() != null) { //TODO if we migrate to NULLABLE = false for timedPlaylist
+				Playlist timedPlaylist = playlistService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
+						.orElseThrow(() -> new EntityNotFoundException(
+								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId() + " not found"));
+				existingTimedCluster.setTimedPlaylist(timedPlaylist);
+			}
+		} else if (!existingCluster.getClass().equals(clusterDetails.getClass())) {
+			throw new InvalidEntityException("Cannot change cluster type when updating");
+		}
+
+		return clusterRepository.save(existingCluster);
+	}
+
+	/**
 	 * Move a raspberry from one cluster to another
 	 *
 	 * @param sourceClusterId the ID of the source cluster
@@ -90,7 +122,7 @@ public class ClusterService {
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	@Transactional
-	public Cluster moveRaspberryBetweenClusters(Long sourceClusterId, Long targetClusterId, Long raspberryId) {
+	public Cluster moveRaspberry(Long sourceClusterId, Long targetClusterId, Long raspberryId) {
 		// Verify both clusters exist
 		Cluster sourceCluster = clusterRepository.findById(sourceClusterId)
 				.orElseThrow(() -> new EntityNotFoundException(
@@ -127,7 +159,7 @@ public class ClusterService {
 		raspberry.setCluster(targetCluster);
 
 		if (targetCluster.getRaspberries() == null) {
-			targetCluster.setRaspberries(new ArrayList<>());
+			targetCluster.setRaspberries(new HashSet<>());
 		}
 
 		if (targetCluster.getRaspberries().stream()
@@ -222,7 +254,7 @@ public class ClusterService {
 		}
 
 		if (targetCluster.getRaspberries() == null) {
-			targetCluster.setRaspberries(new ArrayList<>());
+			targetCluster.setRaspberries(new HashSet<>());
 		}
 
 		if (sourceCluster.getRaspberries() != null && !sourceCluster.getRaspberries().isEmpty()) {
@@ -254,7 +286,7 @@ public class ClusterService {
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	@Transactional
-	public Cluster splitCluster(Long sourceClusterId, String newClusterName, List<Long> raspberryIds,
+	public Cluster splitCluster(Long sourceClusterId, String newClusterName, Set<Long> raspberryIds,
 			Boolean useSourcePlaylist, Long playlistId) {
 
 		Cluster sourceCluster = clusterRepository.findById(sourceClusterId)
@@ -274,7 +306,7 @@ public class ClusterService {
 		Cluster newCluster = new Cluster();
 		newCluster.setName(newClusterName);
 		newCluster.setNet(sourceCluster.getNet());
-		newCluster.setRaspberries(new ArrayList<>());
+		newCluster.setRaspberries(new HashSet<>());
 
 		if (Boolean.TRUE.equals(useSourcePlaylist)) {
 			newCluster.setPlaylist(sourceCluster.getPlaylist());
@@ -289,7 +321,7 @@ public class ClusterService {
 		}
 
 		saveCluster(newCluster);
-		List<Raspberry> movedRaspberries = new ArrayList<>();
+		Set<Raspberry> movedRaspberries = new HashSet<>();
 
 		if (sourceCluster.getRaspberries() != null) {
 			for (Raspberry raspberry : sourceCluster.getRaspberries()) {
