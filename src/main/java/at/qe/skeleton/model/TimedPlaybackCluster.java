@@ -1,6 +1,7 @@
 package at.qe.skeleton.model;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.DiscriminatorValue;
 import jakarta.persistence.Entity;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
@@ -8,6 +9,7 @@ import jakarta.persistence.ManyToOne;
 import java.sql.Timestamp;
 
 @Entity
+@DiscriminatorValue("TP")
 public class TimedPlaybackCluster extends Cluster {
 
     @Column(nullable = false)
@@ -17,8 +19,8 @@ public class TimedPlaybackCluster extends Cluster {
     private Timestamp endTime;
 
     @ManyToOne(optional = false)
-    @JoinColumn(name = "playlist_id", nullable = false)
-    private Playlist playlist;
+    @JoinColumn(name = "timed_playlist_id", nullable = false)
+    private Playlist timedPlaylist;
 
     public Timestamp getStartTime() {
         return startTime;

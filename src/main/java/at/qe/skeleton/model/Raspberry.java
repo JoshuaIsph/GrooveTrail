@@ -29,6 +29,10 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
         return id;
     }
 
+    public void setId(Long id) {
+        this.id = id;
+    }
+
     @Override
     public boolean isNew() {
         return this.id == null;
