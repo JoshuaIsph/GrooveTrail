@@ -2,6 +2,8 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.SongDTO;
 import at.qe.skeleton.model.Song;
+import at.qe.skeleton.repositories.PlaylistRepository;
+import at.qe.skeleton.repositories.UserxRepository;
 import at.qe.skeleton.services.SongService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -10,9 +12,14 @@ import org.springframework.stereotype.Service;
 public class SongMapper implements DTOMapper<Song, SongDTO> {
 
     private final SongService songService;
+    private final PlaylistRepository playlistRepository;
+    private final UserxRepository userxRepository;
 
     @Autowired
-    public SongMapper(SongService songService) { this.songService = songService; }
+    public SongMapper(SongService songService, PlaylistRepository playlistRepository, UserxRepository userxRepository) { this.songService = songService;
+        this.playlistRepository = playlistRepository;
+        this.userxRepository = userxRepository;
+    }
 
     @Override
     public SongDTO mapTo(Song entity) {
@@ -49,8 +56,16 @@ public class SongMapper implements DTOMapper<Song, SongDTO> {
         song.setDuration(dto.duration());
         song.setPath(dto.path());
 
-        // Playlist and User relationships should be set by the service layer
-        // as they require loading the related entities
+        if (dto.playlistId() != null) {
+            playlistRepository.findById(dto.playlistId())
+                    .ifPresent(song::setPlaylist);
+        }
+
+        if (dto.userId() != null) {
+            userxRepository.findById(dto.userId())
+                    .ifPresent(song::setUserx);
+        }
+        //todo should this be handled by the service or directly in the mapper?
 
         return song;
     }

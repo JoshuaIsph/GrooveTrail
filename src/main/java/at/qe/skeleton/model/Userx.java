@@ -37,7 +37,7 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   private LocalDateTime createDate;
   @ManyToOne(optional = true)
   private Userx updateUser;
-  @OneToMany(mappedBy = "userx", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
   private List<Playlist> playlists;
   @OneToMany(mappedBy = "userx", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
   private List<Song> favoriteSongs;
