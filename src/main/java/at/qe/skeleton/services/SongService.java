@@ -2,8 +2,10 @@ package at.qe.skeleton.services;
 
 import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.Song;
+import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
+import at.qe.skeleton.repositories.UserxRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -17,11 +19,15 @@ public class SongService {
 
     private final SongRepository songRepository;
     private final PlaylistRepository playlistRepository;
+    private final UserxRepository userxRepository;
 
     @Autowired
-    public SongService(SongRepository songRepository, PlaylistRepository playlistRepository) {
+    public SongService(SongRepository songRepository,
+                       PlaylistRepository playlistRepository,
+                       UserxRepository userxRepository) {
         this.songRepository = songRepository;
         this.playlistRepository = playlistRepository;
+        this.userxRepository = userxRepository;
     }
 
 
@@ -63,8 +69,28 @@ public class SongService {
         playlistRepository.save(playlist);
     }
 
-    public void addFavouriteSongs(Long userId, Long playlistId) {
-        throw new UnsupportedOperationException("not yet implemented!");
+    public void addFavouriteSongs(Long userId, List<Long> songIds) {
+        List<Song> songs = songIds.stream().map(songId -> songRepository.findById(songId)
+                .orElseThrow(() -> new EntityNotFoundException("Song not found with id: " + songId)))
+                .toList();
+
+        Userx userx = userxRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with id: " + userId));
+
+        userx.getFavoriteSongs().addAll(songs);
+        userxRepository.save(userx);
+    }
+
+    public void removeFavouriteSongs(Long userId, List<Long> songIds) {
+        List<Song> songs = songIds.stream().map(songId -> songRepository.findById(songId)
+                .orElseThrow(() -> new EntityNotFoundException("Song not found with id: " + songId)))
+                .toList();
+
+        Userx userx = userxRepository.findById(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User not found with id: " + userId));
+
+        userx.getFavoriteSongs().removeAll(songs);
+        userxRepository.save(userx);
     }
 
 

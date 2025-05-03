@@ -73,11 +73,13 @@ public class SongController {
 
     @PostMapping("/{userId}/add-favourite")
     public ResponseEntity<Void> AddFavouriteSongs(@RequestBody List<Long> songIds, @PathVariable Long userId) {
-        throw new UnsupportedOperationException("not yet implemented");
+        songService.addFavouriteSongs(userId, songIds);
+        return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{userId}/remove-favourite")
     public ResponseEntity<Void> RemoveFavouriteSongs(List<Long> songIds, @PathVariable Long userId) {
-        throw new UnsupportedOperationException("not yet implemented");
+        songService.removeFavouriteSongs(userId, songIds);
+        return ResponseEntity.ok().build();
     }
 }

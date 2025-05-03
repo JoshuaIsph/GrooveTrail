@@ -39,6 +39,8 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   private Userx updateUser;
   @OneToMany(mappedBy = "userx", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
   private List<Playlist> playlists;
+  @OneToMany(mappedBy = "userx", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+  private List<Song> favoriteSongs;
   @UpdateTimestamp
   private LocalDateTime updateDate;
   
@@ -182,6 +184,14 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
 
   public void setUpdateDate(LocalDateTime updateDate) {
     this.updateDate = updateDate;
+  }
+
+  public List<Song> getFavoriteSongs() {
+    return favoriteSongs;
+  }
+
+  public void setFavoriteSongs(List<Song> favoriteSongs) {
+    this.favoriteSongs = favoriteSongs;
   }
 
   @Override

@@ -16,12 +16,43 @@ public class SongMapper implements DTOMapper<Song, SongDTO> {
 
     @Override
     public SongDTO mapTo(Song entity) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        if (entity == null) {
+            return null;
+        }
+
+        return new SongDTO(
+            entity.getId(),
+            entity.getName(),
+            entity.getArtist(),
+            entity.getDuration(),
+            entity.getPath(),
+            entity.getPlaylist() != null ? entity.getPlaylist().getId() : null,
+            entity.getUserx() != null ? entity.getUserx().getId() : null
+        );
     }
 
     @Override
     public Song mapFrom(SongDTO dto) {
-        throw new UnsupportedOperationException("Not implemented yet");
+        if (dto == null) {
+            return null;
+        }
+
+        Song song;
+        if (dto.id() != null) {
+            song = songService.loadSong(dto.id()).orElse(new Song());
+        } else {
+            song = new Song();
+        }
+
+        song.setName(dto.title());
+        song.setArtist(dto.artist());
+        song.setDuration(dto.duration());
+        song.setPath(dto.path());
+
+        // Playlist and User relationships should be set by the service layer
+        // as they require loading the related entities
+
+        return song;
     }
 
 

@@ -28,6 +28,10 @@ public class Song implements Persistable <Long>, Comparable<Song>, Serializable 
     @JoinColumn(name = "playlist_id", nullable = false)
     private Playlist playlist;
 
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "user_id", nullable = false)
+    private Userx userx;
+
     public String getName() {
         return name;
     }
@@ -70,6 +74,14 @@ public class Song implements Persistable <Long>, Comparable<Song>, Serializable 
 
     public void setPlaylist(Playlist playlist) {
         this.playlist = playlist;
+    }
+
+    public Userx getUserx() {
+        return userx;
+    }
+
+    public void setUserx(Userx userx) {
+        this.userx = userx;
     }
 
 
