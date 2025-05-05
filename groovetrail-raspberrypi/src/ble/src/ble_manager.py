@@ -9,36 +9,44 @@ import time
 
 app = Flask(__name__)
 
-DEVICE_ADDRESS = "5a:91:34:d8:9d:41"
-
-MOTION_UUID = "87654321-4321-8765-4321-abcdef123456"
-BUTTON_UUID = "43218765-8765-4321-8765-abcdef654321"
-SONG_TITLE_UUID = "12345678-1234-5678-1234-56789abcdef0"
-INFO_UUID = "abcdef01-2345-6789-abcd-ef0123456789"
+#TODO: data from database
+DEVICE_CONFIGS = [
+    #{"room_id": "000000000002", "address": "5a:91:34:d8:9d:33"},
+    {"room_id": "000000000001", "address": "5a:91:34:d8:9d:41"},
+    # weitere Geräte hier eintragen
+]
 
 PLAYBACK_SERVICE_URL = "http://music_player:5000/play"
 STOP_SERVICE_URL = "http://music_player:5000/stop"
 SKIP_SERVICE_URL = "http://music_player:5000/next"
 
-API_MANAGER_URL = "http://groovetrail-api:8000"  
+API_MANAGER_URL = "http://groovetrail-api:8000"
 
-client = None
+clients = {}
 loop = asyncio.new_event_loop()
-RECONNECT_DELAY = 5  # Sekunden zwischen Verbindungsversuchen
+RECONNECT_DELAY = 5
 
 info_functions = []
-info_index = 0  # wird beim Buttondruck erhöht
+info_index = 0
 
-async def send_iterating_info(info_message):
-    global client
+def generate_uuids(room_id):
+    return {
+        "MOTION_UUID": f"87654321-4321-8765-4321-{room_id}",
+        "BUTTON_UUID": f"43218765-8765-4321-8765-{room_id}",
+        "SONG_TITLE_UUID": f"12345678-1234-5678-abcd-{room_id}",
+        "INFO_UUID": f"abcdef01-2345-6789-abcd-{room_id}",
+    }
+
+async def send_iterating_info(info_message, room_id):
     try:
+        client = clients.get(room_id)
+        uuids = generate_uuids(room_id)
         if client and client.is_connected:
-            print(f"[+] Sending iterating info via BLE: {info_message}")
-            await client.write_gatt_char(INFO_UUID, info_message.encode("utf-8"))
-            print("[+] Iterating info sent successfully.")
+            print(f"[+] Sending iterating info via BLE to {room_id}: {info_message}")
+            await client.write_gatt_char(uuids["INFO_UUID"], info_message.encode("utf-8"))
             return {"status": "success", "message": "Iterating info sent"}
         else:
-            print("[!] BLE device not connected.")
+            print(f"[!] BLE device for {room_id} not connected.")
             return {"status": "error", "message": "BLE device not connected"}
     except Exception as e:
         print(f"[!] Failed to send iterating info via BLE: {e}")
@@ -56,7 +64,7 @@ def send_night_mode(room_id):
             
             if night_mode_enabled:
                 # Nur den Wert von "nightModeEnabled" extrahieren und senden
-                future = asyncio.run_coroutine_threadsafe(send_iterating_info(night_mode_enabled), loop)
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(night_mode_enabled, room_id), loop)
                 print(f"nightModeEnabled: {night_mode_enabled}")
             else:
                 print("Feld 'nightModeEnabled' nicht im Antwort-JSON gefunden.")
@@ -83,8 +91,8 @@ def send_timed_nightmode(room_id):
 
             if timed_info:
                 # Nur den Wert von "start_time" extrahieren und senden
-                future = asyncio.run_coroutine_threadsafe(send_iterating_info(timed_info), loop)
-                print(f"nightStartTime: {timed_info}")
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(timed_info, room_id), loop)
+                print(f"start_time: {timed_info}")
             else:
                 print("Feld 'nightStartTime' nicht im Antwort-JSON gefunden.")
 
@@ -111,7 +119,7 @@ def send_eco_mode(room_id):
 
             if eco_mode_enabled:
                 # Nur den Wert von "ecoModeEnabled" extrahieren und senden
-                future = asyncio.run_coroutine_threadsafe(send_iterating_info(eco_mode_enabled), loop)
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(eco_mode_enabled, room_id), loop)
                 print(f"EcoMode: {eco_mode_enabled}")
             else:
                 print("Feld 'ecoModeEnabled' nicht im Antwort-JSON gefunden.")
@@ -138,7 +146,7 @@ def send_next_timed_playback(room_id):
 
             if next_playback_info:
                 # Nur den Wert von "start_time" extrahieren und senden
-                future = asyncio.run_coroutine_threadsafe(send_iterating_info(next_playback_info), loop)
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(next_playback_info, room_id), loop)
                 print(f"start_time: {next_playback_info}")
             else:
                 print("Feld 'start_time' nicht im Antwort-JSON gefunden.")  
@@ -163,7 +171,7 @@ def send_current_playlist_name(room_id):
 
             if playlist_name:
                 # Nur den Wert von "name" extrahieren und senden
-                future = asyncio.run_coroutine_threadsafe(send_iterating_info(playlist_name), loop)
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(playlist_name, room_id), loop)
                 print(f"Playlist: {playlist_name}")
             else:
                 print("Feld 'name' nicht im Antwort-JSON gefunden.")
@@ -191,19 +199,17 @@ def motion_handler(sender, data):
     print(f"Bewegung: {'Ja' if motion_state else 'Nein'}")
 
 async def send_song_title(song_title):
-    global client
-    try:
-        if client and client.is_connected:
-            print(f"[+] Sending song title via BLE: {song_title}")
-            await client.write_gatt_char(SONG_TITLE_UUID, song_title.encode("utf-8"))
-            print("[+] Song title sent successfully.")
-            return {"status": "success", "message": "Song title sent"}
-        else:
-            print("[!] BLE device not connected.")
-            return {"status": "error", "message": "BLE device not connected"}
-    except Exception as e:
-        print(f"[!] Failed to send song title via BLE: {e}")
-        return {"status": "error", "message": str(e)}
+    for room_id, client in clients.items():
+        try:
+            uuids = generate_uuids(room_id)
+            if client and client.is_connected:
+                print(f"[+] Sending song title to {room_id}: {song_title}")
+                await client.write_gatt_char(uuids["SONG_TITLE_UUID"], song_title.encode("utf-8"))
+            else:
+                print(f"[!] BLE device for {room_id} not connected.")
+        except Exception as e:
+            print(f"[!] Failed to send song title to {room_id}: {e}")
+
 
 info_functions = [
     send_night_mode,
@@ -216,10 +222,9 @@ info_functions = [
     
 ]
 
-async def button_handler(sender, data):
+async def button_handler(sender, data, room_id):
     global info_index
     button_state = int.from_bytes(data, byteorder="little")
-    
     try:
         if button_state == 1:
             print("Play gedrückt!")
@@ -233,21 +238,18 @@ async def button_handler(sender, data):
             requests.get(SKIP_SERVICE_URL, timeout=2)
         elif button_state == 4:
             print("Info gedrückt!")
-            # Direkt hier iterieren und Info-Funktion ausführen
             if info_functions:
                 current_func = info_functions[info_index % len(info_functions)]
-                current_func(1) # TODO: room_id
+                current_func(room_id)
                 info_index += 1
             else:
                 print("Keine Info-Funktionen definiert.")
         elif button_state == 5:
             print("Toggle Nightmode gedrückt!")
-            requests.get(f"{API_MANAGER_URL}/toggle-night-mode?room_id={1}", timeout=2) #TODO: room_id
-            send_night_mode(1) #TODO: room_id
-
+            requests.get(f"{API_MANAGER_URL}/toggle-night-mode?room_id={room_id}", timeout=2)
+            send_night_mode(room_id)
     except requests.exceptions.RequestException as e:
         print(f"[!] Button action failed: {e}")
-
 
 @app.route("/send_song_title", methods=["POST"])
 def send_song_title_api():
@@ -263,51 +265,49 @@ def send_song_title_api():
     except Exception as e:
         return jsonify({"status": "error", "message": str(e)}), 500
 
-async def ble_main():
-    global client
-    while True:  # Endlosschleife für automatische Wiederherstellung
+async def ble_main_for_room(room_id, device_address):
+    global clients
+    while True:
         try:
-            print("[BLE] Verbindungsaufbau wird versucht...")
-            client = BleakClient(DEVICE_ADDRESS)
+            print(f"[BLE] Connecting to {room_id} ({device_address})...")
+            client = BleakClient(device_address)
             await client.connect()
-            print(f"Verbunden mit {DEVICE_ADDRESS}")
-            
-            await client.start_notify(MOTION_UUID, motion_handler)
-            await client.start_notify(BUTTON_UUID, 
-                lambda sender, data: asyncio.create_task(button_handler(sender, data)))
-            
-            # Warte solange verbunden
+            clients[room_id] = client
+            uuids = generate_uuids(room_id)
+            print(f"Connected to {device_address} for room {room_id}")
+
+            await client.start_notify(uuids["MOTION_UUID"], motion_handler)
+            await client.start_notify(uuids["BUTTON_UUID"], 
+                lambda sender, data: asyncio.create_task(button_handler(sender, data, room_id)))
+
             while await client.is_connected():
                 await asyncio.sleep(1)
-                
+
         except Exception as e:
-            print(f"Fehler in BLE-Verbindung: {e}")
+            print(f"BLE error for {room_id}: {e}")
         finally:
-            # Aufräumen bei Abbruch
             if client and client.is_connected:
-                print("Beende Verbindung...")
                 try:
-                    await client.stop_notify(MOTION_UUID)
-                    await client.stop_notify(BUTTON_UUID)
                     await client.disconnect()
                 except Exception as e:
-                    print(f"Fehler beim Verbindungsabbau: {e}")
-        
-        print(f"Neuer Verbindungsversuch in {RECONNECT_DELAY} Sekunden...")
+                    print(f"Error disconnecting {room_id}: {e}")
+        print(f"Retrying {room_id} connection in {RECONNECT_DELAY} seconds...")
         await asyncio.sleep(RECONNECT_DELAY)
 
 def run_ble():
     asyncio.set_event_loop(loop)
-    loop.run_until_complete(ble_main())
+    for config in DEVICE_CONFIGS:
+        room_id = config["room_id"]
+        address = config["address"]
+        loop.create_task(ble_main_for_room(room_id, address))
+    loop.run_forever()
+
 
 def run_flask():
     app.run(host="0.0.0.0", port=8000)
 
 if __name__ == "__main__":
-    # BLE in einem separaten Thread starten
     ble_thread = threading.Thread(target=run_ble)
     ble_thread.daemon = True
     ble_thread.start()
-    
-    # Flask im Hauptthread starten
     run_flask()
