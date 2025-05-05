@@ -20,12 +20,12 @@ public class PlaylistService {
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
 
-    public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository, SongRepository songRepository) {
+    public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository,
+            SongRepository songRepository) {
         this.userxService = userxService;
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
     }
-
 
     @PreAuthorize("hasAuthority('NET_USER')")
     public Optional<Playlist> getPlaylist(Long id) {
@@ -74,7 +74,6 @@ public class PlaylistService {
             playlist.getSongs().add(song);
         }
 
-
         return playlistRepository.save(playlist);
     }
 
@@ -98,11 +97,11 @@ public class PlaylistService {
         return playlistRepository.save(playlist);
     }
 
-
     @PreAuthorize("hasAuthority('NET_USER')")
     public void deletePlaylist(Long id) {
         Playlist playlist = playlistRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Net with ID " + id + " not found"));
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Playlist with ID " + id + " not found"));
 
         checkOwner(playlist);
         playlistRepository.delete(playlist);

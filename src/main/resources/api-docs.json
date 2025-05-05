@@ -1,1 +1,991 @@
-{"openapi":"3.0.1","info":{"title":"SWE Skeleton API","description":"This is the API documentation for the SWE Skeleton project.","contact":{"name":"SWE Skeleton Team"},"version":"0.1"},"servers":[{"url":"http://localhost:8080","description":"Development"}],"paths":{"/api/admin":{"get":{"tags":["Admin Controller"],"summary":"Get all Admin ","description":"Get all existing admin.","operationId":"getAllUsers","responses":{"200":{"description":"All Admin  returned.","content":{"*/*":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/UserxDTO"}}}}},"404":{"description":"No Admin found.","content":{"*/*":{"schema":{"type":"array","items":{"$ref":"#/components/schemas/UserxDTO"}}}}}}},"post":{"tags":["Admin Controller"],"summary":"Create admin","description":"Create a new admin.","operationId":"createUser","requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserxCreateDTO"}}},"required":true},"responses":{"409":{"description":"Admin already exists.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}},"201":{"description":"Admin created.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}}}}},"/api/admin/{id}":{"get":{"tags":["Admin Controller"],"summary":"Get one admin","description":"Get one admin by id.","operationId":"getUser","parameters":[{"name":"id","in":"path","description":"The id of the adimn to get.","required":true,"schema":{"type":"integer","format":"int64"}}],"responses":{"200":{"description":"Admin found.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}},"404":{"description":"Admin not found.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}}}},"delete":{"tags":["Admin Controller"],"summary":"Delete admin","description":"Delete a admin by id.","operationId":"deleteUser","parameters":[{"name":"id","in":"path","description":"The id of the admin to delete.","required":true,"schema":{"type":"integer","format":"int64"}}],"responses":{"204":{"description":"Admin deleted."},"404":{"description":"Admin not found."}}},"patch":{"tags":["Admin Controller"],"summary":"Update Admin","description":"Update a Admin by id.","operationId":"updateUser","parameters":[{"name":"id","in":"path","description":"The id of the Admin to update.","required":true,"schema":{"type":"integer","format":"int64"}}],"requestBody":{"content":{"application/json":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}},"required":true},"responses":{"201":{"description":"Admin updated.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}},"404":{"description":"Admin not found.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}}}}},"/api/users/me":{"get":{"tags":["userx-controller"],"summary":"Get current user","description":"Get the currently authenticated user.","operationId":"getCurrentUser","responses":{"401":{"description":"User not authenticated.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}},"403":{"description":"User not authorized.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}},"200":{"description":"The currently authenticated user.","content":{"*/*":{"schema":{"$ref":"#/components/schemas/UserxDTO"}}}}}}},"/api/users/authenticated":{"get":{"tags":["userx-controller"],"summary":"Check if user is authenticated","description":"Check if the user is authenticated.","operationId":"isAuthenticated","responses":{"200":{"description":"OK","content":{"*/*":{"schema":{"type":"string"}}}}}}}},"components":{"schemas":{"UserxCreateDTO":{"type":"object","properties":{"username":{"type":"string"},"password":{"type":"string"},"firstName":{"type":"string"},"lastName":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string"},"enabled":{"type":"boolean"},"roles":{"type":"array","items":{"$ref":"#/components/schemas/UserxRole"}}}},"UserxRole":{"type":"string","description":"Enumeration of available user roles.","enum":["ADMIN","MANAGER","EMPLOYEE"]},"UserxDTO":{"type":"object","properties":{"id":{"type":"integer","format":"int64"},"createdBy":{"type":"integer","format":"int64"},"createDate":{"type":"string","format":"date-time"},"updatedBy":{"type":"integer","format":"int64"},"updateDate":{"type":"string","format":"date-time"},"username":{"type":"string"},"firstName":{"type":"string"},"lastName":{"type":"string"},"email":{"type":"string"},"phone":{"type":"string"},"enabled":{"type":"boolean"},"roles":{"type":"array","items":{"$ref":"#/components/schemas/UserxRole"}}},"description":"The Admin to update."}}}}
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "SWE Skeleton API",
+    "description": "This is the API documentation for the SWE Skeleton project.",
+    "contact": { "name": "SWE Skeleton Team" },
+    "version": "0.1"
+  },
+  "servers": [{ "url": "http://localhost:8080", "description": "Development" }],
+  "paths": {
+    "/api/playlists/{id}": {
+      "get": {
+        "tags": ["playlist-controller"],
+        "operationId": "getPlaylistById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["playlist-controller"],
+        "operationId": "updateNet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlaylistCreateDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["playlist-controller"],
+        "operationId": "deletePlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/nets/{id}": {
+      "get": {
+        "tags": ["net-controller"],
+        "operationId": "getNetById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
+                    { "$ref": "#/components/schemas/NetEcoResponseDTO" },
+                    { "$ref": "#/components/schemas/NetTimedResponseDTO" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["net-controller"],
+        "operationId": "updateNet_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/NetDefaultCreateDTO" },
+                  { "$ref": "#/components/schemas/NetEcoCreateDTO" },
+                  { "$ref": "#/components/schemas/NetTimedCreateDTO" }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
+                    { "$ref": "#/components/schemas/NetEcoResponseDTO" },
+                    { "$ref": "#/components/schemas/NetTimedResponseDTO" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["net-controller"],
+        "operationId": "deleteNet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/api/buildings/{id}": {
+      "get": {
+        "tags": ["building-controller"],
+        "operationId": "getBuildingById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": ["building-controller"],
+        "operationId": "updateBuilding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/BuildingCreateDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["building-controller"],
+        "operationId": "deleteBuilding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": { "200": { "description": "OK" } }
+      }
+    },
+    "/authentication/login": {
+      "post": {
+        "tags": ["authentication-controller"],
+        "operationId": "authenticateUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LoginRequestDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/LoginResponseDTO" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists": {
+      "get": {
+        "tags": ["playlist-controller"],
+        "operationId": "getAllPlaylists",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlaylistResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["playlist-controller"],
+        "operationId": "createPlaylist",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/PlaylistCreateDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/{id}/songs": {
+      "post": {
+        "tags": ["playlist-controller"],
+        "operationId": "addExistingSongToPlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/SongReferenceDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/nets": {
+      "get": {
+        "tags": ["net-controller"],
+        "operationId": "getAllNets",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "oneOf": [
+                      { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
+                      { "$ref": "#/components/schemas/NetEcoResponseDTO" },
+                      { "$ref": "#/components/schemas/NetTimedResponseDTO" }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["net-controller"],
+        "operationId": "createNet",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "oneOf": [
+                  { "$ref": "#/components/schemas/NetDefaultCreateDTO" },
+                  { "$ref": "#/components/schemas/NetEcoCreateDTO" },
+                  { "$ref": "#/components/schemas/NetTimedCreateDTO" }
+                ]
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "oneOf": [
+                    { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
+                    { "$ref": "#/components/schemas/NetEcoResponseDTO" },
+                    { "$ref": "#/components/schemas/NetTimedResponseDTO" }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/buildings": {
+      "get": {
+        "tags": ["building-controller"],
+        "operationId": "getAllBuildings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuildingResponseDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["building-controller"],
+        "operationId": "createBuilding",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/BuildingCreateDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/buildings/{id}/rooms/{roomId}": {
+      "post": {
+        "tags": ["building-controller"],
+        "operationId": "addRoomToBuilding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["building-controller"],
+        "operationId": "removeRoomFromBuilding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin": {
+      "get": {
+        "tags": ["Admin Controller"],
+        "summary": "Get all Users ",
+        "description": "Get all existing Users.",
+        "operationId": "getAllUsers",
+        "responses": {
+          "200": {
+            "description": "All Users returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/UserxDTO" }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No Users found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": { "$ref": "#/components/schemas/UserxDTO" }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": ["Admin Controller"],
+        "summary": "Create User",
+        "description": "Create a new User.",
+        "operationId": "createUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserxCreateDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "User created.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          },
+          "409": {
+            "description": "User already exists.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/{id}": {
+      "get": {
+        "tags": ["Admin Controller"],
+        "summary": "Get a User",
+        "description": "Get a User by id.",
+        "operationId": "getUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the User to get.",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The User found.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          },
+          "404": {
+            "description": "No User found.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": ["Admin Controller"],
+        "summary": "Delete User",
+        "description": "Delete a User by id.",
+        "operationId": "deleteUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the User to delete.",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "404": { "description": "User not found." },
+          "204": { "description": "User deleted." }
+        }
+      },
+      "patch": {
+        "tags": ["Admin Controller"],
+        "summary": "Update User",
+        "description": "Update a User by id.",
+        "operationId": "updateUser",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "The id of the User to update.",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/UserxDTO" }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "User not found.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          },
+          "200": {
+            "description": "The updated User.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/me": {
+      "get": {
+        "tags": ["userx-controller"],
+        "summary": "Get current user",
+        "description": "Get the currently authenticated user.",
+        "operationId": "getCurrentUser",
+        "responses": {
+          "401": {
+            "description": "User not authenticated.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          },
+          "403": {
+            "description": "User not authorized.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          },
+          "200": {
+            "description": "The currently authenticated user.",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/users/authenticated": {
+      "get": {
+        "tags": ["userx-controller"],
+        "summary": "Check if user is authenticated",
+        "description": "Check if the user is authenticated.",
+        "operationId": "isAuthenticated",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": { "*/*": { "schema": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "/api/rooms/{id}": {
+      "get": {
+        "tags": ["room-controller"],
+        "operationId": "getRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/RoomDTO" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{id}/toggle-night-mode": {
+      "get": {
+        "tags": ["room-controller"],
+        "operationId": "toggleNightMode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/RoomDTO" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{id}/night-schedule": {
+      "get": {
+        "tags": ["room-controller"],
+        "operationId": "updateNightSchedule",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "roomDTO",
+            "in": "query",
+            "required": true,
+            "schema": { "$ref": "#/components/schemas/RoomDTO" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": { "schema": { "$ref": "#/components/schemas/RoomDTO" } }
+            }
+          }
+        }
+      }
+    },
+    "/api/playlists/{id}/songs/{songId}": {
+      "delete": {
+        "tags": ["playlist-controller"],
+        "operationId": "removeSongFromPlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          },
+          {
+            "name": "songId",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "integer", "format": "int64" }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "PlaylistCreateDTO": {
+        "type": "object",
+        "properties": {
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "state": { "type": "string", "enum": ["DRAFT", "PRIVATE", "PUBLIC"] }
+        }
+      },
+      "PlaylistResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "description": { "type": "string" },
+          "state": { "type": "string", "enum": ["DRAFT", "PRIVATE", "PUBLIC"] },
+          "songs": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/SongResponseDTO" }
+          }
+        }
+      },
+      "SongResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "name": { "type": "string" },
+          "artist": { "type": "string" },
+          "duration": { "type": "number", "format": "double" },
+          "path": { "type": "string" }
+        }
+      },
+      "NetCreateDTO": {
+        "required": ["type"],
+        "type": "object",
+        "properties": { "type": { "type": "string" } },
+        "discriminator": { "propertyName": "type" }
+      },
+      "NetDefaultCreateDTO": {
+        "required": ["name"],
+        "type": "object",
+        "allOf": [
+          { "$ref": "#/components/schemas/NetCreateDTO" },
+          { "type": "object", "properties": { "name": { "type": "string" } } }
+        ]
+      },
+      "NetEcoCreateDTO": {
+        "required": ["name"],
+        "type": "object",
+        "allOf": [
+          { "$ref": "#/components/schemas/NetCreateDTO" },
+          {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "timeout": { "type": "integer", "format": "int64" }
+            }
+          }
+        ]
+      },
+      "NetTimedCreateDTO": {
+        "required": ["endTime", "name", "startTime"],
+        "type": "object",
+        "allOf": [
+          { "$ref": "#/components/schemas/NetCreateDTO" },
+          {
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "startTime": { "type": "string", "format": "date-time" },
+              "endTime": { "type": "string", "format": "date-time" },
+              "playlist": { "type": "string" }
+            }
+          }
+        ]
+      },
+      "NetDefaultResponseDTO": {
+        "type": "object",
+        "allOf": [
+          { "$ref": "#/components/schemas/NetResponseDTO" },
+          {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer", "format": "int64" },
+              "name": { "type": "string" }
+            }
+          }
+        ]
+      },
+      "NetEcoResponseDTO": {
+        "type": "object",
+        "allOf": [
+          { "$ref": "#/components/schemas/NetResponseDTO" },
+          {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer", "format": "int64" },
+              "name": { "type": "string" },
+              "timeout": { "type": "integer", "format": "int64" }
+            }
+          }
+        ]
+      },
+      "NetResponseDTO": {
+        "required": ["type"],
+        "type": "object",
+        "properties": { "type": { "type": "string" } },
+        "discriminator": { "propertyName": "type" }
+      },
+      "NetTimedResponseDTO": {
+        "type": "object",
+        "allOf": [
+          { "$ref": "#/components/schemas/NetResponseDTO" },
+          {
+            "type": "object",
+            "properties": {
+              "id": { "type": "integer", "format": "int64" },
+              "name": { "type": "string" },
+              "startTime": { "type": "string", "format": "date-time" },
+              "endTime": { "type": "string", "format": "date-time" },
+              "playlistName": { "type": "string" }
+            }
+          }
+        ]
+      },
+      "BuildingCreateDTO": {
+        "type": "object",
+        "properties": { "address": { "type": "string" } }
+      },
+      "BuildingResponseDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "address": { "type": "string" },
+          "rooms": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/RoomDTO" }
+          }
+        }
+      },
+      "RoomDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "nightModeEnabled": { "type": "boolean" },
+          "nightStartTime": { "type": "string", "format": "date-time" },
+          "nightEndTime": { "type": "string", "format": "date-time" }
+        }
+      },
+      "LoginRequestDTO": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string" },
+          "password": { "type": "string" }
+        }
+      },
+      "LoginResponseDTO": {
+        "type": "object",
+        "properties": { "bearerToken": { "type": "string" } }
+      },
+      "SongReferenceDTO": {
+        "required": ["songId"],
+        "type": "object",
+        "properties": { "songId": { "type": "integer", "format": "int64" } }
+      },
+      "UserxCreateDTO": {
+        "type": "object",
+        "properties": {
+          "username": { "type": "string" },
+          "password": { "type": "string" },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "roles": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/UserxRole" }
+          }
+        }
+      },
+      "UserxRole": {
+        "type": "string",
+        "description": "Enumeration of available user roles.",
+        "enum": ["SYSTEM_ADMIN", "NET_ADMIN", "NET_USER"]
+      },
+      "UserxDTO": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer", "format": "int64" },
+          "createdBy": { "type": "integer", "format": "int64" },
+          "createDate": { "type": "string", "format": "date-time" },
+          "updatedBy": { "type": "integer", "format": "int64" },
+          "updateDate": { "type": "string", "format": "date-time" },
+          "username": { "type": "string" },
+          "firstName": { "type": "string" },
+          "lastName": { "type": "string" },
+          "email": { "type": "string" },
+          "phone": { "type": "string" },
+          "enabled": { "type": "boolean" },
+          "roles": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/UserxRole" }
+          }
+        },
+        "description": "The User to update."
+      }
+    }
+  }
+}

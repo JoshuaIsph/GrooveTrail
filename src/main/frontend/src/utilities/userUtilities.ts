@@ -14,12 +14,12 @@ import { UserxRole } from '../generated-skeleton-api';
 export const createUserxRoleArrayFromStrings = (roles: string[]): UserxRole[] => {
 	return roles.map((role) => {
 		switch (role) {
-			case UserxRole.ADMIN.valueOf():
-				return UserxRole.ADMIN;
-			case UserxRole.MANAGER.valueOf():
-				return UserxRole.MANAGER;
-			case UserxRole.EMPLOYEE.valueOf():
-				return UserxRole.EMPLOYEE;
+			case UserxRole.SYSTEM_ADMIN.valueOf():
+				return UserxRole.SYSTEM_ADMIN;
+			case UserxRole.NET_ADMIN.valueOf():
+				return UserxRole.NET_ADMIN;
+			case UserxRole.NET_USER.valueOf():
+				return UserxRole.NET_USER;
 			default:
 				throw new Error(`Invalid role: ${role}`);
 		}
