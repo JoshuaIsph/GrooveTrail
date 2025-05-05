@@ -30,8 +30,8 @@ public class PlaybackController {
     }
 
     @GetMapping("/motion-detected")
-    public ResponseEntity<String> motionDetected(@RequestParam Long raspberryId) {
-        playbackService.handleMotionDetection(raspberryId);
+    public ResponseEntity<String> motionDetected(@RequestParam Long roomId) {
+        playbackService.handleMotionDetection(roomId);
         return ResponseEntity.ok("Motion detected and timeout reset");
     }
 
@@ -49,9 +49,9 @@ public class PlaybackController {
     }
 
     @PostMapping("/stop")
-    public ResponseEntity<String> stopPlayback(@RequestParam Long raspberryId) {
-        playbackService.stopPlayback(raspberryId);
-        return ResponseEntity.ok("Playback stopped for Raspberry Pi: " + raspberryId);
+    public ResponseEntity<String> stopPlayback(@RequestParam Long roomId) {
+        playbackService.stopPlayback(roomId);
+        return ResponseEntity.ok("Playback stopped for Room: " + roomId);
     }
 
     @GetMapping("/timeout")
@@ -59,10 +59,5 @@ public class PlaybackController {
         return ResponseEntity.ok(playbackService.getTimeoutDuration().getSeconds());
     }
 
-    //todo is this needed?
-    @PostMapping("/skip")
-    public void skipPlayback(Long clusterId, Long userId) {
-        // Logic to skip playback
-    }
 
 }

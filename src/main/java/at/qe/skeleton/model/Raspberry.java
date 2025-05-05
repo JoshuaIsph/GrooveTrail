@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
+import java.util.List;
 
 @Entity
 public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Serializable {
@@ -17,6 +18,29 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
     @ManyToOne(optional = false)
     @JoinColumn(name = "cluster_id", nullable = false)
     private Cluster cluster;
+
+    private String ipAddress;
+
+    public List<Room> getRooms() {
+        return rooms;
+    }
+
+    public void setRooms(List<Room> rooms) {
+        this.rooms = rooms;
+    }
+
+    @OneToMany(mappedBy = "raspberry", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    private List<Room> rooms;
+
+
+
+    public String getIpAddress() {
+        return ipAddress;
+    }
+
+    public void setIpAddress(String ipAddress) {
+        this.ipAddress = ipAddress;
+    }
 
 
     @Override

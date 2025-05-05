@@ -4,6 +4,7 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.model.Room;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
@@ -25,12 +26,14 @@ public class RaspberryService {
 
 	private final RaspberryRepository raspberryRepository;
 	private final ClusterService clusterService;
+	private final RoomService roomService;
 
 	@Autowired
-	public RaspberryService(RaspberryRepository raspberryRepository, ClusterService clusterService) {
+	public RaspberryService(RaspberryRepository raspberryRepository, ClusterService clusterService, RoomService roomService) {
 		this.raspberryRepository = raspberryRepository;
 		this.clusterService = clusterService;
-	}
+        this.roomService = roomService;
+    }
 
 	/**
 	 * Get a specific raspberry by its ID
@@ -43,6 +46,18 @@ public class RaspberryService {
 		return raspberryRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException(
 						"Raspberry with ID " + id + " not found"));
+	}
+
+	/**
+	 * Get the Raspberry associated with a specific Room
+	 *
+	 * @param roomId the ID of the room
+	 * @return the Raspberry if found
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public Optional<Raspberry> getRaspberryByRoomId(Long roomId) {
+		return roomService.loadRoom(roomId)
+				.map(Room::getRaspberry);
 	}
 
 	/**

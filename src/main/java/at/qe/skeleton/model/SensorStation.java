@@ -17,6 +17,8 @@ public class SensorStation implements Comparable<SensorStation>, Persistable<Lon
     private Room room;
 
 
+
+
     @Override
     public Long getId() {
         return id;
