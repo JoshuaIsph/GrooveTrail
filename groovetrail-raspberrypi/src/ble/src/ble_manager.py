@@ -85,16 +85,16 @@ def send_timed_nightmode(room_id):
 
         if response.status_code == 200:
             data = response.json()
-            print(f"Timed NightMode Info: {data['start_time']} (Quelle: {data['source']})")
+            print(f"Timed NightMode Info: {data['nightStartTime']} (Quelle: {data['source']})")
 
-            timed_info = "Timed-Ni:" + str(data.get("start_time"))
+            timed_info = "Timed-Ni:" + str(data.get("nightStartTime"))
 
             if timed_info:
                 # Nur den Wert von "start_time" extrahieren und senden
                 future = asyncio.run_coroutine_threadsafe(send_iterating_info(timed_info, room_id), loop)
                 print(f"start_time: {timed_info}")
             else:
-                print("Feld 'start_time' nicht im Antwort-JSON gefunden.")
+                print("Feld 'nightStartTime' nicht im Antwort-JSON gefunden.")
 
             return data
 
@@ -182,10 +182,6 @@ def send_current_playlist_name(room_id):
     except Exception as e:
         print(f"Fehler beim Request an API Manager: {e}")
         return None
-
-    # Dummy
-    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: PlaylistName"), loop)
-    print("[INFO] Name of Current Playlist (noch nicht implementiert)")
 
 def send_default_mode(response_json):
     # Dummy

@@ -15,7 +15,8 @@ import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.time.LocalDateTime;
+
+import java.time.LocalTime;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -60,8 +61,8 @@ public class BuildingControllerTest {
         Room room = new Room();
         room.setBuilding(building);
         room.setNightModeEnabled(false);
-        room.setNightStartTime(LocalDateTime.of(2025, 1, 1, 22, 0));
-        room.setNightEndTime(LocalDateTime.of(2025, 1, 2, 6, 0));
+        room.setNightStartTime(LocalTime.of( 1, 1, 22, 0));
+        room.setNightEndTime(LocalTime.of( 1, 2, 6, 0));
         room = roomRepository.save(room);
         roomId = room.getId();
     }
