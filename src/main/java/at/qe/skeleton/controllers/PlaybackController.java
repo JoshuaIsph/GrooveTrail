@@ -43,9 +43,9 @@ public class PlaybackController {
     }
 
     @PostMapping("/start")
-    public ResponseEntity<String> startPlayback(@RequestParam Long raspberryId, @RequestParam Long playlistId) {
-        playbackService.startPlaybackWithTimeout(raspberryId, playlistId);
-        return ResponseEntity.ok("Playback started for Raspberry Pi: " + raspberryId);
+    public ResponseEntity<String> startPlayback(@RequestParam Long roomId, @RequestParam Long playlistId) {
+        playbackService.startPlaybackWithTimeout(roomId, playlistId);
+        return ResponseEntity.ok("Playback started for room: " + roomId);
     }
 
     @PostMapping("/stop")
