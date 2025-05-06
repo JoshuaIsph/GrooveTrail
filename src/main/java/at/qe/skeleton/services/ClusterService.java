@@ -164,7 +164,7 @@ public class ClusterService {
 		}
 
 		// for now but not sure if this should hold in general
-		if (cluster.getPlaylist() == null) {
+		if (cluster.getDefaultPlaylist() == null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cluster must be assigned a playlist");
 		}
 
@@ -174,7 +174,7 @@ public class ClusterService {
 						() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Referenced net does not exist"));
 
 		// Verify that the playlist exists
-		playlistService.getPlaylist(cluster.getPlaylist().getId())
+		playlistService.getPlaylist(cluster.getDefaultPlaylist().getId())
 				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
 						"Referenced playlist does not exist"));
 	}

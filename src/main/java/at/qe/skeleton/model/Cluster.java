@@ -31,8 +31,12 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     private Net net;
 
     @ManyToOne
-    @JoinColumn(name = "playlist_id", nullable = false)
-    private Playlist playlist;
+    @JoinColumn(name = "default_playlist_id", nullable = false)
+    private Playlist defaultPlaylist;
+
+    @ManyToOne
+    @JoinColumn(name = "current_playlist_id", nullable = true)
+    private Playlist currentPlaylist;
 
     @Override
     public int compareTo(Cluster o) {
@@ -48,12 +52,20 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
         this.id = id;
     }
 
-    public void setPlaylist(Playlist playlist) {
-        this.playlist = playlist;
+    public void setDefaultPlaylist(Playlist playlist) {
+        this.defaultPlaylist = playlist;
     }
 
-    public Playlist getPlaylist() {
-        return playlist;
+    public Playlist getDefaultPlaylist() {
+        return defaultPlaylist;
+    }
+
+    public void setCurrentPlaylist(Playlist playlist) {
+        this.currentPlaylist = playlist;
+    }
+
+    public Playlist getCurrentPlaylist() {
+        return currentPlaylist;
     }
 
     @Override

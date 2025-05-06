@@ -4,6 +4,7 @@ public record RaspberrySyncResponseDTO(
         Long clusterId,
         String clusterMode,
         String timedPlayback,
-        PlaylistResponseDTO playlist
+        PlaylistResponseDTO defaultPlaylist,
+        PlaylistResponseDTO currentPlaylist
 ) {
 }

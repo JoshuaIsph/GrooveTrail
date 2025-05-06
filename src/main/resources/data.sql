@@ -78,7 +78,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO net (mode_type, name) VALUES ('Net', 'test net')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO cluster (id, name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, playlist_id)
+INSERT INTO cluster (id, name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, default_playlist_id)
 VALUES (1, 'Test EcoCluster', 'ECO', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1, 1, 1)
 ON CONFLICT DO NOTHING;
 

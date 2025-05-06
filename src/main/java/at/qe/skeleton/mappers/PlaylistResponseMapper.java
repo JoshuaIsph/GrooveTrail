@@ -9,6 +9,9 @@ import org.springframework.stereotype.Service;
 public class PlaylistResponseMapper implements DTOMapper<Playlist, PlaylistResponseDTO> {
     @Override
     public PlaylistResponseDTO mapTo(Playlist entity) {
+        if (entity == null) {
+            return null;
+        }
         return new PlaylistResponseDTO(
                 entity.getId(),
                 entity.getName(),

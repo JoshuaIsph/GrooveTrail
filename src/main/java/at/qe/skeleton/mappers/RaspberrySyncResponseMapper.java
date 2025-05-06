@@ -19,13 +19,15 @@ public class RaspberrySyncResponseMapper {
             return null;
         }
 
-        PlaylistResponseDTO playlistDto = playlistResponseMapper.mapTo(cluster.getPlaylist());
+        PlaylistResponseDTO defaultPlaylist = playlistResponseMapper.mapTo(cluster.getDefaultPlaylist());
+        PlaylistResponseDTO currentPlaylist = playlistResponseMapper.mapTo(cluster.getCurrentPlaylist());
         // figure out modes and timed playback in cluster service
         return new RaspberrySyncResponseDTO(
                 cluster.getId(),
                 null,
                 null,
-                playlistDto
+                defaultPlaylist,
+                currentPlaylist
         );
     }
 }
