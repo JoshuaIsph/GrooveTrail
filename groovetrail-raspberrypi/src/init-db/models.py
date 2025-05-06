@@ -46,6 +46,8 @@ class Playlist(Base):
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
     default = Column(Integer, nullable=False)
+    description = Column(String, nullable=True)
+    state = Column(String, nullable=True)
 
     songs = relationship("Song", secondary=playlist_song_association, back_populates="playlists")
     timed_playbacks = relationship("TimedPlayback", back_populates="playlist", cascade="all, delete-orphan")
@@ -67,7 +69,9 @@ class Cluster(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
+    mode = Column(String, nullable=True)
     rooms = relationship("Room", back_populates="cluster")
+    
 
 
 class Room(Base):

@@ -145,6 +145,44 @@ def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Mock
         print(f"Error loading songs from folder: {e}")
         session.rollback()
 
+def mock_server_response():
+
+    """
+    Mocks the response from the server's /sync endpoint.
+    Returns a dictionary with the same structure as the expected server response.
+    """
+    return {
+        "clusterId": 1,
+        "clusterMode": "AUTO",
+        "timedPlayback": {
+            "id": 1,
+            "start_time": "08:00",
+            "end_time": "10:00",
+            "room_id": 1,
+            "playlist_id": 1
+        },
+        "defaultPlaylist": {
+            "id": 1,
+            "name": "Default Playlist",
+            "description": "This is the default playlist.",
+            "state": "PUBLIC",
+            "songs": [
+                {"id": 101, "title": "Song A", "artist": "Artist X", "duration_seconds": 210},
+                {"id": 102, "title": "Song B", "artist": "Artist Y", "duration_seconds": 180}
+            ]
+        },
+        "currentPlaylist": {
+            "id": 2,
+            "name": "Current Playlist",
+            "description": "This is the current playlist.",
+            "state": "PRIVATE",
+            "songs": [
+                {"id": 103, "title": "Song C", "artist": "Artist Z", "duration_seconds": 200},
+                {"id": 104, "title": "Song D", "artist": "Artist W", "duration_seconds": 240}
+            ]
+        }
+    }
+
 def initialize_app():
     try:
         # Initialize the database
@@ -153,7 +191,7 @@ def initialize_app():
         session = Session()
 
         # Fetch data from the web server
-        data = fetch_data_from_webserver()
+        data = mock_server_response()
         load_songs_from_folder_as_playlist(session, "../media/songs", "My Playlist")
         if data:
             # Insert data into the database
