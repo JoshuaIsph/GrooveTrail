@@ -61,6 +61,8 @@ VALUES
     )
 ON CONFLICT (ID) DO NOTHING;
 
+
+
 INSERT INTO SONG (name, artist, duration, path)
 VALUES
     ('Dancing in the Moonlight', 'Toploader', 3.52, '/music/toploader-dancing.mp3'),
@@ -70,9 +72,13 @@ VALUES
     ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO playlist (description, name, state, userx_id)
+INSERT INTO playlist (id, description, name, state, userx_id)
 VALUES
-    ('this playlist is for testing purposes', 'test playlist', 'PUBLIC', 1)
+    (1, 'this playlist is for testing purposes', 'test playlist', 'PUBLIC', 1)
+ON CONFLICT DO NOTHING;
+
+INSERT INTO song (artist, duration, name, path, playlist_id)
+VALUES ('Test Song', 1, 'Test Artist', '/test/path', 1)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO net (mode_type, name) VALUES ('Net', 'test net')
