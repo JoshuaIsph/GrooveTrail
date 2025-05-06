@@ -37,6 +37,46 @@ def fetch_data_from_webserver():
         return None
 
 def save_cluster_data_to_database(session, data):
+    try:
+        # Validate the fetched data
+        if "clusterId" not in data or "defaultPlaylist" not in data:
+            raise ValueError("Invalid data format. Missing required fields.")
+
+        # --- Save Cluster ---
+        cluster_id = data.get("clusterId")
+        cluster_mode = data.get("clusterMode")
+        cluster = Cluster(id=cluster_id, mode=cluster_mode)
+        session.merge(cluster)
+
+        # --- Save Default Playlist ---
+        default_playlist_data = data.get("defaultPlaylist")
+        if default_playlist_data:
+            default_playlist = Playlist(
+                id=default_playlist_data["id"],
+                name=default_playlist_data["name"],
+                description=default_playlist_data["description"],
+                state=default_playlist_data["state"]
+            )
+            session.merge(default_playlist)
+
+            # Save songs associated with the default playlist
+            for song_data in default_playlist_data.get("songs", []):
+                song = Song(
+                    id=song_data["id"],
+                    title=song_data["title"],
+                    artist=song_data["artist"],
+                    duration_seconds=song_data.get("duration_seconds", 0)
+                )
+                session.merge(song)
+                default_playlist.songs.append(song)
+
+        session.commit()
+        print("Cluster data successfully saved to the database.")
+
+    except Exception as e:
+        print(f"Error saving cluster data to the database: {e}")
+        session.rollback()
+        raise
 
     try:
         # --- Save Cluster ---
@@ -146,6 +186,31 @@ def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Mock
         session.rollback()
 
 def mock_server_response():
+    """
+    Mocks the response from the server's /sync endpoint.
+    Returns a dictionary with the same structure as the expected server response.
+    """
+    return {
+        "clusterId": 1,
+        "clusterMode": None,
+        "timedPlayback": None,
+        "defaultPlaylist": {
+            "id": 1,
+            "name": "test playlist",
+            "description": "this playlist is for testing purposes",
+            "state": "PUBLIC",
+            "songs": [
+                {
+                    "id": 11,
+                    "name": "Test Song",
+                    "artist": "Test Artist",
+                    "duration": 1.0,
+                    "path": "/test/path"
+                }
+            ]
+        },
+        "currentPlaylist": None
+    }
 
     """
     Mocks the response from the server's /sync endpoint.

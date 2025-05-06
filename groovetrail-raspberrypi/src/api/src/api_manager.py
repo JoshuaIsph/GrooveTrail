@@ -354,6 +354,7 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, song_data: dict):
     except Exception as e:
         print(f"Error adding song {song_id} to playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
+
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
     """
