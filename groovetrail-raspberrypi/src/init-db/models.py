@@ -1,10 +1,16 @@
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy import Table, Column, Integer, String, Boolean, Time, ForeignKey
 
-
 Base = declarative_base()
 
-# Existing Classes (NightMode, EcoMode, DefaultMode, Playlist, Song, Cluster, Room, TimedPlayback)
+# Association table for many-to-many relationship between playlists and songs
+playlist_song_association = Table(
+    "playlist_song_association",
+    Base.metadata,
+    Column("playlist_id", ForeignKey("playlists.id"), primary_key=True),
+    Column("song_id", ForeignKey("songs.id"), primary_key=True),
+)
+
 
 class NightMode(Base):
     __tablename__ = "nightmodes"
@@ -32,20 +38,12 @@ class DefaultMode(Base):
     status = Column(Boolean, default=True)
 
 
-playlist_song_association = Table(
-    "playlist_song_association",
-    Base.metadata,
-    Column("playlist_id", ForeignKey("playlists.id"), primary_key=True),
-    Column("song_id", ForeignKey("songs.id"), primary_key=True),
-)
-
-
 class Playlist(Base):
     __tablename__ = "playlists"
 
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
-    default = Column(Integer, nullable=False)
+    default = Column(Boolean, default=False)
     description = Column(String, nullable=True)
     state = Column(String, nullable=True)
 
@@ -60,18 +58,17 @@ class Song(Base):
     title = Column(String, nullable=False)
     artist = Column(String)
     duration_seconds = Column(Integer)
-    file_path = Column(String, nullable=True)  # Add this to store the file path
+    file_path = Column(String, nullable=True)  # Optional path to the file
 
     playlists = relationship("Playlist", secondary=playlist_song_association, back_populates="songs")
+
 
 class Cluster(Base):
     __tablename__ = "clusters"
 
     id = Column(Integer, primary_key=True)
-    name = Column(String, nullable=False)
-    mode = Column(String, nullable=True)
-    rooms = relationship("Room", back_populates="cluster")
-    
+    mode = Column(String, nullable=True)  # <-- Add this
+    rooms = relationship("Room", back_populates="cluster", cascade="all, delete-orphan")
 
 
 class Room(Base):
@@ -108,9 +105,9 @@ class Speaker(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
-    bluetooth_mac_address = Column(String, nullable=True)  # Adding bluetooth_mac_address field
+    bluetooth_mac_address = Column(String, nullable=True)
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=True)  # This allows room association to be nullable
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=True)
     room = relationship("Room", back_populates="speakers")
 
     sensor_stations = relationship("SensorStation", back_populates="speaker", cascade="all, delete-orphan")

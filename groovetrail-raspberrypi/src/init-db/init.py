@@ -2,18 +2,14 @@ import os
 import requests
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.exc import SQLAlchemyError
 from models import (
     Base,
-    Speaker,
     Cluster,
-    Room,
     Playlist,
     Song,
     TimedPlayback,
-    NightMode,
-    EcoMode,
-    DefaultMode,
-    SensorStation,
+    Room,
 )
 
 # Configuration
@@ -21,123 +17,92 @@ API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://api_manager:8000/sync
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
 
 
-# Fetch data from the web server's sync endpoint
+# Database initialization
+def init_db():
+    engine = create_engine(DATABASE_URL)
+    Base.metadata.create_all(bind=engine)
+    return engine
+
+
+# Fetch data from API
 def fetch_data_from_webserver():
     try:
         print(f"Fetching data from {API_SYNC_ENDPOINT}...")
         response = requests.get(API_SYNC_ENDPOINT, timeout=10)
-        if response.status_code == 200:
-            print("Data successfully fetched from the web server.")
-            return response.json()
-        else:
-            print(f"Failed to fetch data from web server. Status code: {response.status_code}")
-            return None
-    except requests.exceptions.RequestException as e:
+        response.raise_for_status()
+        print("Data successfully fetched from the web server.")
+        return response.json()
+    except requests.RequestException as e:
         print(f"Error connecting to the web server: {e}")
         return None
 
+
+# Save playlist and associated songs
+def save_playlist(session, playlist_data):
+    playlist = Playlist(
+        id=playlist_data["id"],
+        name=playlist_data["name"],
+        description=playlist_data.get("description"),
+        state=playlist_data.get("state")
+    )
+    session.merge(playlist)
+
+    for song_data in playlist_data.get("songs", []):
+        # Safely get the title or fallback to a default
+        title = song_data.get("title") or song_data.get("name")
+        if not title:
+            raise ValueError(f"Missing title or name in song data: {song_data}")
+
+        song = Song(
+            id=song_data["id"],
+            title=title,
+            artist=song_data.get("artist", "Unknown Artist"),
+            duration_seconds=song_data.get("duration_seconds") or int(song_data.get("duration", 0))
+        )
+        session.merge(song)
+
+        # Use session.get to ensure song object exists in session
+        db_song = session.get(Song, song.id)
+        if db_song and db_song not in playlist.songs:
+            playlist.songs.append(db_song)
+
+    return playlist
+
+
+
+# Save all cluster-related data
 def save_cluster_data_to_database(session, data):
     try:
-        # Validate the fetched data
-        if "clusterId" not in data or "defaultPlaylist" not in data:
-            raise ValueError("Invalid data format. Missing required fields.")
+        if "clusterId" not in data:
+            raise ValueError("Invalid data format. Missing 'clusterId'.")
 
-        # --- Save Cluster ---
-        cluster_id = data.get("clusterId")
-        cluster_mode = data.get("clusterMode")
-        cluster = Cluster(id=cluster_id, mode=cluster_mode)
+        cluster = Cluster(
+            id=data["clusterId"],
+            mode=data.get("clusterMode")
+        )
         session.merge(cluster)
 
-        # --- Save Default Playlist ---
-        default_playlist_data = data.get("defaultPlaylist")
-        if default_playlist_data:
-            default_playlist = Playlist(
-                id=default_playlist_data["id"],
-                name=default_playlist_data["name"],
-                description=default_playlist_data["description"],
-                state=default_playlist_data["state"]
-            )
-            session.merge(default_playlist)
+        if "defaultPlaylist" in data:
+            save_playlist(session, data["defaultPlaylist"])
 
-            # Save songs associated with the default playlist
-            for song_data in default_playlist_data.get("songs", []):
-                song = Song(
-                    id=song_data["id"],
-                    title=song_data["title"],
-                    artist=song_data["artist"],
-                    duration_seconds=song_data.get("duration_seconds", 0)
-                )
-                session.merge(song)
-                default_playlist.songs.append(song)
+        if "currentPlaylist" in data:
+            save_playlist(session, data["currentPlaylist"])
 
-        session.commit()
-        print("Cluster data successfully saved to the database.")
+        if "timedPlayback" in data:
+            tp = data["timedPlayback"]
 
-    except Exception as e:
-        print(f"Error saving cluster data to the database: {e}")
-        session.rollback()
-        raise
+            # Create the room if it doesn't exist
+            room_id = tp["room_id"]
+            if not session.get(Room, room_id):
+                room = Room(id=room_id, name=f"Room {room_id}")
+                session.add(room)
 
-    try:
-        # --- Save Cluster ---
-        cluster_id = data.get("clusterId")
-        cluster_mode = data.get("clusterMode")
-        cluster = Cluster(id=cluster_id, mode=cluster_mode)
-        session.merge(cluster)
-
-        # --- Save Default Playlist ---
-        default_playlist_data = data.get("defaultPlaylist")
-        if default_playlist_data:
-            default_playlist = Playlist(
-                id=default_playlist_data["id"],
-                name=default_playlist_data["name"],
-                description=default_playlist_data["description"],
-                state=default_playlist_data["state"]
-            )
-            session.merge(default_playlist)
-
-            # Save songs associated with the default playlist
-            for song_data in default_playlist_data.get("songs", []):
-                song = Song(
-                    id=song_data["id"],
-                    title=song_data["title"],
-                    artist=song_data["artist"],
-                    duration_seconds=song_data.get("duration_seconds", 0)
-                )
-                session.merge(song)
-                default_playlist.songs.append(song)
-
-        # --- Save Current Playlist ---
-        current_playlist_data = data.get("currentPlaylist")
-        if current_playlist_data:
-            current_playlist = Playlist(
-                id=current_playlist_data["id"],
-                name=current_playlist_data["name"],
-                description=current_playlist_data["description"],
-                state=current_playlist_data["state"]
-            )
-            session.merge(current_playlist)
-
-            # Save songs associated with the current playlist
-            for song_data in current_playlist_data.get("songs", []):
-                song = Song(
-                    id=song_data["id"],
-                    title=song_data["title"],
-                    artist=song_data["artist"],
-                    duration_seconds=song_data.get("duration_seconds", 0)
-                )
-                session.merge(song)
-                current_playlist.songs.append(song)
-
-        # --- Save Timed Playback ---
-        timed_playback_data = data.get("timedPlayback")
-        if timed_playback_data:
             timed_playback = TimedPlayback(
-                id=timed_playback_data["id"],
-                start_time=timed_playback_data["start_time"],
-                end_time=timed_playback_data["end_time"],
-                room_id=timed_playback_data["room_id"],
-                playlist_id=timed_playback_data["playlist_id"]
+                id=tp["id"],
+                start_time=tp["start_time"],
+                end_time=tp["end_time"],
+                room_id=room_id,
+                playlist_id=tp["playlist_id"]
             )
             session.merge(timed_playback)
 
@@ -145,77 +110,42 @@ def save_cluster_data_to_database(session, data):
         print("Cluster data successfully saved to the database.")
 
     except Exception as e:
-        print(f"Error saving cluster data to the database: {e}")
         session.rollback()
+        print(f"Error saving cluster data to the database: {e}")
+        raise
 
-def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Mock Playlist"):
-    """
-    Loads all MP3 files from the specified folder and creates a playlist with those songs.
-    - folder_path: Path to the folder containing MP3 files.
-    - playlist_name: Name of the playlist to create.
-    """
+
+# Load MP3s from a folder as a playlist
+def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Folder Playlist"):
     try:
-        # Ensure the folder exists
         if not os.path.exists(folder_path):
             print(f"Folder '{folder_path}' does not exist.")
             return
 
-        # Create a new playlist
-        playlist = Playlist(name=playlist_name, description="Playlist created from folder songs")
+        playlist = Playlist(name=playlist_name, description="Auto-generated playlist")
         session.add(playlist)
 
-        # Iterate through all MP3 files in the folder
         for filename in os.listdir(folder_path):
             if filename.endswith(".mp3"):
-                # Use the filename (without extension) as the song title
-                song_title = os.path.splitext(filename)[0]
+                title = os.path.splitext(filename)[0]
                 song = Song(
-                    title=song_title,
-                    artist="Unknown Artist",  # Default artist
-                    duration_seconds=0  # Duration can be updated later if needed
+                    title=title,
+                    artist="Unknown Artist",
+                    duration_seconds=0  # could extract real duration later
                 )
                 session.add(song)
-                playlist.songs.append(song)  # Associate the song with the playlist
+                playlist.songs.append(song)
 
-        # Commit the changes to the database
         session.commit()
-        print(f"Playlist '{playlist_name}' created successfully with songs from '{folder_path}'.")
+        print(f"Playlist '{playlist_name}' created successfully from '{folder_path}'.")
 
     except Exception as e:
-        print(f"Error loading songs from folder: {e}")
         session.rollback()
+        print(f"Error loading songs from folder: {e}")
 
+
+# Mock server response (for testing)
 def mock_server_response():
-    """
-    Mocks the response from the server's /sync endpoint.
-    Returns a dictionary with the same structure as the expected server response.
-    """
-    return {
-        "clusterId": 1,
-        "clusterMode": None,
-        "timedPlayback": None,
-        "defaultPlaylist": {
-            "id": 1,
-            "name": "test playlist",
-            "description": "this playlist is for testing purposes",
-            "state": "PUBLIC",
-            "songs": [
-                {
-                    "id": 11,
-                    "name": "Test Song",
-                    "artist": "Test Artist",
-                    "duration": 1.0,
-                    "path": "/test/path"
-                }
-            ]
-        },
-        "currentPlaylist": None
-    }
-
-    """
-    Mocks the response from the server's /sync endpoint.
-    Returns a dictionary with the same structure as the expected server response.
-    """
     return {
         "clusterId": 1,
         "clusterMode": "AUTO",
@@ -248,48 +178,24 @@ def mock_server_response():
         }
     }
 
-def initialize_app():
+
+# App entry point
+def initialize_app(use_mock=False):
     try:
-        # Initialize the database
         engine = init_db()
         Session = sessionmaker(bind=engine)
         session = Session()
 
-        # Fetch data from the web server
-        data = mock_server_response()
-        load_songs_from_folder_as_playlist(session, "../media/songs", "My Playlist")
+        data = mock_server_response() if use_mock else fetch_data_from_webserver()
+
         if data:
-            # Insert data into the database
             save_cluster_data_to_database(session, data)
         else:
-            print("No data fetched from the web server. Initialization aborted.")
-    except Exception as e:
-        print(f"Error during initialization: {e}")
+            print("No data fetched. Initialization aborted.")
 
-# Initialize Database
-def init_db():
-    engine = create_engine(DATABASE_URL)
-    Base.metadata.create_all(bind=engine)
-    return engine
-
-
-def initialize_app():
-    try:
-        # Initialize the database
-        engine = init_db()
-        Session = sessionmaker(bind=engine)
-        session = Session()
-
-        # Fetch data from the web server
-        data = fetch_data_from_webserver()
-        if data:
-            # Insert data into the database
-            save_cluster_data_to_database(session, data)
-        else:
-            print("No data fetched from the web server. Initialization aborted.")
     except Exception as e:
         print(f"Error during initialization: {e}")
 
 
 if __name__ == "__main__":
-    initialize_app()
+    initialize_app(use_mock=True)
