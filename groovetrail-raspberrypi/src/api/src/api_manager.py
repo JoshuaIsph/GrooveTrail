@@ -305,24 +305,57 @@ def delete_playlist(playlist_id: int):
         raise HTTPException(status_code=500, detail="Failed to delete playlist")
 
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
-async def add_song_to_playlist(playlist_id: int, song_id: int, file: UploadFile = File(...)):
+async def add_song_to_playlist(playlist_id: int, song_id: int, song_data: dict):
     """
-    Endpoint, um eine MP3-Datei zu empfangen und sie in einen Ordner zu speichern.
+    Endpoint to add a song to a playlist.
+    - Downloads the MP3 file from the provided URL.
+    - Saves the MP3 file to the UPLOAD_FOLDER.
+    - Inserts the song metadata into the database.
+    - Associates the song with the playlist.
     """
-    # Überprüfen, ob der Dateityp korrekt ist
-    if not file.filename.endswith(".mp3"):
-        raise HTTPException(status_code=400, detail="Nur MP3-Dateien erlaubt.")
+    try:
+        # Extract the MP3 URL from the song data
+        mp3_url = song_data.get("mp3_url")
+        if not mp3_url:
+            raise HTTPException(status_code=400, detail="MP3 URL is required for the song.")
+
+        # Download the MP3 file
+        try:
+            mp3_response = requests.get(mp3_url, stream=True)
+            if mp3_response.status_code == 200:
+                # Save the MP3 file to the UPLOAD_FOLDER
+                file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
+                with open(file_location, "wb") as mp3_file:
+                    for chunk in mp3_response.iter_content(chunk_size=8192):
+                        mp3_file.write(chunk)
+                print(f"[+] MP3 file for song ID {song_id} saved to {file_location}.")
+            else:
+                raise HTTPException(status_code=mp3_response.status_code, detail="Failed to download MP3 file.")
+        except Exception as e:
+            print(f"[!] Error downloading MP3 for song ID {song_id}: {e}")
+            raise HTTPException(status_code=500, detail=f"Error downloading MP3 for song ID {song_id}: {e}")
+
+        # Save the song metadata to the database
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO songs (id, title, artist) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING;",
+            (song_id, song_data.get("title"), song_data.get("artist"))
+        )
+        cur.execute(
+            "INSERT INTO playlist_song_association (playlist_id, song_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
+            (playlist_id, song_id)
+        )
+        conn.commit()
+        cur.close()
+        conn.close()
+
+        return {"message": f"Song {song_id} successfully added to playlist {playlist_id}."}
+
+    except Exception as e:
+        print(f"Error adding song {song_id} to playlist {playlist_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
     
-    # Speicherpfad
-    file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}_{file.filename}")
-
-    # Datei speichern
-    with open(file_location, "wb") as buffer:
-        shutil.copyfileobj(file.file, buffer)
-
-    print(f"Song {file.filename} (ID: {song_id}) wurde zu Playlist {playlist_id} hinzugefügt.")
-    return {"message": f"Song {song_id} zur Playlist {playlist_id} erfolgreich hinzugefügt."}
-
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
     """
@@ -462,8 +495,7 @@ def fetch_nightmode_info(room_id: str):
     except Exception as e:
         print("Fehler beim Abrufen der Nightmode-Info:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-    
-    
+       
 @app.get("/sync")
 def sync_with_webapp():
     """
