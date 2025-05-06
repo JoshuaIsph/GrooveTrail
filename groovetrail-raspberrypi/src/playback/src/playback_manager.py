@@ -53,7 +53,7 @@ class PlaylistManager:
             # If the playlist does not exist or playlist_id is 0, load the default playlist
             if not playlist_exists:
                 print("[!] Playlist not found or ID is 0. Loading default playlist.")
-                cur.execute("SELECT id FROM playlists WHERE default = 1 LIMIT 1;")
+                cur.execute("SELECT id FROM playlists WHERE default = TRUE LIMIT 1;")
                 default_playlist = cur.fetchone()
                 if not default_playlist:
                     print("[!] No default playlist found in the database.")
@@ -80,10 +80,7 @@ class PlaylistManager:
         except Exception as e:
             print(f"[!] Error loading playlist {playlist_id} from database: {e}")
             return []
-        finally:
-            cur.close()
-            conn.close()
-
+    
     def play_track(self, index):
         if not 0 <= index < len(self.playlist):
             print("[!] Invalid track index.")

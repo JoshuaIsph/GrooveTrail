@@ -60,9 +60,9 @@ class Song(Base):
     title = Column(String, nullable=False)
     artist = Column(String)
     duration_seconds = Column(Integer)
+    file_path = Column(String, nullable=True)  # Add this to store the file path
 
     playlists = relationship("Playlist", secondary=playlist_song_association, back_populates="songs")
-
 
 class Cluster(Base):
     __tablename__ = "clusters"

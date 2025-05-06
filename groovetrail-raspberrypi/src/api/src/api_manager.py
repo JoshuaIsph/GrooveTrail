@@ -237,10 +237,10 @@ def start_playlist(playlist_id: int):
                     print(f"[!] Error downloading MP3 for song ID {song['id']}: {e}")
                     continue
 
-                # Save the song metadata to the database
+                # Save the song metadata and file path to the database
                 cur.execute(
-                    "INSERT INTO songs (id, title, artist) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING;",
-                    (song["id"], song["title"], song["artist"])
+                    "INSERT INTO songs (id, title, artist, file_path) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING;",
+                    (song["id"], song["title"], song["artist"], file_location)
                 )
                 cur.execute(
                     "INSERT INTO playlist_song_association (playlist_id, song_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
@@ -265,7 +265,6 @@ def start_playlist(playlist_id: int):
 
     finally:
         cur.close()
-        conn.close()
         conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
@@ -335,12 +334,12 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, song_data: dict):
             print(f"[!] Error downloading MP3 for song ID {song_id}: {e}")
             raise HTTPException(status_code=500, detail=f"Error downloading MP3 for song ID {song_id}: {e}")
 
-        # Save the song metadata to the database
+        # Save the song metadata and file path to the database
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(
-            "INSERT INTO songs (id, title, artist) VALUES (%s, %s, %s) ON CONFLICT (id) DO NOTHING;",
-            (song_id, song_data.get("title"), song_data.get("artist"))
+            "INSERT INTO songs (id, title, artist, file_path) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING;",
+            (song_id, song_data.get("title"), song_data.get("artist"), file_location)
         )
         cur.execute(
             "INSERT INTO playlist_song_association (playlist_id, song_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
@@ -355,7 +354,6 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, song_data: dict):
     except Exception as e:
         print(f"Error adding song {song_id} to playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
-    
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
     """
