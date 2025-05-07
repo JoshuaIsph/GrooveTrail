@@ -8,7 +8,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -17,15 +16,13 @@ public class PlaylistService {
     private final UserxService userxService;
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
-    private final ClusterService clusterService;
     private final RaspberryService raspberryService;
 
     public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository,
-                           SongRepository songRepository, RaspberryService raspberryService, ClusterService clusterService) {
+                           SongRepository songRepository, RaspberryService raspberryService) {
         this.userxService = userxService;
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
-        this.clusterService = clusterService;
         this.raspberryService = raspberryService;
     }
 

@@ -91,6 +91,7 @@ public class RaspberryControllerTest {
         Raspberry raspberry = new Raspberry();
         raspberry.setCluster(cluster);
         raspberry.setWebAppLp(1);
+        raspberry.setAddress("127.0.0.1");
         raspberry = raspberryRepository.save(raspberry);
         raspberryId = raspberry.getId();
     }
