@@ -1,7 +1,5 @@
 package at.qe.skeleton.tests;
 
-import at.qe.skeleton.configs.JwtTokenProvider;
-import at.qe.skeleton.controllers.ClusterController;
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.services.*;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
@@ -18,7 +16,6 @@ import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
@@ -26,13 +23,10 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
-import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
 
-import java.time.LocalTime;
+import java.time.*;
 import java.util.*;
 import java.sql.Timestamp;
-import java.time.LocalDate;
-import java.time.LocalDateTime;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -259,6 +253,19 @@ public class ClusterControllerUnitTest {
                 Mockito.when(clusterService.saveCluster(timedCluster)).thenReturn(timedCluster);
                 Mockito.when(clusterMapper.mapTo(timedCluster)).thenReturn(timedClusterDTO);
 
+                LocalDateTime expectedStart = LocalDateTime.of(2025, 5, 7, 8, 0);
+                String expectedSerializedStart = expectedStart
+                        .atZone(ZoneId.systemDefault())
+                        .withZoneSameInstant(ZoneOffset.UTC)
+                        .toLocalDateTime()
+                        .toString();
+                LocalDateTime expectedEnd = LocalDateTime.of(2025, 5, 7, 17, 0);
+                String expectedSerializedEnd = expectedEnd
+                        .atZone(ZoneId.systemDefault())
+                        .withZoneSameInstant(ZoneOffset.UTC)
+                        .toLocalDateTime()
+                        .toString();
+
                 mockMvc.perform(MockMvcRequestBuilders.post("/api/clusters")
                                 .with(SecurityMockMvcRequestPostProcessors.csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
@@ -266,8 +273,8 @@ public class ClusterControllerUnitTest {
                                 .andExpect(status().isCreated())
                                 .andExpect(jsonPath("$.id").value(3))
                                 .andExpect(jsonPath("$.name").value("Timed Cluster"))
-                                .andExpect(jsonPath("$.startTime").value(Matchers.containsString("T06:00:00")))
-                                .andExpect(jsonPath("$.endTime").value(Matchers.containsString("T15:00:00")));
+                                .andExpect(jsonPath("$.startTime").value(Matchers.containsString(expectedSerializedStart)))
+                                .andExpect(jsonPath("$.endTime").value(Matchers.containsString(expectedSerializedEnd)));
         }
 
         @Test
