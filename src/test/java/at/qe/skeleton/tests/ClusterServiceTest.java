@@ -96,20 +96,20 @@ public class ClusterServiceTest {
         testCluster = new Cluster();
         testCluster.setName("testCluster");
         testCluster.setNet(testNet);
-        testCluster.setPlaylist(testPlaylist);
+        testCluster.setDefaultPlaylist(testPlaylist);
         clusterRepository.save(testCluster);
 
         secondCluster = new Cluster();
         secondCluster.setName("secondCluster");
         secondCluster.setNet(testNet);
-        secondCluster.setPlaylist(testPlaylist);
+        secondCluster.setDefaultPlaylist(testPlaylist);
         clusterRepository.save(secondCluster);
 
         // Create eco cluster
         testEcoCluster = new EcoCluster();
         testEcoCluster.setName("ecoCluster");
         testEcoCluster.setNet(testNet);
-        testEcoCluster.setPlaylist(testPlaylist);
+        testEcoCluster.setDefaultPlaylist(testPlaylist);
         testEcoCluster.setTimeoutDuration(30);
         clusterRepository.save(testEcoCluster);
 
@@ -117,7 +117,7 @@ public class ClusterServiceTest {
         testTimedCluster = new TimedPlaybackCluster();
         testTimedCluster.setName("timedCluster");
         testTimedCluster.setNet(testNet);
-        testTimedCluster.setPlaylist(testPlaylist);
+        testTimedCluster.setDefaultPlaylist(testPlaylist);
         testTimedCluster.setTimedPlaylist(secondPlaylist);
         testTimedCluster.setStartTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(8, 0))));
         testTimedCluster.setEndTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(17, 0))));
@@ -214,7 +214,7 @@ public class ClusterServiceTest {
         Cluster newCluster = new Cluster();
         newCluster.setName("newCluster");
         newCluster.setNet(testNet);
-        newCluster.setPlaylist(testPlaylist);
+        newCluster.setDefaultPlaylist(testPlaylist);
 
         Cluster savedCluster = clusterService.saveCluster(newCluster);
 
@@ -229,7 +229,7 @@ public class ClusterServiceTest {
         EcoCluster newEcoCluster = new EcoCluster();
         newEcoCluster.setName("newEcoCluster");
         newEcoCluster.setNet(testNet);
-        newEcoCluster.setPlaylist(testPlaylist);
+        newEcoCluster.setDefaultPlaylist(testPlaylist);
         newEcoCluster.setTimeoutDuration(45);
 
         EcoCluster savedEcoCluster = (EcoCluster) clusterService.saveCluster(newEcoCluster);
@@ -241,14 +241,15 @@ public class ClusterServiceTest {
         TimedPlaybackCluster newTimedCluster = new TimedPlaybackCluster();
         newTimedCluster.setName("newTimedCluster");
         newTimedCluster.setNet(testNet);
-        newTimedCluster.setPlaylist(testPlaylist);
+        newTimedCluster.setDefaultPlaylist(testPlaylist);
         newTimedCluster.setTimedPlaylist(secondPlaylist);
         newTimedCluster.setStartTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(9, 0))));
         newTimedCluster.setEndTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(18, 0))));
         TimedPlaybackCluster savedTimedCluster = (TimedPlaybackCluster) clusterService.saveCluster(newTimedCluster);
 
         assertNotNull(savedTimedCluster.getId(), "Saved timed cluster should have an ID");
-        assertEquals(9, savedTimedCluster.getStartTime().toLocalDateTime().getHour(), "Start time hour should be saved correctly");
+        assertEquals(9, savedTimedCluster.getStartTime().toLocalDateTime().getHour(),
+                "Start time hour should be saved correctly");
     }
 
     @Test
@@ -256,7 +257,7 @@ public class ClusterServiceTest {
         // Test null name
         Cluster noName = new Cluster();
         noName.setNet(testNet);
-        noName.setPlaylist(testPlaylist);
+        noName.setDefaultPlaylist(testPlaylist);
 
         assertThrows(InvalidEntityException.class, () -> {
             clusterService.saveCluster(noName);
@@ -266,7 +267,7 @@ public class ClusterServiceTest {
         Cluster emptyName = new Cluster();
         emptyName.setName("  ");
         emptyName.setNet(testNet);
-        emptyName.setPlaylist(testPlaylist);
+        emptyName.setDefaultPlaylist(testPlaylist);
 
         assertThrows(InvalidEntityException.class, () -> {
             clusterService.saveCluster(emptyName);
@@ -275,7 +276,7 @@ public class ClusterServiceTest {
         // Test null net
         Cluster noNet = new Cluster();
         noNet.setName("noNet");
-        noNet.setPlaylist(testPlaylist);
+        noNet.setDefaultPlaylist(testPlaylist);
 
         assertThrows(InvalidEntityException.class, () -> {
             clusterService.saveCluster(noNet);
@@ -297,7 +298,7 @@ public class ClusterServiceTest {
         Cluster withNonExistentNet = new Cluster();
         withNonExistentNet.setName("withNonExistentNet");
         withNonExistentNet.setNet(nonExistentNet);
-        withNonExistentNet.setPlaylist(testPlaylist);
+        withNonExistentNet.setDefaultPlaylist(testPlaylist);
 
         assertThrows(InvalidEntityException.class, () -> {
             clusterService.saveCluster(withNonExistentNet);
@@ -310,7 +311,7 @@ public class ClusterServiceTest {
         Cluster withNonExistentPlaylist = new Cluster();
         withNonExistentPlaylist.setName("withNonExistentPlaylist");
         withNonExistentPlaylist.setNet(testNet);
-        withNonExistentPlaylist.setPlaylist(nonExistentPlaylist);
+        withNonExistentPlaylist.setDefaultPlaylist(nonExistentPlaylist);
 
         assertThrows(InvalidEntityException.class, () -> {
             clusterService.saveCluster(withNonExistentPlaylist);
@@ -339,18 +340,22 @@ public class ClusterServiceTest {
         assertEquals(60, updatedEcoCluster.getTimeoutDuration(), "Timeout duration should be updated");
 
         // Test updating a timed cluster
-        TimedPlaybackCluster timedClusterToUpdate = (TimedPlaybackCluster) clusterRepository.findById(testTimedCluster.getId())
+        TimedPlaybackCluster timedClusterToUpdate = (TimedPlaybackCluster) clusterRepository
+                .findById(testTimedCluster.getId())
                 .orElseThrow();
         timedClusterToUpdate.setName("updatedTimedName");
         timedClusterToUpdate.setStartTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(10, 0))));
         timedClusterToUpdate.setEndTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(19, 0))));
 
-        TimedPlaybackCluster updatedTimedCluster = (TimedPlaybackCluster) clusterService.updateCluster(testTimedCluster.getId(),
+        TimedPlaybackCluster updatedTimedCluster = (TimedPlaybackCluster) clusterService.updateCluster(
+                testTimedCluster.getId(),
                 timedClusterToUpdate);
 
         assertEquals("updatedTimedName", updatedTimedCluster.getName(), "Name should be updated");
-        assertEquals(10, updatedTimedCluster.getStartTime().toLocalDateTime().getHour(), "Start time hour should be updated");
-        assertEquals(19, updatedTimedCluster.getEndTime().toLocalDateTime().getHour(), "End time hour should be updated");
+        assertEquals(10, updatedTimedCluster.getStartTime().toLocalDateTime().getHour(),
+                "Start time hour should be updated");
+        assertEquals(19, updatedTimedCluster.getEndTime().toLocalDateTime().getHour(),
+                "End time hour should be updated");
 
         // Test non-existent cluster
         assertThrows(EntityNotFoundException.class, () -> {
@@ -362,7 +367,7 @@ public class ClusterServiceTest {
             EcoCluster convertToEco = new EcoCluster();
             convertToEco.setName("convertedToEco");
             convertToEco.setNet(testNet);
-            convertToEco.setPlaylist(testPlaylist);
+            convertToEco.setDefaultPlaylist(testPlaylist);
             convertToEco.setTimeoutDuration(30);
 
             clusterService.updateCluster(testCluster.getId(), convertToEco);
@@ -459,7 +464,7 @@ public class ClusterServiceTest {
         assertFalse(deletedSource.isPresent(), "Source cluster should be deleted");
 
         // Verify target cluster has source playlist and all raspberries
-        assertEquals(sourceCluster.getPlaylist().getId(), mergedCluster.getPlaylist().getId(),
+        assertEquals(sourceCluster.getDefaultPlaylist().getId(), mergedCluster.getDefaultPlaylist().getId(),
                 "Target cluster should have source playlist");
 
         assertEquals(initialTargetRaspberryCount + sourceRaspberryCount, mergedCluster.getRaspberries().size(),
@@ -469,7 +474,7 @@ public class ClusterServiceTest {
         Cluster newSourceCluster = new Cluster();
         newSourceCluster.setName("newSourceCluster");
         newSourceCluster.setNet(testNet);
-        newSourceCluster.setPlaylist(secondPlaylist);
+        newSourceCluster.setDefaultPlaylist(secondPlaylist);
         newSourceCluster.setRaspberries(new HashSet<>());
         clusterRepository.save(newSourceCluster);
 
@@ -485,7 +490,7 @@ public class ClusterServiceTest {
         Cluster freshTargetCluster = new Cluster();
         freshTargetCluster.setName("freshTargetCluster");
         freshTargetCluster.setNet(testNet);
-        freshTargetCluster.setPlaylist(testPlaylist);
+        freshTargetCluster.setDefaultPlaylist(testPlaylist);
         freshTargetCluster.setRaspberries(new HashSet<>());
         clusterRepository.save(freshTargetCluster);
 
@@ -493,7 +498,7 @@ public class ClusterServiceTest {
         Cluster mergedWithTargetPlaylist = clusterService.mergeClusters(
                 newSourceCluster.getId(), freshTargetCluster.getId(), false);
 
-        assertEquals(testPlaylist.getId(), mergedWithTargetPlaylist.getPlaylist().getId(),
+        assertEquals(testPlaylist.getId(), mergedWithTargetPlaylist.getDefaultPlaylist().getId(),
                 "Target cluster should keep its playlist");
 
         // Test merging clusters from different nets
@@ -504,7 +509,7 @@ public class ClusterServiceTest {
         Cluster differentNetCluster = new Cluster();
         differentNetCluster.setName("differentNetCluster");
         differentNetCluster.setNet(secondNet);
-        differentNetCluster.setPlaylist(testPlaylist);
+        differentNetCluster.setDefaultPlaylist(testPlaylist);
         clusterRepository.save(differentNetCluster);
 
         assertThrows(InvalidEntityException.class, () -> {
@@ -531,7 +536,7 @@ public class ClusterServiceTest {
         // Verify new cluster was created correctly
         assertNotNull(newCluster.getId(), "New cluster should have an ID");
         assertEquals(newClusterName, newCluster.getName(), "New cluster should have correct name");
-        assertEquals(sourceCluster.getPlaylist().getId(), newCluster.getPlaylist().getId(),
+        assertEquals(sourceCluster.getDefaultPlaylist().getId(), newCluster.getDefaultPlaylist().getId(),
                 "New cluster should have source playlist");
         assertEquals(1, newCluster.getRaspberries().size(), "New cluster should have one raspberry");
         assertTrue(newCluster.getRaspberries().stream().anyMatch(r -> r.getId().equals(raspberryToMove.getId())),
@@ -552,7 +557,7 @@ public class ClusterServiceTest {
                 refreshedSourceCluster.getId(), "secondSplitCluster", remainingRaspberryIds, false,
                 secondPlaylist.getId());
 
-        assertEquals(secondPlaylist.getId(), splitWithSpecifiedPlaylist.getPlaylist().getId(),
+        assertEquals(secondPlaylist.getId(), splitWithSpecifiedPlaylist.getDefaultPlaylist().getId(),
                 "New cluster should have specified playlist");
 
         // Test splitting with empty raspberry IDs

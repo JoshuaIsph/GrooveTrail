@@ -73,7 +73,7 @@ public class ClusterController {
     public ResponseEntity<ClusterDTO> getClusterById(
             @Parameter(description = "ID of the cluster") @PathVariable Long id) {
         Cluster cluster = clusterService.getCluster(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Cluster not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
         return ResponseEntity.ok(clusterMapper.mapTo(cluster));
     }
 

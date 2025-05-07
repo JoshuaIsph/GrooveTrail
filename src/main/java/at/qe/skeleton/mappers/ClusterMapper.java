@@ -17,7 +17,6 @@ import java.util.stream.Collectors;
 @Service
 public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
 
-
     private final PlaylistService playlistService;
     private final NetService netService;
     private final RaspberryService raspberryService;
@@ -25,9 +24,9 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
 
     @Autowired
     public ClusterMapper(PlaylistService playlistService,
-                         NetService netService,
-                         RaspberryService raspberryService,
-                         ClusterService clusterService){
+            NetService netService,
+            RaspberryService raspberryService,
+            ClusterService clusterService) {
 
         this.playlistService = playlistService;
         this.netService = netService;
@@ -42,52 +41,46 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
             return null;
         }
 
-        Set<Long> raspberryIds = cluster.getRaspberries() != null ?
-                cluster.getRaspberries().stream()
-                        .map(Raspberry::getId)
-                        .collect(Collectors.toSet()) :
-                Collections.emptySet();
+        Set<Long> raspberryIds = cluster.getRaspberries() != null ? cluster.getRaspberries().stream()
+                .map(Raspberry::getId)
+                .collect(Collectors.toSet()) : Collections.emptySet();
 
         if (cluster instanceof EcoCluster eco) {
             return new ClusterEcoDTO(
                     eco.getId(),
                     eco.getName(),
                     eco.getNet().getId(),
-                    eco.getPlaylist().getId(),
+                    eco.getDefaultPlaylist().getId(),
                     raspberryIds,
-                    eco.getTimeoutDuration()
-            );
+                    eco.getTimeoutDuration());
         } else if (cluster instanceof TimedPlaybackCluster timed) {
             return new ClusterTimedDTO(
                     timed.getId(),
                     timed.getName(),
                     timed.getNet().getId(),
-                    timed.getPlaylist().getId(),
+                    timed.getDefaultPlaylist().getId(),
                     raspberryIds,
                     timed.getStartTime(),
                     timed.getEndTime(),
-                    timed.getTimedPlaylist().getId()
-            );
+                    timed.getTimedPlaylist().getId());
         } else {
             return new ClusterBaseDTO(
                     cluster.getId(),
                     cluster.getName(),
                     cluster.getNet().getId(),
-                    cluster.getPlaylist().getId(),
-                    raspberryIds
-            );
+                    cluster.getDefaultPlaylist().getId(),
+                    raspberryIds);
         }
     }
 
     @Override
     public Cluster mapFrom(ClusterDTO dto) {
 
-        if(dto == null) {
+        if (dto == null) {
             return null;
         }
 
-        if (dto.id() == null)
-        {
+        if (dto.id() == null) {
             throw new IllegalArgumentException("ID cannot be null");
         }
 
@@ -97,7 +90,7 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
         cluster.setNet(netService.getNet(dto.netId())
                 .orElseThrow(() -> new EntityNotFoundException("Net with ID " + dto.netId() + " not found")));
 
-        cluster.setPlaylist(playlistService.getPlaylist(dto.playlistId())
+        cluster.setDefaultPlaylist(playlistService.getPlaylist(dto.playlistId())
                 .orElseThrow(() -> new EntityNotFoundException("Playlist with ID " + dto.playlistId() + " not found")));
 
         cluster.setName(dto.name());
@@ -112,9 +105,7 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
             cluster.setRaspberries(Collections.emptySet());
         }
 
-
-        if(dto instanceof ClusterBaseDTO)
-        {
+        if (dto instanceof ClusterBaseDTO) {
             return cluster;
         } else if (dto instanceof ClusterEcoDTO ecoDTO) {
             EcoCluster ecoCluster = (EcoCluster) cluster;
@@ -125,7 +116,8 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
             timedCluster.setStartTime(timedDTO.startTime());
             timedCluster.setEndTime(timedDTO.endTime());
             timedCluster.setTimedPlaylist(playlistService.getPlaylist(timedDTO.timedPlaylistId())
-                    .orElseThrow(() -> new EntityNotFoundException("Timed Playlist with ID " + timedDTO.timedPlaylistId() + " not found")));
+                    .orElseThrow(() -> new EntityNotFoundException(
+                            "Timed Playlist with ID " + timedDTO.timedPlaylistId() + " not found")));
             return timedCluster;
         } else {
             throw new IllegalArgumentException("Unsupported DTO type: " + dto.getClass().getName());

@@ -38,25 +38,26 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
                 Cluster cluster = new Cluster();
                 cluster.setName(base.name());
                 cluster.setNet(net);
-                cluster.setPlaylist(playlist);
+                cluster.setDefaultPlaylist(playlist);
                 yield cluster;
             }
             case ClusterEcoCreateDTO eco -> {
                 EcoCluster ecoCluster = new EcoCluster();
                 ecoCluster.setName(eco.name());
                 ecoCluster.setNet(net);
-                ecoCluster.setPlaylist(playlist);
+                ecoCluster.setDefaultPlaylist(playlist);
                 ecoCluster.setTimeoutDuration(eco.timeoutDuration());
                 yield ecoCluster;
             }
             case ClusterTimedCreateDTO timed -> {
                 Playlist timedPlaylist = playlistService.getPlaylist(timed.timedPlaylistId())
-                        .orElseThrow(() -> new EntityNotFoundException("Timed Playlist with ID " + timed.timedPlaylistId() + " not found"));
+                        .orElseThrow(() -> new EntityNotFoundException(
+                                "Timed Playlist with ID " + timed.timedPlaylistId() + " not found"));
 
                 TimedPlaybackCluster timedCluster = new TimedPlaybackCluster();
                 timedCluster.setName(timed.name());
                 timedCluster.setNet(net);
-                timedCluster.setPlaylist(playlist);
+                timedCluster.setDefaultPlaylist(playlist);
                 timedCluster.setStartTime(timed.startTime());
                 timedCluster.setEndTime(timed.endTime());
                 timedCluster.setTimedPlaylist(timedPlaylist);
