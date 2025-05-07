@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
+
 //TODO NO ENPOINT FOR CLUSTER MODE CHANGING YET
 @Service
 public class ClusterService {
@@ -70,6 +71,7 @@ public class ClusterService {
 	 * @return the saved cluster
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
 	public Cluster saveCluster(Cluster cluster) {
 		validateCluster(cluster);
 		return clusterRepository.save(cluster);
@@ -78,7 +80,7 @@ public class ClusterService {
 	/**
 	 * Updates an existing cluster with new details
 	 *
-	 * @param id ID of the cluster to update
+	 * @param id             ID of the cluster to update
 	 * @param clusterDetails Updated cluster information
 	 * @return The updated cluster
 	 * @throws EntityNotFoundException if the cluster doesn't exist
@@ -96,13 +98,16 @@ public class ClusterService {
 
 		if (existingCluster instanceof EcoCluster && clusterDetails instanceof EcoCluster) {
 			((EcoCluster) existingCluster).setTimeoutDuration(((EcoCluster) clusterDetails).getTimeoutDuration());
-		} else if (existingCluster instanceof TimedPlaybackCluster existingTimedCluster && clusterDetails instanceof TimedPlaybackCluster detailsTimedCluster) {
-            existingTimedCluster.setStartTime(detailsTimedCluster.getStartTime());
+		} else if (existingCluster instanceof TimedPlaybackCluster existingTimedCluster
+				&& clusterDetails instanceof TimedPlaybackCluster detailsTimedCluster) {
+			existingTimedCluster.setStartTime(detailsTimedCluster.getStartTime());
 			existingTimedCluster.setEndTime(detailsTimedCluster.getEndTime());
-			if (detailsTimedCluster.getTimedPlaylist() != null) { //TODO if we migrate to NULLABLE = false for timedPlaylist
+			if (detailsTimedCluster.getTimedPlaylist() != null) { // TODO if we migrate to NULLABLE = false for
+																	// timedPlaylist
 				Playlist timedPlaylist = playlistService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
 						.orElseThrow(() -> new EntityNotFoundException(
-								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId() + " not found"));
+								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId()
+										+ " not found"));
 				existingTimedCluster.setTimedPlaylist(timedPlaylist);
 			}
 		} else if (!existingCluster.getClass().equals(clusterDetails.getClass())) {
@@ -175,7 +180,8 @@ public class ClusterService {
 	 *
 	 * @param id the ID of the cluster to delete
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
 	public void deleteCluster(Long id) {
 		Cluster cluster = clusterRepository.findById(id)
 				.orElseThrow(() -> new InvalidEntityException(
