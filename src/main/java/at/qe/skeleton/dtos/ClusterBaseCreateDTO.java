@@ -1,10 +1,10 @@
 package at.qe.skeleton.dtos;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 
 public record ClusterBaseCreateDTO(
-    @NotBlank  String name,
-    @NotBlank  Long netId,
-    @NotBlank Long playlistId,
-    @NotBlank int timeoutDuration
-) implements ClusterCreateDTO {}
+        @NotBlank String name,
+        @NotNull Long netId,
+        @NotNull Long playlistId) implements ClusterCreateDTO {
+}
