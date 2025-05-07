@@ -1,10 +1,10 @@
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.model.Net;
-import at.qe.skeleton.model.Playlist;
-import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.ClusterRepository;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -12,10 +12,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
+//TODO NO ENPOINT FOR CLUSTER MODE CHANGING YET
 @Service
 public class ClusterService {
 
@@ -61,7 +60,7 @@ public class ClusterService {
 	public List<Cluster> getClustersByNet(Long netId) {
 		Net net = netService.getNet(netId)
 				.orElseThrow(
-						() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Net with ID " + netId + " not found"));
+						() -> new EntityNotFoundException("Net with ID " + netId + " not found"));
 		return clusterRepository.findByNet(net);
 	}
 
@@ -72,9 +71,50 @@ public class ClusterService {
 	 * @return the saved cluster
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
 	public Cluster saveCluster(Cluster cluster) {
 		validateCluster(cluster);
 		return clusterRepository.save(cluster);
+	}
+
+	/**
+	 * Updates an existing cluster with new details
+	 *
+	 * @param id             ID of the cluster to update
+	 * @param clusterDetails Updated cluster information
+	 * @return The updated cluster
+	 * @throws EntityNotFoundException if the cluster doesn't exist
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
+	public Cluster updateCluster(Long id, Cluster clusterDetails) {
+		Cluster existingCluster = clusterRepository.findById(id)
+				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
+
+		existingCluster.setName(clusterDetails.getName());
+		existingCluster.setNet(clusterDetails.getNet());
+		existingCluster.setDefaultPlaylist(clusterDetails.getDefaultPlaylist());
+		existingCluster.setRaspberries(clusterDetails.getRaspberries());
+
+		if (existingCluster instanceof EcoCluster && clusterDetails instanceof EcoCluster) {
+			((EcoCluster) existingCluster).setTimeoutDuration(((EcoCluster) clusterDetails).getTimeoutDuration());
+		} else if (existingCluster instanceof TimedPlaybackCluster existingTimedCluster
+				&& clusterDetails instanceof TimedPlaybackCluster detailsTimedCluster) {
+			existingTimedCluster.setStartTime(detailsTimedCluster.getStartTime());
+			existingTimedCluster.setEndTime(detailsTimedCluster.getEndTime());
+			if (detailsTimedCluster.getTimedPlaylist() != null) { // TODO if we migrate to NULLABLE = false for
+																	// timedPlaylist
+				Playlist timedPlaylist = playlistService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
+						.orElseThrow(() -> new EntityNotFoundException(
+								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId()
+										+ " not found"));
+				existingTimedCluster.setTimedPlaylist(timedPlaylist);
+			}
+		} else if (!existingCluster.getClass().equals(clusterDetails.getClass())) {
+			throw new InvalidEntityException("Cannot change cluster type when updating");
+		}
+
+		return clusterRepository.save(existingCluster);
 	}
 
 	/**
@@ -87,14 +127,14 @@ public class ClusterService {
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	@Transactional
-	public Cluster moveRaspberryBetweenClusters(Long sourceClusterId, Long targetClusterId, Long raspberryId) {
+	public Cluster moveRaspberry(Long sourceClusterId, Long targetClusterId, Long raspberryId) {
 		// Verify both clusters exist
 		Cluster sourceCluster = clusterRepository.findById(sourceClusterId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+				.orElseThrow(() -> new EntityNotFoundException(
 						"Source cluster with ID " + sourceClusterId + " not found"));
 
 		Cluster targetCluster = clusterRepository.findById(targetClusterId)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+				.orElseThrow(() -> new EntityNotFoundException(
 						"Target cluster with ID " + targetClusterId + " not found"));
 
 		// Find the raspberry in the source cluster
@@ -112,7 +152,7 @@ public class ClusterService {
 		}
 
 		if (!found) {
-			throw new ResponseStatusException(HttpStatus.NOT_FOUND,
+			throw new EntityNotFoundException(
 					"Raspberry with ID " + raspberryId + " not found in source cluster");
 		}
 
@@ -124,7 +164,7 @@ public class ClusterService {
 		raspberry.setCluster(targetCluster);
 
 		if (targetCluster.getRaspberries() == null) {
-			targetCluster.setRaspberries(new ArrayList<>());
+			targetCluster.setRaspberries(new HashSet<>());
 		}
 
 		if (targetCluster.getRaspberries().stream()
@@ -140,10 +180,11 @@ public class ClusterService {
 	 *
 	 * @param id the ID of the cluster to delete
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
 	public void deleteCluster(Long id) {
 		Cluster cluster = clusterRepository.findById(id)
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+				.orElseThrow(() -> new InvalidEntityException(
 						"Cluster with ID " + id + " not found"));
 
 		clusterRepository.delete(cluster);
@@ -156,26 +197,155 @@ public class ClusterService {
 	 */
 	private void validateCluster(Cluster cluster) {
 		if (cluster.getName() == null || cluster.getName().trim().isEmpty()) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cluster name cannot be empty");
+			throw new InvalidEntityException("Cluster name cannot be empty");
 		}
 
 		if (cluster.getNet() == null) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cluster must be assigned to a net");
+			throw new InvalidEntityException("Cluster must be assigned to a net");
 		}
 
 		// for now but not sure if this should hold in general
 		if (cluster.getDefaultPlaylist() == null) {
-			throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Cluster must be assigned a playlist");
+			throw new InvalidEntityException("Cluster must be assigned a playlist");
 		}
 
-		// Verify that the net exists
 		netService.getNet(cluster.getNet().getId())
 				.orElseThrow(
-						() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Referenced net does not exist"));
+						() -> new InvalidEntityException("Referenced net does not exist"));
 
-		// Verify that the playlist exists
 		playlistService.getPlaylist(cluster.getDefaultPlaylist().getId())
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
+				.orElseThrow(() -> new InvalidEntityException(
 						"Referenced playlist does not exist"));
+	}
+
+	/**
+	 * Merges two clusters from the same net by moving all raspberries from the
+	 * source cluster to the target cluster.
+	 * The source cluster is deleted after merging.
+	 * 
+	 * @param sourceClusterId   ID of the source cluster (will be deleted)
+	 * @param targetClusterId   ID of the target cluster (will receive all
+	 *                          raspberries)
+	 * @param useSourcePlaylist if true, the target cluster will inherit the
+	 *                          playlist from the source cluster;
+	 *                          if false or null, keep the target cluster's playlist
+	 * @return the updated target cluster
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
+	public Cluster mergeClusters(Long sourceClusterId, Long targetClusterId, Boolean useSourcePlaylist) {
+
+		Cluster sourceCluster = clusterRepository.findById(sourceClusterId)
+				.orElseThrow(() -> new EntityNotFoundException(
+						"Source cluster with ID " + sourceClusterId + " not found"));
+
+		Cluster targetCluster = clusterRepository.findById(targetClusterId)
+				.orElseThrow(() -> new EntityNotFoundException(
+						"Target cluster with ID " + targetClusterId + " not found"));
+
+		if (sourceClusterId.equals(targetClusterId)) {
+			return targetCluster;
+		}
+
+		// Check here might be redundant depending on frontend validation
+		if (!sourceCluster.getNet().getId().equals(targetCluster.getNet().getId())) {
+			throw new InvalidEntityException(
+					"Cannot merge clusters from different nets");
+		}
+
+		// Handle playlist selection - if useSourcePlaylist is true, use source playlist
+		// otherwise default to keeping the target cluster's playlist
+		if (Boolean.TRUE.equals(useSourcePlaylist) && sourceCluster.getDefaultPlaylist() != null) {
+			targetCluster.setDefaultPlaylist(sourceCluster.getDefaultPlaylist());
+		}
+
+		if (targetCluster.getRaspberries() == null) {
+			targetCluster.setRaspberries(new HashSet<>());
+		}
+
+		if (sourceCluster.getRaspberries() != null && !sourceCluster.getRaspberries().isEmpty()) {
+			List<Raspberry> raspberriesToMove = new ArrayList<>(sourceCluster.getRaspberries());
+
+			for (Raspberry raspberry : raspberriesToMove) {
+				raspberry.setCluster(targetCluster);
+				targetCluster.getRaspberries().add(raspberry);
+			}
+
+		}
+		Cluster updatedTargetCluster = clusterRepository.save(targetCluster);
+		clusterRepository.delete(sourceCluster);
+		return updatedTargetCluster;
+	}
+
+	/**
+	 * Splits a cluster by moving specified raspberries to a new cluster.
+	 * 
+	 * @param sourceClusterId   ID of the source cluster
+	 * @param newClusterName    name for the new cluster
+	 * @param raspberryIds      list of raspberry IDs to move to the new cluster
+	 * @param useSourcePlaylist if true, the new cluster will inherit the source
+	 *                          cluster's playlist
+	 *                          if false or null, a playlist must be specified
+	 * @param playlistId        ID of the playlist to use for the new cluster
+	 *                          (required if useSourcePlaylist is false)
+	 * @return the newly created cluster
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@Transactional
+	public Cluster splitCluster(Long sourceClusterId, String newClusterName, Set<Long> raspberryIds,
+			Boolean useSourcePlaylist, Long playlistId) {
+
+		Cluster sourceCluster = clusterRepository.findById(sourceClusterId)
+				.orElseThrow(() -> new EntityNotFoundException(
+						"Source cluster with ID " + sourceClusterId + " not found"));
+
+		if (sourceCluster.getRaspberries() == null || sourceCluster.getRaspberries().isEmpty()) {
+			throw new InvalidEntityException(
+					"Source cluster has no raspberries to move");
+		}
+
+		if (raspberryIds == null || raspberryIds.isEmpty()) {
+			throw new InvalidEntityException(
+					"At least one raspberry must be specified for the new cluster");
+		}
+
+		Cluster newCluster = new Cluster();
+		newCluster.setName(newClusterName);
+		newCluster.setNet(sourceCluster.getNet());
+		newCluster.setRaspberries(new HashSet<>());
+
+		if (Boolean.TRUE.equals(useSourcePlaylist)) {
+			newCluster.setDefaultPlaylist(sourceCluster.getDefaultPlaylist());
+		} else if (playlistId != null) {
+			Playlist playlist = playlistService.getPlaylist(playlistId)
+					.orElseThrow(() -> new EntityNotFoundException(
+							"Playlist with ID " + playlistId + " not found"));
+			newCluster.setDefaultPlaylist(playlist);
+		} else {
+			throw new InvalidEntityException(
+					"Either useSourcePlaylist must be true or a valid playlistId must be provided");
+		}
+
+		saveCluster(newCluster);
+		Set<Raspberry> movedRaspberries = new HashSet<>();
+
+		if (sourceCluster.getRaspberries() != null) {
+			for (Raspberry raspberry : sourceCluster.getRaspberries()) {
+				if (raspberryIds.contains(raspberry.getId())) {
+					raspberry.setCluster(newCluster);
+					newCluster.getRaspberries().add(raspberry);
+					movedRaspberries.add(raspberry);
+				}
+			}
+		}
+
+		if (movedRaspberries.isEmpty()) {
+			throw new InvalidEntityException(
+					"None of the specified raspberry IDs were found in the source cluster");
+		}
+
+		sourceCluster.getRaspberries().removeAll(movedRaspberries);
+		clusterRepository.save(sourceCluster);
+		return clusterRepository.save(newCluster);
 	}
 }

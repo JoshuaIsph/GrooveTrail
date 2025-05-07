@@ -37,4 +37,12 @@ public class TimedPlaybackCluster extends Cluster {
     public void setEndTime(Timestamp endTime) {
         this.endTime = endTime;
     }
+
+    public Playlist getTimedPlaylist() {
+        return timedPlaylist;
+    }
+
+    public void setTimedPlaylist(Playlist timedPlaylist) {
+        this.timedPlaylist = timedPlaylist;
+    }
 }

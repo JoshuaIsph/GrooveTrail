@@ -3,7 +3,7 @@ package at.qe.skeleton.tests;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.*;
-import at.qe.skeleton.repositories.RaspberryRepository;
+import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.RaspberryService;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,7 +13,10 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Arrays;
 import java.util.List;
@@ -26,161 +29,218 @@ import static org.mockito.ArgumentMatchers.any;
  * Tests for {@link RaspberryService}.
  */
 @SpringBootTest
+@Transactional
+@WithMockUser(username = "user1", authorities = {"NET_USER"})
 public class RaspberryServiceTest {
 
 	@Autowired
 	private RaspberryService raspberryService;
 
-	@MockBean
+	@Autowired
 	private RaspberryRepository raspberryRepository;
 
 	@MockBean
 	private ClusterService clusterService;
 
+	@Autowired
+	private PlaylistRepository 	playlistRepository;
+
+	@Autowired
+	private ClusterRepository clusterRepository;
+
+	@Autowired
+	private NetRepository netRepository;
+
+	@Autowired
+	private UserxRepository userxRepository;
+
 	private Raspberry testRaspberry;
 	private Cluster testCluster;
+	private Playlist testPlaylist;
+	private Raspberry secondRaspberry;
+	private Cluster secondCluster;
+	private Raspberry thirdRaspberry;
 
 	@BeforeEach
 	public void setupData() {
 
-		Mockito.reset(raspberryRepository, clusterService);
+		netRepository.findAll().forEach(net -> netRepository.delete(net));
+		raspberryRepository.findAll().forEach(raspberry -> raspberryRepository.delete(raspberry));
+		clusterRepository.findAll().forEach(cluster -> clusterRepository.delete(cluster));
+		playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
+
+		// Create test net
+		Net net = new Net();
+		net.setName("testNet");
+		netRepository.save(net);
+
+		String username = "user1"; // This matches the @WithMockUser annotation
+		Optional<Userx> userOptional = userxRepository.findFirstByUsername(username);
+
+		testPlaylist = new Playlist();
+		if (userOptional.isPresent()) {
+			Userx user = userOptional.get();
+
+			testPlaylist.setName("testPlaylist");
+			testPlaylist.setOwner(user); // Now passing the actual Userx object
+			playlistRepository.save(testPlaylist);
+		} else {
+			// Handle the case where the user doesn't exist
+			throw new RuntimeException("Test user 'user1' not found in database. Make sure this user exists before running tests.");
+		}
 
 		// Create test cluster
 		testCluster = new Cluster();
-		testCluster.setId(1L);
-		testCluster.setName("Test Cluster");
+		testCluster.setName("testCluster");
+		testCluster.setNet(net);
+		testCluster.setPlaylist(testPlaylist);
+		clusterRepository.save(testCluster);
 
 		// Create test raspberry
 		testRaspberry = new Raspberry();
-		testRaspberry.setId(1L);
 		testRaspberry.setCluster(testCluster);
 		testRaspberry.setWebAppLp(8080);
+		raspberryRepository.save(testRaspberry);
 
-		// Setup mock repository behaviors
-		Mockito.when(raspberryRepository.findById(1L)).thenReturn(Optional.of(testRaspberry));
-		Mockito.when(raspberryRepository.findById(9999L)).thenReturn(Optional.empty());
-		Mockito.when(raspberryRepository.findAll()).thenReturn(Arrays.asList(testRaspberry));
-		Mockito.when(raspberryRepository.save(any(Raspberry.class))).thenAnswer(invocation -> {
-			Raspberry raspberry = invocation.getArgument(0);
-			if (raspberry.getId() == null) {
-				raspberry.setId(2L);
-			}
-			return raspberry;
-		});
-		Mockito.when(raspberryRepository.findByCluster(testCluster)).thenReturn(Arrays.asList(testRaspberry));
-		Mockito.when(raspberryRepository.findByClusterId(1L)).thenReturn(Arrays.asList(testRaspberry));
-		Mockito.when(raspberryRepository.findByIdAndCluster(1L, testCluster)).thenReturn(Optional.of(testRaspberry));
-		Mockito.when(raspberryRepository.findByIdAndClusterId(1L, 1L)).thenReturn(Optional.of(testRaspberry));
+		// Create a second raspberry in the same cluster
+		secondRaspberry = new Raspberry();
+		secondRaspberry.setCluster(testCluster);
+		secondRaspberry.setWebAppLp(8081);
+		raspberryRepository.save(secondRaspberry);
+
+		// Create a second cluster with its own raspberry
+		secondCluster = new Cluster();
+		secondCluster.setName("secondCluster");
+		secondCluster.setNet(testCluster.getNet());
+		secondCluster.setPlaylist(testPlaylist);  // Use the same playlist
+		clusterRepository.save(secondCluster);
+
+		thirdRaspberry = new Raspberry();
+		thirdRaspberry.setCluster(secondCluster);
+		thirdRaspberry.setWebAppLp(9090);
+		raspberryRepository.save(thirdRaspberry);
+
 
 		// Setup mock cluster service behavior
-		Mockito.when(clusterService.getCluster(1L)).thenReturn(Optional.of(testCluster));
-		Mockito.when(clusterService.getCluster(9999L)).thenReturn(Optional.empty());
+		Mockito.when(clusterService.getCluster(testCluster.getId())).thenReturn(Optional.of(testCluster));
+		Mockito.when(clusterService.getCluster(secondCluster.getId())).thenReturn(Optional.of(secondCluster));
+		Mockito.when(clusterService.getCluster(Long.valueOf(9999L))).thenReturn(Optional.empty());
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testGetRaspberryById() {
-		Raspberry found = raspberryService.getRaspberryById(1L);
+		Raspberry found = raspberryService.getRaspberryById(testRaspberry.getId());
 
+		assertNotNull(found, "Raspberry should be found");
 		assertEquals(testRaspberry.getId(), found.getId(), "Raspberry ID doesn't match");
 		assertEquals(testRaspberry.getWebAppLp(), found.getWebAppLp(), "WebAppLp doesn't match");
-
-		Mockito.verify(raspberryRepository).findById(1L);
+		assertEquals(testRaspberry.getCluster().getId(), found.getCluster().getId(), "Cluster doesn't match");
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testGetNonExistentRaspberry() {
 		assertThrows(EntityNotFoundException.class, () -> {
-			raspberryService.getRaspberryById(9999L);
+			raspberryService.getRaspberryById(Long.valueOf(9999L));
 		}, "Should throw EntityNotFoundException for non-existent ID");
-
-		Mockito.verify(raspberryRepository).findById(9999L);
-	}
-
-	@Test
-	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
-	public void testGetRaspberry() {
-		Optional<Raspberry> found = raspberryService.getRaspberry(1L);
-
-		assertTrue(found.isPresent(), "Raspberry should be found");
-		assertEquals(1L, found.get().getId(), "Raspberry ID should match");
-
-		Mockito.verify(raspberryRepository).findById(1L);
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testGetAllRaspberries() {
-		Raspberry secondRaspberry = new Raspberry();
-		secondRaspberry.setId(2L);
-		secondRaspberry.setCluster(testCluster);
-		secondRaspberry.setWebAppLp(8081);
+		// Create a second raspberry for this test
+		Raspberry fourthRaspberry = new Raspberry();
+		fourthRaspberry.setCluster(testCluster);
+		fourthRaspberry.setWebAppLp(8081);
+		raspberryRepository.save(fourthRaspberry);
 
-		List<Raspberry> raspberries = Arrays.asList(testRaspberry, secondRaspberry);
-		Mockito.when(raspberryRepository.findAll()).thenReturn(raspberries);
-
+		// Get all raspberries
 		List<Raspberry> foundRaspberries = raspberryService.getAllRaspberries();
 
-		assertEquals(2, foundRaspberries.size(), "Should return 2 raspberries");
-		Mockito.verify(raspberryRepository).findAll();
+		assertEquals(4, foundRaspberries.size(), "Should return 4 raspberries");
+		assertTrue(
+				foundRaspberries.stream().anyMatch(r -> r.getId().equals(testRaspberry.getId())),
+				"Original raspberry should be in the list"
+		);
+		assertTrue(
+				foundRaspberries.stream().anyMatch(r -> r.getId().equals(secondRaspberry.getId())),
+				"Second raspberry should be in the list"
+		);
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testGetRaspberriesByCluster() {
 
-		Raspberry secondRaspberry = new Raspberry();
-		secondRaspberry.setId(2L);
-		secondRaspberry.setCluster(testCluster);
-		secondRaspberry.setWebAppLp(8081);
 
-		List<Raspberry> raspberries = Arrays.asList(testRaspberry, secondRaspberry);
-		Mockito.when(raspberryRepository.findByCluster(testCluster)).thenReturn(raspberries);
-		Mockito.when(raspberryRepository.findByClusterId(1L)).thenReturn(raspberries);
-
+		// Test getting by cluster object
 		List<Raspberry> foundRaspberries = raspberryService.getRaspberriesByCluster(testCluster);
-		assertEquals(2, foundRaspberries.size(), "Should return 2 raspberries for cluster");
-		Mockito.verify(raspberryRepository).findByCluster(testCluster);
+		assertEquals(2, foundRaspberries.size(), "Should return 2 raspberries for test cluster");
+		assertTrue(foundRaspberries.stream().allMatch(r -> r.getCluster().getId().equals(testCluster.getId())),
+				"All raspberries should belong to test cluster");
 
-		List<Raspberry> foundRaspberriesById = raspberryService.getRaspberriesByCluster(1L);
-		assertEquals(2, foundRaspberriesById.size(), "Should return 2 raspberries for cluster ID");
-		Mockito.verify(clusterService).getCluster(1L);
-		Mockito.verify(raspberryRepository).findByClusterId(1L);
+		// Test getting by cluster ID - USE THE ACTUAL DYNAMIC ID, not a hardcoded ID
+		List<Raspberry> foundRaspberriesById = raspberryService.getRaspberriesByCluster(testCluster.getId());
+		assertEquals(2, foundRaspberriesById.size(), "Should return 2 raspberries for test cluster ID");
+		assertTrue(foundRaspberriesById.stream().allMatch(r -> r.getCluster().getId().equals(testCluster.getId())),
+				"All raspberries should belong to test cluster");
+
+		// Test getting raspberries for second cluster - USE THE DYNAMIC ID
+		List<Raspberry> secondClusterRaspberries = raspberryService.getRaspberriesByCluster(secondCluster.getId());
+		assertEquals(1, secondClusterRaspberries.size(), "Should return 1 raspberry for second cluster");
+		assertEquals(thirdRaspberry.getId(), secondClusterRaspberries.get(0).getId(),
+				"Raspberry ID should match");
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testGetRaspberryByIdAndCluster() {
-		Optional<Raspberry> found = raspberryService.getRaspberryByIdAndCluster(1L, testCluster);
+		Optional<Raspberry> found = raspberryService.getRaspberryByIdAndCluster(
+				testRaspberry.getId(), testCluster);
 
 		assertTrue(found.isPresent(), "Should find raspberry by ID and cluster");
-		assertEquals(1L, found.get().getId(), "Raspberry ID should match");
+		assertEquals(testRaspberry.getId(), found.get().getId(), "Raspberry ID should match");
+		assertEquals(testRaspberry.getCluster().getId(), found.get().getCluster().getId(),
+				"Cluster ID should match");
 
-		Mockito.verify(raspberryRepository).findByIdAndCluster(1L, testCluster);
-
-		// Test non-existent combo
-		Mockito.when(raspberryRepository.findByIdAndCluster(2L, testCluster)).thenReturn(Optional.empty());
-		Optional<Raspberry> notFound = raspberryService.getRaspberryByIdAndCluster(2L, testCluster);
+		// Test with wrong ID
+		Optional<Raspberry> notFound = raspberryService.getRaspberryByIdAndCluster(9999L, testCluster);
 		assertFalse(notFound.isPresent(), "Should not find raspberry with wrong ID");
+
+		// Create a second cluster
+		Cluster secondCluster = new Cluster();
+		secondCluster.setName("secondCluster");
+		secondCluster.setNet(testCluster.getNet());
+		secondCluster.setPlaylist(testCluster.getPlaylist());
+		clusterRepository.save(secondCluster);
+
+		// Test with wrong cluster
+		Optional<Raspberry> wrongCluster = raspberryService.getRaspberryByIdAndCluster(
+				testRaspberry.getId(), secondCluster);
+		assertFalse(wrongCluster.isPresent(), "Should not find raspberry with wrong cluster");
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testGetRaspberryByIdAndClusterId() {
-		Optional<Raspberry> found = raspberryService.getRaspberryByIdAndClusterId(1L, 1L);
+		Optional<Raspberry> found = raspberryService.getRaspberryByIdAndClusterId(
+				testRaspberry.getId(), testCluster.getId());
 
 		assertTrue(found.isPresent(), "Should find raspberry by ID and cluster ID");
-		assertEquals(1L, found.get().getId(), "Raspberry ID should match");
-
-		Mockito.verify(clusterService).getCluster(1L);
-		Mockito.verify(raspberryRepository).findByIdAndClusterId(1L, 1L);
+		assertEquals(testRaspberry.getId(), found.get().getId(), "Raspberry ID should match");
+		assertEquals(testCluster.getId(), found.get().getCluster().getId(), "Cluster ID should match");
 
 		// Test with non-existent cluster ID
 		assertThrows(EntityNotFoundException.class, () -> {
-			raspberryService.getRaspberryByIdAndClusterId(1L, 9999L);
+			raspberryService.getRaspberryByIdAndClusterId(testRaspberry.getId(), 9999L);
 		}, "Should throw EntityNotFoundException for non-existent cluster");
+
+		// Test with non-existent raspberry ID
+		Optional<Raspberry> notFound = raspberryService.getRaspberryByIdAndClusterId(9999L, testCluster.getId());
+		assertFalse(notFound.isPresent(), "Should not find non-existent raspberry");
 	}
+
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
@@ -194,6 +254,12 @@ public class RaspberryServiceTest {
 
 		assertNotNull(savedRaspberry.getId(), "Saved raspberry should have an ID");
 		assertEquals(9090, savedRaspberry.getWebAppLp(), "WebAppLp should match");
+		assertEquals(testCluster.getId(), savedRaspberry.getCluster().getId(), "Cluster should match");
+
+		// Verify it was actually saved in the database
+		Optional<Raspberry> fromDb = raspberryRepository.findById(savedRaspberry.getId());
+		assertTrue(fromDb.isPresent(), "Raspberry should exist in database");
+		assertEquals(9090, fromDb.get().getWebAppLp(), "WebAppLp in database should match");
 
 		// Test updating existing raspberry
 		testRaspberry.setWebAppLp(8088);
@@ -201,12 +267,18 @@ public class RaspberryServiceTest {
 
 		assertEquals(8088, updatedRaspberry.getWebAppLp(), "Updated WebAppLp should match");
 
-		Mockito.verify(raspberryRepository, Mockito.times(2)).save(any(Raspberry.class));
+		// Verify changes were saved to database
+		Optional<Raspberry> updatedFromDb = raspberryRepository.findById(testRaspberry.getId());
+		assertTrue(updatedFromDb.isPresent(), "Updated raspberry should exist in database");
+		assertEquals(8088, updatedFromDb.get().getWebAppLp(), "Updated WebAppLp in database should match");
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testSaveRaspberryValidation() {
+		// Get the count before the test
+		long countBefore = raspberryRepository.findAll().size();
+
 		// Test null raspberry
 		assertThrows(InvalidEntityException.class, () -> {
 			raspberryService.saveRaspberry(null);
@@ -222,7 +294,7 @@ public class RaspberryServiceTest {
 
 		// Test non-existent cluster
 		Cluster nonExistentCluster = new Cluster();
-		nonExistentCluster.setId(9999L);
+		nonExistentCluster.setId(Long.valueOf(9999L));
 
 		Raspberry withNonExistentCluster = new Raspberry();
 		withNonExistentCluster.setCluster(nonExistentCluster);
@@ -241,25 +313,28 @@ public class RaspberryServiceTest {
 			raspberryService.saveRaspberry(invalidPort);
 		}, "Should throw InvalidEntityException for invalid port");
 
-		// Verify no saves were performed
-		Mockito.verify(raspberryRepository, Mockito.never()).save(any(Raspberry.class));
+		// Verify no raspberries were added to the database
+		long countAfter = raspberryRepository.findAll().size();
+		assertEquals(countBefore, countAfter, "No new raspberries should have been added to the database");
 	}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 	public void testDeleteRaspberry() {
-		raspberryService.deleteRaspberry(1L);
+		// Save ID before deletion for verification
+		Long raspberryId = testRaspberry.getId();
 
-		Mockito.verify(raspberryRepository).findById(1L);
-		Mockito.verify(raspberryRepository).delete(testRaspberry);
+		// Delete the raspberry
+		raspberryService.deleteRaspberry(raspberryId);
+
+		// Verify it's actually deleted from the database
+		Optional<Raspberry> deleted = raspberryRepository.findById(raspberryId);
+		assertFalse(deleted.isPresent(), "Raspberry should be deleted from database");
 
 		// Test non-existent raspberry
 		assertThrows(EntityNotFoundException.class, () -> {
 			raspberryService.deleteRaspberry(9999L);
 		}, "Should throw EntityNotFoundException for non-existent raspberry");
-
-		Mockito.verify(raspberryRepository).findById(9999L);
-		Mockito.verify(raspberryRepository, Mockito.times(1)).delete(any(Raspberry.class));
 	}
 
 	@Test
@@ -268,13 +343,13 @@ public class RaspberryServiceTest {
 		assertThrows(AccessDeniedException.class, () -> raspberryService.getAllRaspberries(),
 				"NET_USER should not be able to access raspberry list");
 
-		assertThrows(AccessDeniedException.class, () -> raspberryService.getRaspberryById(1L),
+		assertThrows(AccessDeniedException.class, () -> raspberryService.getRaspberryById(testRaspberry.getId()),
 				"NET_USER should not be able to get raspberry by ID");
 
 		assertThrows(AccessDeniedException.class, () -> raspberryService.saveRaspberry(testRaspberry),
 				"NET_USER should not be able to save raspberry");
 
-		assertThrows(AccessDeniedException.class, () -> raspberryService.deleteRaspberry(1L),
+		assertThrows(AccessDeniedException.class, () -> raspberryService.deleteRaspberry(testRaspberry.getId()),
 				"NET_USER should not be able to delete raspberry");
 	}
 }
