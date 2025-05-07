@@ -232,12 +232,14 @@ public class ClusterControllerIntegrationTest {
                 Raspberry testRaspberry = new Raspberry();
                 testRaspberry.setWebAppLp(8080);
                 testRaspberry.setCluster(baseCluster);
+                testRaspberry.setAddress("127.0.0.1");
                 testRaspberry = raspberryService.saveRaspberry(testRaspberry);
                 assertNotNull(testRaspberry, "Test Raspberry should not be null");
 
                 Raspberry secondRaspberry = new Raspberry();
                 secondRaspberry.setWebAppLp(8081);
                 secondRaspberry.setCluster(ecoCluster);
+                secondRaspberry.setAddress("127.0.0.2");
                 secondRaspberry = raspberryService.saveRaspberry(secondRaspberry);
                 assertNotNull(secondRaspberry, "Second Raspberry should not be null");
 
@@ -448,6 +450,7 @@ public class ClusterControllerIntegrationTest {
                 Raspberry testRaspberry = new Raspberry();
                 testRaspberry.setWebAppLp(8080);
                 testRaspberry.setCluster(baseCluster);
+                testRaspberry.setAddress("127.0.0.1");
                 testRaspberry = raspberryService.saveRaspberry(testRaspberry);
                 assertNotNull(testRaspberry, "Test Raspberry should not be null");
 
@@ -502,12 +505,14 @@ public class ClusterControllerIntegrationTest {
                 Raspberry testRaspberry = new Raspberry();
                 testRaspberry.setWebAppLp(8080);
                 testRaspberry.setCluster(baseCluster);
+                testRaspberry.setAddress("127.0.0.1");
                 testRaspberry = raspberryService.saveRaspberry(testRaspberry);
                 assertNotNull(testRaspberry, "Test Raspberry should not be null");
 
                 Raspberry secondRaspberry = new Raspberry();
                 secondRaspberry.setWebAppLp(8081);
                 secondRaspberry.setCluster(ecoCluster);
+                secondRaspberry.setAddress("127.0.0.2");
                 secondRaspberry = raspberryService.saveRaspberry(secondRaspberry);
                 assertNotNull(secondRaspberry, "Second Raspberry should not be null");
 
@@ -563,6 +568,7 @@ public class ClusterControllerIntegrationTest {
                 Raspberry testRaspberry = new Raspberry();
                 testRaspberry.setWebAppLp(8080);
                 testRaspberry.setCluster(baseCluster);
+                testRaspberry.setAddress("127.0.0.1");
                 testRaspberry = raspberryService.saveRaspberry(testRaspberry);
                 assertNotNull(testRaspberry, "Test Raspberry should not be null");
 

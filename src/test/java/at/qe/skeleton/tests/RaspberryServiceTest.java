@@ -12,18 +12,23 @@ import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.AccessDeniedException;
-import org.springframework.security.core.Authentication;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
-import java.util.Arrays;
-import java.util.List;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Tests for {@link RaspberryService}.
@@ -41,6 +46,9 @@ public class RaspberryServiceTest {
 
 	@MockBean
 	private ClusterService clusterService;
+
+	@MockBean
+	private RestTemplate restTemplate;
 
 	@Autowired
 	private PlaylistRepository playlistRepository;
@@ -101,13 +109,16 @@ public class RaspberryServiceTest {
 		testRaspberry = new Raspberry();
 		testRaspberry.setCluster(testCluster);
 		testRaspberry.setWebAppLp(8080);
+        testRaspberry.setAddress("127.0.0.1");
 		raspberryRepository.save(testRaspberry);
 
 		// Create a second raspberry in the same cluster
 		secondRaspberry = new Raspberry();
 		secondRaspberry.setCluster(testCluster);
 		secondRaspberry.setWebAppLp(8081);
+        secondRaspberry.setAddress("127.0.0.2");
 		raspberryRepository.save(secondRaspberry);
+
 
 		// Create a second cluster with its own raspberry
 		secondCluster = new Cluster();
@@ -119,13 +130,16 @@ public class RaspberryServiceTest {
 		thirdRaspberry = new Raspberry();
 		thirdRaspberry.setCluster(secondCluster);
 		thirdRaspberry.setWebAppLp(9090);
+        thirdRaspberry.setAddress("127.0.0.3");
 		raspberryRepository.save(thirdRaspberry);
 
 		// Setup mock cluster service behavior
 		Mockito.when(clusterService.getCluster(testCluster.getId())).thenReturn(Optional.of(testCluster));
 		Mockito.when(clusterService.getCluster(secondCluster.getId())).thenReturn(Optional.of(secondCluster));
 		Mockito.when(clusterService.getCluster(Long.valueOf(9999L))).thenReturn(Optional.empty());
-	}
+		Mockito.when(clusterService.getClustersByPlaylistId(1L)).thenReturn(Arrays.asList(testCluster));
+		Mockito.when(clusterService.getClustersByPlaylistId(9999L)).thenReturn(new ArrayList<>());
+}
 
 	@Test
 	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
@@ -153,6 +167,7 @@ public class RaspberryServiceTest {
 		Raspberry fourthRaspberry = new Raspberry();
 		fourthRaspberry.setCluster(testCluster);
 		fourthRaspberry.setWebAppLp(8081);
+		fourthRaspberry.setAddress("127.0.0.4");
 		raspberryRepository.save(fourthRaspberry);
 
 		// Get all raspberries
@@ -245,6 +260,7 @@ public class RaspberryServiceTest {
 		Raspberry newRaspberry = new Raspberry();
 		newRaspberry.setCluster(testCluster);
 		newRaspberry.setWebAppLp(9090);
+		newRaspberry.setAddress("127.0.0.5");
 
 		Raspberry savedRaspberry = raspberryService.saveRaspberry(newRaspberry);
 
@@ -348,4 +364,31 @@ public class RaspberryServiceTest {
 		assertThrows(AccessDeniedException.class, () -> raspberryService.deleteRaspberry(testRaspberry.getId()),
 				"NET_USER should not be able to delete raspberry");
 	}
+
+	@Test
+	@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
+	public void testNotifyPlaylistChange_shouldPostToRaspberries() {
+		testCluster.setRaspberries(Collections.singleton(testRaspberry));
+
+		// Build mock response
+		ResponseEntity<String> mockResponse = new ResponseEntity<>(HttpStatus.OK);
+		when(restTemplate.exchange(
+				anyString(),
+				eq(HttpMethod.POST),
+				any(HttpEntity.class),
+				eq(String.class)
+		)).thenReturn(mockResponse);
+
+		raspberryService.notifyPlaylistChange(1L, "/addSong/1");
+
+		String expectedUrl = "http://127.0.0.1/playlist/1/addSong/1";
+
+		verify(restTemplate).exchange(
+				eq(expectedUrl),
+				eq(HttpMethod.POST),
+				any(HttpEntity.class),
+				eq(String.class)
+		);
+	}
+
 }

@@ -6,11 +6,9 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.*;
 
@@ -20,13 +18,13 @@ public class ClusterService {
 
 	private final ClusterRepository clusterRepository;
 	private final NetService netService;
-	private final PlaylistService playlistService;
+	private final PlaylistLookupService playlistLookupService;
 
 	@Autowired
-	public ClusterService(ClusterRepository clusterRepository, NetService netService, PlaylistService playlistService) {
+	public ClusterService(ClusterRepository clusterRepository, NetService netService, PlaylistLookupService playlistLookupService) {
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
-		this.playlistService = playlistService;
+		this.playlistLookupService = playlistLookupService;
 	}
 
 	/**
@@ -62,6 +60,17 @@ public class ClusterService {
 				.orElseThrow(
 						() -> new EntityNotFoundException("Net with ID " + netId + " not found"));
 		return clusterRepository.findByNet(net);
+	}
+
+	/**
+	 * Get all clusters with a specific playlist either as the default playlist or current playlist.
+	 *
+	 * @param playlistId the playlist ID
+	 * @return list of clusters having that playlist
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public List<Cluster> getClustersByPlaylistId(Long playlistId) {
+		return clusterRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
 	}
 
 	/**
@@ -104,7 +113,7 @@ public class ClusterService {
 			existingTimedCluster.setEndTime(detailsTimedCluster.getEndTime());
 			if (detailsTimedCluster.getTimedPlaylist() != null) { // TODO if we migrate to NULLABLE = false for
 																	// timedPlaylist
-				Playlist timedPlaylist = playlistService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
+				Playlist timedPlaylist = playlistLookupService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
 						.orElseThrow(() -> new EntityNotFoundException(
 								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId()
 										+ " not found"));
@@ -213,16 +222,16 @@ public class ClusterService {
 				.orElseThrow(
 						() -> new InvalidEntityException("Referenced net does not exist"));
 
-		playlistService.getPlaylist(cluster.getDefaultPlaylist().getId())
-				.orElseThrow(() -> new InvalidEntityException(
-						"Referenced playlist does not exist"));
+		// Validation check extracted to a separate service to remove circular dependency
+		playlistLookupService.getPlaylist(cluster.getDefaultPlaylist().getId()).orElseThrow(
+				() -> new InvalidEntityException("Referenced playlist does not exist"));
 	}
 
 	/**
 	 * Merges two clusters from the same net by moving all raspberries from the
 	 * source cluster to the target cluster.
 	 * The source cluster is deleted after merging.
-	 * 
+	 *
 	 * @param sourceClusterId   ID of the source cluster (will be deleted)
 	 * @param targetClusterId   ID of the target cluster (will receive all
 	 *                          raspberries)
@@ -279,7 +288,7 @@ public class ClusterService {
 
 	/**
 	 * Splits a cluster by moving specified raspberries to a new cluster.
-	 * 
+	 *
 	 * @param sourceClusterId   ID of the source cluster
 	 * @param newClusterName    name for the new cluster
 	 * @param raspberryIds      list of raspberry IDs to move to the new cluster
@@ -317,7 +326,7 @@ public class ClusterService {
 		if (Boolean.TRUE.equals(useSourcePlaylist)) {
 			newCluster.setDefaultPlaylist(sourceCluster.getDefaultPlaylist());
 		} else if (playlistId != null) {
-			Playlist playlist = playlistService.getPlaylist(playlistId)
+			Playlist playlist = playlistLookupService.getPlaylist(playlistId)
 					.orElseThrow(() -> new EntityNotFoundException(
 							"Playlist with ID " + playlistId + " not found"));
 			newCluster.setDefaultPlaylist(playlist);

@@ -72,21 +72,37 @@ VALUES
     ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO playlist (id, description, name, state, userx_id)
-VALUES
-    (1, 'this playlist is for testing purposes', 'test playlist', 'PUBLIC', 1)
-ON CONFLICT DO NOTHING;
+WITH existing_playlist AS (
+    SELECT id FROM playlist WHERE name = 'test playlist'
+)
+INSERT INTO playlist (description, name, state, userx_id)
+SELECT 'this playlist is for testing purposes', 'test playlist', 'PUBLIC', (SELECT id FROM userx WHERE username = 'admin')
+WHERE NOT EXISTS (SELECT 1 FROM existing_playlist);
+
 
 INSERT INTO song (artist, duration, name, path, playlist_id)
-VALUES ('Test Song', 1, 'Test Artist', '/test/path', 1)
+VALUES ('Test Song', 1, 'Test Artist', '/test/path',
+        (SELECT id FROM playlist WHERE name = 'test playlist'))
 ON CONFLICT DO NOTHING;
 
 INSERT INTO net (mode_type, name) VALUES ('Net', 'test net')
 ON CONFLICT DO NOTHING;
 
-INSERT INTO cluster (id, name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, default_playlist_id)
-VALUES (1, 'Test EcoCluster', 'ECO', 100, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, 1, 1, 1)
-ON CONFLICT DO NOTHING;
+WITH existing_cluster AS (
+    SELECT id FROM cluster WHERE name = 'Test EcoCluster'
+)
+INSERT INTO cluster (name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, default_playlist_id)
+SELECT
+    'Test EcoCluster',
+    'ECO',
+    100,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP,
+    (SELECT id FROM playlist WHERE name = 'test playlist'),
+    (SELECT id FROM net WHERE name = 'test net'),
+    (SELECT id FROM playlist WHERE name = 'test playlist')
+WHERE NOT EXISTS (SELECT 1 FROM existing_cluster);
 
-INSERT INTO raspberry (id, web_app_lp, cluster_id) VALUES (1, 1,1)
+
+INSERT INTO raspberry (address, web_app_lp, cluster_id) VALUES ('127.0.0.1', 1,(SELECT id FROM cluster WHERE name = 'Test EcoCluster'))
 ON CONFLICT DO NOTHING;
