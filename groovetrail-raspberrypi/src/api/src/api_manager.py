@@ -184,87 +184,26 @@ async def update_status_ecomode(request: Request):
 # -------------------------------
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
-    """
-    Endpoint to start playing a specific playlist.
-    - Checks if the playlist exists in the database.
-    - If not, fetches it from the webserver and saves it to the database along with its songs.
-    - Sends a play request to the music player with the playlist ID.
-    """
     try:
-        # Step 1: Check if the playlist exists in the database
         conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
-        playlist = cur.fetchone()
 
-        if not playlist:
-            # Step 2: Fetch the playlist from the webserver
-            print(f"Playlist with ID {playlist_id} not found in the database. Fetching from webserver...")
-            response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}")
-            
-            if response.status_code != 200:
-                raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist from webserver")
+        # Fetch and save the playlist (this now happens in a separate function)
+        if fetch_and_save_playlist(playlist_id, UPLOAD_FOLDER, WEBAPP_URL, conn):
+            print(f"Playlist {playlist_id} fetched and saved successfully.")
 
-            playlist_data = response.json()
-
-            # Step 3: Save the fetched playlist to the database
-            cur.execute(
-                "INSERT INTO playlists (id, name, description) VALUES (%s, %s, %s);",
-                (playlist_data["id"], playlist_data["name"], playlist_data["description"])
-            )
-
-            # Step 4: Save the songs associated with the playlist
-            for song in playlist_data.get("songs", []):
-                # Download the MP3 file for the song
-                mp3_url = song.get("mp3_url")
-                if not mp3_url:
-                    print(f"[!] No MP3 URL provided for song ID {song['id']}. Skipping download.")
-                    continue
-
-                try:
-                    mp3_response = requests.get(mp3_url, stream=True)
-                    if mp3_response.status_code == 200:
-                        # Save the MP3 file to the UPLOAD_FOLDER
-                        file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song['id']}.mp3")
-                        with open(file_location, "wb") as mp3_file:
-                            for chunk in mp3_response.iter_content(chunk_size=8192):
-                                mp3_file.write(chunk)
-                        print(f"[+] MP3 file for song ID {song['id']} saved to {file_location}.")
-                    else:
-                        print(f"[!] Failed to download MP3 for song ID {song['id']}. Status code: {mp3_response.status_code}")
-                        continue
-                except Exception as e:
-                    print(f"[!] Error downloading MP3 for song ID {song['id']}: {e}")
-                    continue
-
-                # Save the song metadata and file path to the database
-                cur.execute(
-                    "INSERT INTO songs (id, title, artist, file_path) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING;",
-                    (song["id"], song["title"], song["artist"], file_location)
-                )
-                cur.execute(
-                    "INSERT INTO playlist_song_association (playlist_id, song_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
-                    (playlist_id, song["id"])
-                )
-
-        conn.commit()
-        print(f"Playlist with ID {playlist_id} and its songs saved to the database.")
-
-        # Step 5: Send a play request to the music player
-        print(f"Sending play request for playlist ID {playlist_id} to the music player...")
-        response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
-        
-        if response.status_code == 200:
-            return {"message": f"Playlist {playlist_id} started successfully"}
+            # Send a play request to the music player
+            playback_response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
+            if playback_response.status_code == 200:
+                return {"message": f"Playlist {playlist_id} started successfully"}
+            else:
+                raise HTTPException(status_code=playback_response.status_code, detail="Failed to start playback")
         else:
-            raise HTTPException(status_code=response.status_code, detail="Failed to start playlist playback")
+            raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
 
     except Exception as e:
-        print(f"Error starting playlist {playlist_id}: {e}")
+        print(f"[!] Error: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
-
     finally:
-        cur.close()
         conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
@@ -512,3 +451,107 @@ def sync_with_webapp():
     except requests.exceptions.RequestException as e:
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp")
+    
+    import requests
+
+@app.get("/fetch-playlist/{playlist_id}")
+def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: str, conn):
+    """
+    Fetches a playlist from the webserver and saves it to the database with its songs.
+    - Fetches the playlist and song data from the webserver.
+    - Saves the playlist and songs to the database.
+    - Downloads the MP3 files for the songs and saves them to the specified folder.
+
+    Args:
+        playlist_id (int): The ID of the playlist to fetch and save.
+        upload_folder (str): The directory where MP3 files should be saved.
+        webapp_url (str): The base URL of the web application from where the playlist is fetched.
+        conn (psycopg2.extensions.connection): The database connection to execute SQL commands.
+
+    Returns:
+        bool: Returns True if the playlist was successfully fetched and saved.
+    """
+    try:
+        # Fetch the playlist from the webserver
+        response = requests.get(f"{webapp_url}/api/playlists/{playlist_id}")
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
+
+        playlist_data = response.json()
+
+        # Step 1: Insert the playlist into the database
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO playlists (id, name, description, state)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING;
+            """,
+            (
+                playlist_data["id"],
+                playlist_data["name"],
+                playlist_data.get("description"),
+                playlist_data.get("state"),
+            )
+        )
+
+        # Step 2: Process each song and download its MP3 file
+        for song in playlist_data.get("songs", []):
+            title = song.get("title") or song.get("name")
+            artist = song.get("artist", "Unknown Artist")
+            song_id = song["id"]
+            duration = song.get("duration_seconds", 0)
+            mp3_url = song.get("mp3_url")
+
+            # Skip if title or URL is missing
+            if not title or not mp3_url:
+                print(f"[!] Skipping song {song_id} (missing title or mp3_url)")
+                continue
+
+            # Download MP3
+            try:
+                mp3_response = requests.get(mp3_url, stream=True)
+                if mp3_response.status_code == 200:
+                    file_location = os.path.join(upload_folder, f"{playlist_id}_{song_id}.mp3")
+                    with open(file_location, "wb") as f:
+                        for chunk in mp3_response.iter_content(chunk_size=8192):
+                            f.write(chunk)
+                    print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
+                else:
+                    print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
+                    continue
+            except Exception as e:
+                print(f"[!] Exception downloading MP3 for song {song_id}: {e}")
+                continue
+
+            # Step 3: Insert song metadata into the database
+            cur.execute(
+                """
+                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING;
+                """,
+                (song_id, title, artist, duration, file_location)
+            )
+
+            # Step 4: Associate song with playlist
+            cur.execute(
+                """
+                INSERT INTO playlist_song_association (playlist_id, song_id)
+                VALUES (%s, %s)
+                ON CONFLICT DO NOTHING;
+                """,
+                (playlist_id, song_id)
+            )
+
+        # Commit the database changes
+        conn.commit()
+        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
+
+        return True
+
+    except Exception as e:
+        print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
+        conn.rollback()
+        return False
+
