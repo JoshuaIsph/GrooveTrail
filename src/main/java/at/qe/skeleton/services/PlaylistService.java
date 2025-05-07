@@ -1,16 +1,14 @@
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.model.Playlist;
-import at.qe.skeleton.model.Song;
-import at.qe.skeleton.model.Userx;
-import at.qe.skeleton.model.State;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
-import org.springframework.http.HttpStatus;
+import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -19,12 +17,16 @@ public class PlaylistService {
     private final UserxService userxService;
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
+    private final ClusterService clusterService;
+    private final RaspberryService raspberryService;
 
     public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository,
-            SongRepository songRepository) {
+                           SongRepository songRepository, RaspberryService raspberryService, ClusterService clusterService) {
         this.userxService = userxService;
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
+        this.clusterService = clusterService;
+        this.raspberryService = raspberryService;
     }
 
     @PreAuthorize("hasAuthority('NET_USER') or hasAuthority('NET_ADMIN')")
@@ -74,6 +76,8 @@ public class PlaylistService {
             playlist.getSongs().add(song);
         }
 
+        raspberryService.notifyPlaylistChange(playlistId, "/addSong/" + songId);
+
         return playlistRepository.save(playlist);
     }
 
@@ -94,6 +98,8 @@ public class PlaylistService {
         song.setPlaylist(null);
         songRepository.save(song);
 
+        raspberryService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId);
+
         return playlistRepository.save(playlist);
     }
 
@@ -104,6 +110,7 @@ public class PlaylistService {
                         "Playlist with ID " + id + " not found"));
 
         checkOwner(playlist);
+        raspberryService.notifyPlaylistChange(id, "/delete");
         playlistRepository.delete(playlist);
     }
 

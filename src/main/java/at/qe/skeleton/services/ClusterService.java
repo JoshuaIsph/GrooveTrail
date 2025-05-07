@@ -21,13 +21,13 @@ public class ClusterService {
 
 	private final ClusterRepository clusterRepository;
 	private final NetService netService;
-	private final PlaylistService playlistService;
+	private final PlaylistValidator playlistValidator;
 
 	@Autowired
-	public ClusterService(ClusterRepository clusterRepository, NetService netService, PlaylistService playlistService) {
+	public ClusterService(ClusterRepository clusterRepository, NetService netService, PlaylistValidator playlistValidator) {
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
-		this.playlistService = playlistService;
+		this.playlistValidator = playlistValidator;
 	}
 
 	/**
@@ -63,6 +63,17 @@ public class ClusterService {
 				.orElseThrow(
 						() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Net with ID " + netId + " not found"));
 		return clusterRepository.findByNet(net);
+	}
+
+	/**
+	 * Get all clusters with a specific playlist either as the default playlist or current playlist.
+	 *
+	 * @param playlistId the playlist ID
+	 * @return list of clusters having that playlist
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public List<Cluster> getClustersByPlaylistId(Long playlistId) {
+		return clusterRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
 	}
 
 	/**
@@ -174,8 +185,10 @@ public class ClusterService {
 						() -> new ResponseStatusException(HttpStatus.BAD_REQUEST, "Referenced net does not exist"));
 
 		// Verify that the playlist exists
-		playlistService.getPlaylist(cluster.getDefaultPlaylist().getId())
-				.orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST,
-						"Referenced playlist does not exist"));
+		// Validation check extracted to a separate service to remove circular dependency
+		if (!playlistValidator.idExists(cluster.getDefaultPlaylist().getId())) {
+			throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+					"Referenced playlist does not exist");
+		}
 	}
 }
