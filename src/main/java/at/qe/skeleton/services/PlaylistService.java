@@ -26,14 +26,14 @@ public class PlaylistService {
         this.raspberryService = raspberryService;
     }
 
-    @PreAuthorize("hasAuthority('NET_USER') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Optional<Playlist> getPlaylist(Long id) {
         Optional<Playlist> playlistOpt = playlistRepository.findById(id);
         playlistOpt.ifPresent(this::checkAccess);
         return playlistOpt;
     }
 
-    @PreAuthorize("hasAuthority('NET_USER') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public List<Playlist> getAllPlaylists() {
         Userx currentUser = userxService.getAuthenticatedUser();
         return playlistRepository.findAll().stream()
@@ -42,7 +42,7 @@ public class PlaylistService {
                 .toList();
     }
 
-    @PreAuthorize("hasAuthority('NET_USER') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist savePlaylist(Playlist playlist) {
         if (playlist.isNew()) {
             Userx currentUser = userxService.getAuthenticatedUser();
@@ -56,7 +56,7 @@ public class PlaylistService {
         return playlistRepository.save(playlist);
     }
 
-    @PreAuthorize("hasAuthority('NET_USER') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist addSongToPlaylist(Long playlistId, Long songId) {
         Playlist playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
@@ -78,7 +78,7 @@ public class PlaylistService {
         return playlistRepository.save(playlist);
     }
 
-    @PreAuthorize("hasAuthority('NET_USER') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist removeSongFromPlaylist(Long playlistId, Long songId) {
         Playlist playlist = playlistRepository.findById(playlistId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
@@ -100,7 +100,7 @@ public class PlaylistService {
         return playlistRepository.save(playlist);
     }
 
-    @PreAuthorize("hasAuthority('NET_USER') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public void deletePlaylist(Long id) {
         Playlist playlist = playlistRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
