@@ -35,40 +35,54 @@ def fetch_data_from_webserver():
     except requests.RequestException as e:
         print(f"Error connecting to the web server: {e}")
         return None
-
-
-# Save playlist and associated songs
+    
+    
 def save_playlist(session, playlist_data):
-    playlist = Playlist(
-        id=playlist_data["id"],
-        name=playlist_data["name"],
-        description=playlist_data.get("description"),
-        state=playlist_data.get("state")
-    )
-    session.merge(playlist)
+    # Try to retrieve existing playlist from the DB
+    existing_playlist = session.get(Playlist, playlist_data["id"])
+
+    if existing_playlist:
+        # Update fields
+        existing_playlist.name = playlist_data["name"]
+        existing_playlist.description = playlist_data.get("description")
+        existing_playlist.state = playlist_data.get("state")
+        playlist = existing_playlist
+    else:
+        # Create new if not found
+        playlist = Playlist(
+            id=playlist_data["id"],
+            name=playlist_data["name"],
+            description=playlist_data.get("description"),
+            state=playlist_data.get("state")
+        )
+        session.add(playlist)
+
+    # Clear and re-add songs to ensure accurate sync
+    playlist.songs.clear()
 
     for song_data in playlist_data.get("songs", []):
-        # Safely get the title or fallback to a default
         title = song_data.get("title") or song_data.get("name")
         if not title:
             raise ValueError(f"Missing title or name in song data: {song_data}")
 
-        song = Song(
-            id=song_data["id"],
-            title=title,
-            artist=song_data.get("artist", "Unknown Artist"),
-            duration_seconds=song_data.get("duration_seconds") or int(song_data.get("duration", 0))
-        )
-        session.merge(song)
+        # Try to retrieve existing song or create new
+        song = session.get(Song, song_data["id"])
+        if song:
+            song.title = title
+            song.artist = song_data.get("artist", "Unknown Artist")
+            song.duration_seconds = song_data.get("duration_seconds") or int(song_data.get("duration", 0))
+        else:
+            song = Song(
+                id=song_data["id"],
+                title=title,
+                artist=song_data.get("artist", "Unknown Artist"),
+                duration_seconds=song_data.get("duration_seconds") or int(song_data.get("duration", 0))
+            )
+            session.add(song)
 
-        # Use session.get to ensure song object exists in session
-        db_song = session.get(Song, song.id)
-        if db_song and db_song not in playlist.songs:
-            playlist.songs.append(db_song)
+        playlist.songs.append(song)
 
     return playlist
-
-
 
 # Save all cluster-related data
 def save_cluster_data_to_database(session, data):
