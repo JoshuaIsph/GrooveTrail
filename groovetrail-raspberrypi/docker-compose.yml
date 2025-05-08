@@ -38,8 +38,8 @@ services:
     volumes:
       - /run/user/1000/pulse:/run/user/1000/pulse
       - ./media/music:/app/music
-    #devices:
-      #- /dev/snd
+    devices:
+      - /dev/snd
     networks:
       - music-network
 
