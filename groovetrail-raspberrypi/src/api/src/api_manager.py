@@ -13,7 +13,7 @@ app = FastAPI()
 PLAYBACK_SERVICE_URL = "http://music_player:5000"  # This is the name of the playback container
 
 #Define the base URL of the webapp
-WEBAPP_URL = "http://192.168.8.112:8080"
+WEBAPP_URL = os.getenv("WEBSERVER_URL","NO")
 
 token_manager = TokenManager()
 # Get the DATABASE_URL environment variable (set in Docker Compose)
@@ -40,7 +40,8 @@ def get_speakers():
 @app.get("/")
 def root():
     print("root ....")
-    return {"message": "root"}
+    print(WEBAPP_URL+"hello")
+    return {"message": "root"+WEBAPP_URL}
 
 @app.get("/play")
 def play():

@@ -1,7 +1,4 @@
 version: "3.8"
-env_file:
-  - .env
-
 services:
   ble:
     build: ./src/ble
@@ -22,6 +19,8 @@ services:
     container_name: groovetrail-api
     ports:
       - "8000:8000"
+    env_file:
+      - .env
     networks:
       - music-network
     depends_on:
