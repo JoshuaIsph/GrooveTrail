@@ -1,6 +1,5 @@
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.repositories.RoomRepository;
@@ -10,13 +9,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
-import java.time.LocalDateTime;
-import java.util.List;
+import java.time.LocalTime;
 import java.util.Optional;
 
 @Service
 @Transactional
-public class  RoomService {
+public class RoomService {
 
     private final RoomRepository roomRepository;
 
@@ -38,7 +36,18 @@ public class  RoomService {
                 .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
     }
 
-    public Room updateNightSchedule(Long roomId, LocalDateTime start, LocalDateTime end) {
+    public Room getNightSchedule(Long roomId) {
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
+    }
+
+    public Room getNightModeStatus(Long roomId) {
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
+    }
+
+
+    public Room updateNightSchedule(Long roomId, LocalTime start, LocalTime end) {
         return roomRepository.findById(roomId)
                 .map(room -> {
                     room.setNightStartTime(start);
@@ -46,17 +55,5 @@ public class  RoomService {
                     return roomRepository.save(room);
                 })
                 .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
-    }
-
-    public List<Room> getRoomsByRaspberry(Raspberry raspberry) {
-        return roomRepository.findByRaspberry(raspberry);
-    }
-
-    public List<Room> getRoomsByRaspberryId(Long raspberryId) {
-        return roomRepository.findByRaspberryId(raspberryId);
-    }
-
-    public Optional<Room> getRoomByIdAndRaspberry(Long id, Raspberry raspberry) {
-        return roomRepository.findByIdAndRaspberry(id, raspberry);
     }
 }

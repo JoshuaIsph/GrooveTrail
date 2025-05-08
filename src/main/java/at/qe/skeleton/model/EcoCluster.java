@@ -7,7 +7,7 @@ import jakarta.persistence.Entity;
 @Entity
 @DiscriminatorValue("ECO")
 public class EcoCluster extends Cluster {
-    @Column(nullable = false)
+    @Column(nullable = true)
     private int timeoutDuration;
 
     public int getTimeoutDuration() {

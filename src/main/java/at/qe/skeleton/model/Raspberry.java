@@ -15,6 +15,9 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
     @Column(nullable = false)
     private int webAppLp;
 
+    @Column(nullable = false)
+    private String address;
+
     @ManyToOne(optional = false)
     @JoinColumn(name = "cluster_id", nullable = false)
     private Cluster cluster;
@@ -77,6 +80,10 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
     public void setCluster(Cluster cluster) {
         this.cluster = cluster;
     }
+
+    public String getAddress() { return address; }
+
+    public void setAddress(String address) { this.address = address; }
 
 
     @Override

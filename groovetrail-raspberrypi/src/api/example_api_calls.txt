@@ -1,6 +1,6 @@
 curl http://localhost:8000/play      
 
-curl -X PUT http://localhost:8000/nightmode-times \                       
+curl -X PUT http://localhost:8000/nightmode-times \
   -H "Content-Type: application/json" \
   -d '{
     "room_id": 1,

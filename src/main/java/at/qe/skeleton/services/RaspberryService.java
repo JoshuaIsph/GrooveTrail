@@ -4,13 +4,14 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Raspberry;
-import at.qe.skeleton.model.Room;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,14 +27,14 @@ public class RaspberryService {
 
 	private final RaspberryRepository raspberryRepository;
 	private final ClusterService clusterService;
-	private final RoomService roomService;
+	private final RestTemplate restTemplate;
 
 	@Autowired
-	public RaspberryService(RaspberryRepository raspberryRepository, ClusterService clusterService, RoomService roomService) {
+	public RaspberryService(RaspberryRepository raspberryRepository, ClusterService clusterService, RestTemplate restTemplate) {
 		this.raspberryRepository = raspberryRepository;
 		this.clusterService = clusterService;
-        this.roomService = roomService;
-    }
+		this.restTemplate = restTemplate;
+	}
 
 	/**
 	 * Get a specific raspberry by its ID
@@ -46,18 +47,6 @@ public class RaspberryService {
 		return raspberryRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException(
 						"Raspberry with ID " + id + " not found"));
-	}
-
-	/**
-	 * Get the Raspberry associated with a specific Room
-	 *
-	 * @param roomId the ID of the room
-	 * @return the Raspberry if found
-	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	public Optional<Raspberry> getRaspberryByRoomId(Long roomId) {
-		return roomService.loadRoom(roomId)
-				.map(Room::getRaspberry);
 	}
 
 	/**
@@ -204,6 +193,48 @@ public class RaspberryService {
 						"Raspberry with ID " + id + " not found"));
 
 		raspberryRepository.delete(raspberry);
+	}
+
+	/**
+	 * Post to Raspberry API
+	 *
+	 * @param endpoint the raspberry API endpoint
+	 * @param body the body of the POST request
+	 */
+	private void postToRaspberry(String endpoint, Object body) {
+		HttpHeaders headers = new HttpHeaders();
+		headers.setContentType(MediaType.APPLICATION_JSON);
+
+		HttpEntity<Object> requestEntity = new HttpEntity<>(body, headers);
+
+		ResponseEntity<String> response = restTemplate.exchange(
+				endpoint,
+				HttpMethod.POST,
+				requestEntity,
+				String.class
+		);
+
+		if (!response.getStatusCode().is2xxSuccessful()) {
+			throw new RuntimeException("Failed to post playlist changes to Raspberry Pi, status: " + response.getStatusCode());
+		}
+	}
+
+	/**
+	 * Notify Raspberries that are affected by playlist changes
+	 *
+	 * @param playlistId the playlist ID
+	 * @param endpoint the endpoint of the raspberry API to post to
+	 */
+	public void notifyPlaylistChange(Long playlistId, String endpoint) {
+		List<Cluster> clusters = clusterService.getClustersByPlaylistId(playlistId);
+		clusters.stream()
+				.flatMap(cluster -> cluster.getRaspberries().stream())
+				.distinct()
+				.forEach(raspberry -> {
+					String targetUrl = String.format("http://%s/playlist/%d%s",
+							raspberry.getAddress(), playlistId, endpoint);
+					postToRaspberry(targetUrl, null);
+				});
 	}
 
 	/**
