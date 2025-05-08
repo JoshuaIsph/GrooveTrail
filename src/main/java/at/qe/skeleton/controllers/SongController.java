@@ -5,9 +5,15 @@ import at.qe.skeleton.mappers.SongMapper;
 import at.qe.skeleton.model.Song;
 import at.qe.skeleton.services.SongService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.io.File;
+import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -42,6 +48,25 @@ public class SongController {
                 .map(songMapper::mapTo)
                 .collect(Collectors.toList());
         return ResponseEntity.ok(songDTOs);
+    }
+
+    @GetMapping("/{id}/file")
+    public ResponseEntity<Resource> getSongFile(@PathVariable Long id) {
+        try {
+            Resource resource = songService.getSongFile(id);
+
+            if (!resource.exists()) {
+                return ResponseEntity.notFound().build();
+            }
+
+            return ResponseEntity.ok()
+                    .contentType(MediaType.parseMediaType("audio/mpeg"))
+                    .contentLength(resource.contentLength())
+                    .body(resource);
+
+        } catch (IOException e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 
     @DeleteMapping("/{id}")
