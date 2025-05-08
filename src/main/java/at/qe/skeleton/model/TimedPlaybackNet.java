@@ -1,22 +1,20 @@
 package at.qe.skeleton.model;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.Entity;
-import jakarta.persistence.JoinColumn;
-import jakarta.persistence.ManyToOne;
+import jakarta.persistence.*;
 
 import java.sql.Timestamp;
 
 @Entity
+@DiscriminatorValue("TIMED")
 public class TimedPlaybackNet extends Net{
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Timestamp startTime;
 
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Timestamp endTime;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "playlist_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "playlist_id", nullable = true)
     private Playlist playlist;
 
     public Timestamp getStartTime() {

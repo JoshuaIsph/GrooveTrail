@@ -7,6 +7,9 @@ import java.io.Serializable;
 import java.util.List;
 
 @Entity
+@Inheritance(strategy = InheritanceType.JOINED)
+@DiscriminatorColumn(name = "mode_type")
+@DiscriminatorValue("Net")
 public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     @Id
@@ -31,6 +34,10 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @Override
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     @Override

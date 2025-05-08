@@ -15,13 +15,13 @@ WITH user_ids AS (
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
 SELECT ID, ROLE FROM (
                          VALUES
-                             ('admin', 'ADMIN'),
-                             ('admin', 'EMPLOYEE'),
-                             ('user1', 'MANAGER'),
-                             ('user1', 'EMPLOYEE'),
-                             ('user2', 'EMPLOYEE'),
-                             ('elvis', 'ADMIN'),
-                             ('elvis', 'EMPLOYEE')
+                             ('admin', 'SYSTEM_ADMIN'),
+                             ('admin', 'NET_USER'),
+                             ('user1', 'NET_ADMIN'),
+                             ('user1', 'NET_USER'),
+                             ('user2', 'NET_USER'),
+                             ('elvis', 'SYSTEM_ADMIN'),
+                             ('elvis', 'NET_USER')
                      ) AS role_map(username, role)
                          JOIN user_ids ON role_map.username = user_ids.USERNAME
     ON CONFLICT DO NOTHING;
@@ -38,8 +38,8 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
 -- ===================================================
 
 -- Zuerst die Building-Tabelle befüllen (mit address statt name)
-INSERT INTO BUILDING (ID, ADDRESS)
-VALUES (1, 'Musterstraße 1, 6020 Innsbruck')
+INSERT INTO BUILDING (ADDRESS)
+VALUES ('Musterstraße 1, 6020 Innsbruck')
 ON CONFLICT (ID) DO NOTHING;
 
 -- Dann die Room-Tabelle befüllen
@@ -48,15 +48,61 @@ VALUES
     (
         1,
         FALSE,
-        '2024-01-01 22:00:00',  -- NightMode Startzeit (22:00)
-        '2024-01-02 08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
+        '22:00:00',  -- NightMode Startzeit (22:00)
+        '08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
         1
     ),
     (
         2,
         TRUE,
-        '2024-01-01 23:00:00',  -- Spätere Startzeit
-        '2024-01-02 07:00:00',  -- Frühere Endzeit
+        '23:00:00',  -- Spätere Startzeit
+        '07:00:00',  -- Frühere Endzeit
         1
     )
 ON CONFLICT (ID) DO NOTHING;
+
+
+
+INSERT INTO SONG (name, artist, duration, path)
+VALUES
+    ('Dancing in the Moonlight', 'Toploader', 3.52, '/music/toploader-dancing.mp3'),
+    ('Bohemian Rhapsody', 'Queen', 5.55, '/music/queen-bohemian.mp3'),
+    ('Imagine', 'John Lennon', 3.12, '/music/lennon-imagine.mp3'),
+    ('Africa', 'Toto', 4.21, '/music/toto-africa.mp3'),
+    ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
+ON CONFLICT DO NOTHING;
+
+WITH existing_playlist AS (
+    SELECT id FROM playlist WHERE name = 'test playlist'
+)
+INSERT INTO playlist (description, name, state, userx_id)
+SELECT 'this playlist is for testing purposes', 'test playlist', 'PUBLIC', (SELECT id FROM userx WHERE username = 'admin')
+WHERE NOT EXISTS (SELECT 1 FROM existing_playlist);
+
+
+INSERT INTO song (artist, duration, name, path, playlist_id)
+VALUES ('Test Song', 1, 'Test Artist', '/test/path',
+        (SELECT id FROM playlist WHERE name = 'test playlist'))
+ON CONFLICT DO NOTHING;
+
+INSERT INTO net (mode_type, name) VALUES ('Net', 'test net')
+ON CONFLICT DO NOTHING;
+
+WITH existing_cluster AS (
+    SELECT id FROM cluster WHERE name = 'Test EcoCluster'
+)
+INSERT INTO cluster (name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, default_playlist_id)
+SELECT
+    'Test EcoCluster',
+    'ECO',
+    100,
+    CURRENT_TIMESTAMP,
+    CURRENT_TIMESTAMP,
+    (SELECT id FROM playlist WHERE name = 'test playlist'),
+    (SELECT id FROM net WHERE name = 'test net'),
+    (SELECT id FROM playlist WHERE name = 'test playlist')
+WHERE NOT EXISTS (SELECT 1 FROM existing_cluster);
+
+
+INSERT INTO raspberry (address, web_app_lp, cluster_id) VALUES ('127.0.0.1', 1,(SELECT id FROM cluster WHERE name = 'Test EcoCluster'))
+ON CONFLICT DO NOTHING;

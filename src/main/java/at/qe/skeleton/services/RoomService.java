@@ -9,7 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.Optional;
 
 @Service
@@ -36,7 +36,18 @@ public class RoomService {
                 .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
     }
 
-    public Room updateNightSchedule(Long roomId, LocalDateTime start, LocalDateTime end) {
+    public Room getNightSchedule(Long roomId) {
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
+    }
+
+    public Room getNightModeStatus(Long roomId) {
+        return roomRepository.findById(roomId)
+                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
+    }
+
+
+    public Room updateNightSchedule(Long roomId, LocalTime start, LocalTime end) {
         return roomRepository.findById(roomId)
                 .map(room -> {
                     room.setNightStartTime(start);

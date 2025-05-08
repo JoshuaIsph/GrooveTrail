@@ -11,7 +11,7 @@ import {
 	NavigationMenuTrigger,
 } from '@/components';
 import { useUser } from '@/Contexts';
-import { HomePageRoute, ManageUsersRoute } from '@/routes';
+import { DashboardRoute, ManageUsersRoute } from '@/routes';
 import React from 'react';
 import { Link } from 'react-router-dom';
 
@@ -20,17 +20,17 @@ import { Link } from 'react-router-dom';
  * TODO: Improve this component to make adding new menu items easier.
  */
 export const NavbarComponent: React.FC = () => {
-	const { isAdmin } = useUser();
+	const { isNetAdmin } = useUser();
 
 	return (
 		<NavigationMenu>
 			<NavigationMenuList>
 				<NavigationMenuItem>
 					<NavigationMenuLink asChild>
-						<Link to={HomePageRoute.url}>Home</Link>
+						<Link to={DashboardRoute.url}>Home</Link>
 					</NavigationMenuLink>
 				</NavigationMenuItem>
-				{isAdmin() && (
+				{isNetAdmin() && (
 					<NavigationMenuItem>
 						<NavigationMenuTrigger>Admin Submenu</NavigationMenuTrigger>
 						<NavigationMenuContent>

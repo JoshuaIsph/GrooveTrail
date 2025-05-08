@@ -85,6 +85,34 @@ def previous_track():
 # Endpoint to toggle night mode on Webapp
 @app.get("/toggle-night-mode")
 def toggle_night_mode(room_id: str):
+    # Toggle night mode on local database (TODO: syncronisierung with webapp)
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Aktuellen Status auslesen
+        cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
+        row = cur.fetchone()
+
+        if row is None:
+            print(f"Kein Eintrag für room_id {room_id} gefunden.")
+            return
+
+        current_status = row[0]
+
+        # Status umdrehen (toggle)
+        new_status = not current_status
+
+        # Neuen Status speichern
+        cur.execute("UPDATE nightmodes SET status = %s WHERE room_id = %s;", (new_status, room_id))
+        conn.commit()
+
+        print(f"Nightmode für room_id {room_id} erfolgreich auf {new_status} gesetzt.")
+
+    except Exception as e:
+        print(f"Fehler beim Toggeln von Nightmode: {e}")
+
+    # Toggle night mode on webapp
     token = token_manager.get_token()
 
     if not token:
@@ -116,71 +144,147 @@ def toggle_night_mode(room_id: str):
 # Endpoints to fetch Data first from the DB and then from the Webapp
 
 @app.get("/nightmode-status-info/{room_id}")
-def fetch_nightmode_info(room_id: str):
+def fetch_nightmode_status_info(room_id: str):
     try:
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.get(
+            f"{WEBAPP_URL}/api/rooms/{room_id}",
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        response_json = response.json()
+
+        # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
-        row = cur.fetchone()
+        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
+        existing = cur.fetchone()
 
-        if row:
-            print("Status Nightmode aus der Datenbank geladen.")
-            return {"nightModeEnabled": row[0], "source": "database"}
-
-        else:
-            # Token holen und API-Call machen
-            token = token_manager.get_token()
-            if not token:
-                raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
-
-            response = requests.get(
-                f"{WEBAPP_URL}/api/rooms/{room_id}/toggle-night-mode",
-                headers={
-                    'Content-Type': 'application/json',
-                    'Authorization': f'Bearer {token}'
-                },
-                timeout=5
-            )
-
-            if response.status_code != 200:
-                raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
-
-            response_json = response.json()
-
-            # In die Datenbank speichern
+        if existing:
             cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
-                (response_json["nightModeEnabled"], room_id)
+                "UPDATE nightmodes SET start_time=%s, end_time=%s, status=%s WHERE room_id=%s;",
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
             )
-            conn.commit()
+            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
+        else:
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
+            )
+            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
 
-            return {"nightModeEnabled": response_json["nightModeEnabled"], "source": "external_api"}
+        conn.commit()
+
+        # Ressourcen freigeben
+        cur.close()
+        conn.close()
+
+        return {"nightModeEnabled": response_json["nightModeEnabled"], "source": "external_api"}
 
     except Exception as e:
-        print("Fehler beim Abrufen der Nightmode-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
+        print("API-Fehler, versuche Datenbank:", e)
+
+        # Fallback zur Datenbank
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT status, start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
+            row = cur.fetchone()
+
+            if row is not None:
+                print("Status Nightmode aus der Datenbank geladen (Fallback).")
+                return {"nightModeEnabled": row[0], "source": "database"}
+            else:
+                raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden")
+
+        except Exception as db_error:
+            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+
 
 
 @app.get("/nightmode-time-info/{room_id}")
-def fetch_nightmode_info(room_id: str):
+def fetch_nightmode_time_info(room_id: str):
     try:
+        # Zuerst den API-Call durchführen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+        
+        response = requests.get(
+            f"{WEBAPP_URL}/api/rooms/{room_id}",
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+        
+        response_json = response.json()
+
+        # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
-        row = cur.fetchone()
+        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
+        existing = cur.fetchone()
 
-        if row:
-            print("Timed Nightmode aus der Datenbank geladen.")
-            start_time  = row[0]
-            return {"start_time": str(start_time), "source": "database"}
-        
+        if existing:
+            cur.execute(
+                "UPDATE nightmodes SET start_time=%s, end_time=%s, status=%s WHERE room_id=%s;",
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
+            )
+            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
         else:
-            print("TODO: Implement db insert for timed nightmode")
-            #TODO
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
+            )
+            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
+
+        conn.commit()
+
+        # Ressourcen freigeben
+        cur.close()
+        conn.close()
+
+        # Rückgabe der API-Daten
+        return {"nightStartTime": response_json["nightStartTime"], "nightEndTime": response_json["nightEndTime"], "source": "external_api"}
     
     except Exception as e:
-        print("Fehler beim Abrufen der Nightmode-Time-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
+        print("Fehler beim Abrufen der Nightmode-Time-Info von der API:", e)
+
+        # Fallback zur Datenbank, falls der API-Call fehlschlägt
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
+            row = cur.fetchone()
+
+            if row and row[0] is not None:  # Wenn in der Datenbank gültige Daten vorhanden sind
+                print("Timed Nightmode aus der Datenbank geladen.")
+                nightStartTime = row[0]
+                return {"nightStartTime": str(nightStartTime), "source": "database"}
+            else:
+                raise HTTPException(status_code=404, detail="Keine gültigen Daten in der Datenbank gefunden")
+
+        except Exception as db_error:
+            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+
 
 @app.get("/ecomode-info")
 def fetch_ecomode_info():
@@ -303,7 +407,7 @@ async def update_nightmode_times(request: Request):
         start_time = data.get("start_time")
         end_time = data.get("end_time")
 
-        if room_id is None or start_time is None or end_time is None:
+        if room_id is None:
             raise HTTPException(status_code=400, detail="room_id, start_time und end_time müssen angegeben werden")
 
         conn = get_db_connection()
@@ -397,7 +501,7 @@ async def update_next_timed_playback_times(request: Request):
         end_time = data.get("end_time")
         playlist_id = data.get("playlist_id")
 
-        if room_id is None or start_time is None or end_time is None or playlist_id is None:
+        if room_id is None:
             raise HTTPException(status_code=400, detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
 
         conn = get_db_connection()

@@ -1,13 +1,21 @@
 package at.qe.skeleton.model;
 
-
 import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 import java.util.List;
+import java.util.Objects;
 import java.io.Serializable;
+import java.util.Set;
 
 @Entity
+@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
+@DiscriminatorColumn(name = "cluster_type")
+@DiscriminatorValue("BASE")
 public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializable {
+
+    public Cluster() {
+
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -17,25 +25,48 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     private String name;
 
     @OneToMany(mappedBy = "cluster", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Raspberry> raspberries;
+    private Set<Raspberry> raspberries;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "net_id", nullable = false)
     private Net net;
 
-    @OneToOne
-    @JoinColumn(name = "playlist_id", nullable = false)
-    private Playlist playlist;
+    @ManyToOne
+    @JoinColumn(name = "default_playlist_id", nullable = false)
+    private Playlist defaultPlaylist;
 
+    @ManyToOne
+    @JoinColumn(name = "current_playlist_id", nullable = true)
+    private Playlist currentPlaylist;
 
     @Override
     public int compareTo(Cluster o) {
-        return 0;
+        return this.id.compareTo(o.getId());
     }
 
     @Override
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public void setDefaultPlaylist(Playlist playlist) {
+        this.defaultPlaylist = playlist;
+    }
+
+    public Playlist getDefaultPlaylist() {
+        return defaultPlaylist;
+    }
+
+    public void setCurrentPlaylist(Playlist playlist) {
+        this.currentPlaylist = playlist;
+    }
+
+    public Playlist getCurrentPlaylist() {
+        return currentPlaylist;
     }
 
     @Override
@@ -51,11 +82,11 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
         this.name = name;
     }
 
-    public List<Raspberry> getRaspberries() {
+    public Set<Raspberry> getRaspberries() {
         return raspberries;
     }
 
-    public void setRaspberries(List<Raspberry> raspberries) {
+    public void setRaspberries(Set<Raspberry> raspberries) {
         this.raspberries = raspberries;
     }
 
@@ -67,17 +98,22 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
         this.net = net;
     }
 
-
     @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Cluster)) return false;
-        Cluster cluster = (Cluster) o;
-        return id.equals(cluster.id) && name.equals(cluster.name);
+    public boolean equals(Object obj) {
+        if (obj == null) {
+            return false;
+        }
+        if (!(obj instanceof Cluster)) {
+            return false;
+        }
+        final Cluster other = (Cluster) obj;
+        return Objects.equals(this.getId(), other.getId());
     }
 
     @Override
     public int hashCode() {
-        return id.hashCode();
+        int hash = 7;
+        hash = 59 * hash + Objects.hashCode(this.getId());
+        return hash;
     }
 }

@@ -24,9 +24,14 @@ public class Song implements Persistable <Long>, Comparable<Song>, Serializable 
     @Column(nullable = false)
     private String path;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "playlist_id", nullable = false)
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "playlist_id", nullable = true)
     private Playlist playlist;
+
+    //todo: check if optional = true is correct
+    @ManyToOne(optional = true)
+    @JoinColumn(name = "user_id")
+    private Userx userx;
 
     public String getName() {
         return name;
@@ -70,6 +75,14 @@ public class Song implements Persistable <Long>, Comparable<Song>, Serializable 
 
     public void setPlaylist(Playlist playlist) {
         this.playlist = playlist;
+    }
+
+    public Userx getUserx() {
+        return userx;
+    }
+
+    public void setUserx(Userx userx) {
+        this.userx = userx;
     }
 
 

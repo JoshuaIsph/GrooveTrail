@@ -1,11 +1,11 @@
 package at.qe.skeleton.dtos;
 
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 
 
 public record RoomDTO(
         Long id,
         boolean nightModeEnabled,
-        LocalDateTime nightStartTime,
-        LocalDateTime nightEndTime
+        LocalTime nightStartTime,
+        LocalTime nightEndTime
         ) {}
