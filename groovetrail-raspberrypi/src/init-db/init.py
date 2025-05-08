@@ -24,7 +24,6 @@ def init_db():
     return engine
 
 
-# Fetch data from API
 def fetch_data_from_webserver():
     try:
         print(f"Fetching data from {API_SYNC_ENDPOINT}...")
@@ -35,8 +34,7 @@ def fetch_data_from_webserver():
     except requests.RequestException as e:
         print(f"Error connecting to the web server: {e}")
         return None
-    
-    
+
 def save_playlist(session, playlist_data):
     # Try to retrieve existing playlist from the DB
     existing_playlist = session.get(Playlist, playlist_data["id"])

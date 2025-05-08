@@ -64,6 +64,7 @@ services:
       - postgres-db
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - API_SYNC_ENDPOINT=http://groovetrail-api:8000/sync
     networks:
       - music-network
     volumes:

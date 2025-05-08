@@ -445,14 +445,19 @@ def sync_with_webapp():
     try:
         response = requests.get(f"{WEBAPP_URL}/sync", timeout=5)
         if response.status_code == 200:
-            return {"message": "Sync request sent successfully", "response": response.json()}
+            return {
+                "message": "Sync request sent successfully",
+                "response": response.json()
+            }
         else:
-            return {"message": "Failed to sync with webapp", "status_code": response.status_code}, response.status_code
-    except requests.exceptions.RequestException as e:
+            return {
+                "message": "Failed to sync with webapp",
+                "status_code": response.status_code
+            }, response.status_code
+    except requests.RequestException as e:
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp")
     
-    import requests
 
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: str, conn):
