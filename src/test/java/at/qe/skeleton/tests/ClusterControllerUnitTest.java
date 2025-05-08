@@ -113,19 +113,19 @@ public class ClusterControllerUnitTest {
                 timedPlaylist.setId(30L);
                 timedCluster.setTimedPlaylist(timedPlaylist);
 
-                timedCluster.setStartTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(8, 0))));
-                timedCluster.setEndTime(Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(17, 0))));
+                timedCluster.setStartTime(Timestamp.valueOf(LocalDateTime.of(2025, 5, 7, 8, 0)));
+                timedCluster.setEndTime(Timestamp.valueOf(LocalDateTime.of(2025, 5, 7, 17, 0)));
 
                 timedClusterDTO = new ClusterTimedDTO(
                                 3L, "Timed Cluster", 10L, 20L, raspberryIds,
-                                Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(8, 0))),
-                                Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(17, 0))),
+                                Timestamp.valueOf(LocalDateTime.of(2025, 5, 7, 8, 0)),
+                                Timestamp.valueOf(LocalDateTime.of(2025, 5, 7, 17, 0)),
                                 30L);
 
                 timedClusterCreateDTO = new ClusterTimedCreateDTO(
                                 "Timed Cluster", 10L, 20L,
-                                Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(8, 0))),
-                                Timestamp.valueOf(LocalDateTime.of(LocalDate.now(), LocalTime.of(17, 0))),
+                                Timestamp.valueOf(LocalDateTime.of(2025, 5, 7, 8, 0)),
+                                Timestamp.valueOf(LocalDateTime.of(2025, 5, 7, 17, 0)),
                                 30L);
         }
 
@@ -255,16 +255,16 @@ public class ClusterControllerUnitTest {
 
                 LocalDateTime expectedStart = LocalDateTime.of(2025, 5, 7, 8, 0);
                 String expectedSerializedStart = expectedStart
-                        .atZone(ZoneId.systemDefault())
-                        .withZoneSameInstant(ZoneOffset.UTC)
-                        .toLocalDateTime()
-                        .toString();
+                                .atZone(ZoneId.systemDefault())
+                                .withZoneSameInstant(ZoneOffset.UTC)
+                                .toLocalDateTime()
+                                .toString();
                 LocalDateTime expectedEnd = LocalDateTime.of(2025, 5, 7, 17, 0);
                 String expectedSerializedEnd = expectedEnd
-                        .atZone(ZoneId.systemDefault())
-                        .withZoneSameInstant(ZoneOffset.UTC)
-                        .toLocalDateTime()
-                        .toString();
+                                .atZone(ZoneId.systemDefault())
+                                .withZoneSameInstant(ZoneOffset.UTC)
+                                .toLocalDateTime()
+                                .toString();
 
                 mockMvc.perform(MockMvcRequestBuilders.post("/api/clusters")
                                 .with(SecurityMockMvcRequestPostProcessors.csrf())
@@ -273,7 +273,8 @@ public class ClusterControllerUnitTest {
                                 .andExpect(status().isCreated())
                                 .andExpect(jsonPath("$.id").value(3))
                                 .andExpect(jsonPath("$.name").value("Timed Cluster"))
-                                .andExpect(jsonPath("$.startTime").value(Matchers.containsString(expectedSerializedStart)))
+                                .andExpect(jsonPath("$.startTime")
+                                                .value(Matchers.containsString(expectedSerializedStart)))
                                 .andExpect(jsonPath("$.endTime").value(Matchers.containsString(expectedSerializedEnd)));
         }
 
