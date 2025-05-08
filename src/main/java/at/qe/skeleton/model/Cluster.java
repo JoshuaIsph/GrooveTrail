@@ -11,7 +11,7 @@ import java.util.Set;
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "cluster_type")
 @DiscriminatorValue("BASE")
-public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializable {
+public class  Cluster implements Comparable<Cluster>, Persistable<Long>, Serializable {
 
     public Cluster() {
 

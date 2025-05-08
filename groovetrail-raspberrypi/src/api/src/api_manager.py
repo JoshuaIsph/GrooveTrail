@@ -15,8 +15,8 @@ app = FastAPI()  # Initialize the FastAPI app instance
 # Base URL for the music playback service (likely another container in Docker Compose)
 PLAYBACK_SERVICE_URL = "http://music_player:5000"
 
-# Base URL for the frontend web application
-WEBAPP_URL = "http://192.168.8.112:8080"
+#Define the base URL of the webapp
+WEBAPP_URL = os.getenv("WEBSERVER_URL","NO")
 
 # Initialize the TokenManager class to retrieve/manage access tokens
 token_manager = TokenManager()
@@ -58,7 +58,8 @@ def root():
     Just returns a simple message indicating the server is running.
     """
     print("root ....")
-    return {"message": "root"}
+    print(WEBAPP_URL+"hello")
+    return {"message": "root"+WEBAPP_URL}
 
 @app.get("/play/{playlist_id}")
 def play(playlist_id: int):

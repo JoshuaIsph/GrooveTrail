@@ -16,10 +16,34 @@ public class SensorStation implements Comparable<SensorStation>, Persistable<Lon
     @JoinColumn(name = "room_id", nullable = false)
     private Room room;
 
+    @ManyToOne
+    @JoinColumn(name = "raspberry_id", nullable = false)
+    private Raspberry raspberry;
+
 
     @Override
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
+    }
+
+    public Room getRoom() {
+        return room;
+    }
+
+    public void setRoom(Room room) {
+        this.room = room;
+    }
+
+    public Raspberry getRaspberry() {
+        return raspberry;
+    }
+
+    public void setRaspberry(Raspberry raspberry) {
+        this.raspberry = raspberry;
     }
 
     @Override
