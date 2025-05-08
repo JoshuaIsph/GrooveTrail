@@ -426,14 +426,75 @@ def toggle_night_mode(room_id: str):
         raise HTTPException(status_code=500, detail="Interner Verbindungsfehler")
 
 @app.get("/nightmode-status-info/{room_id}")
-def fetch_nightmode_info(room_id: str):
-    """
-    Fetch the current night mode status for a given room.
-    - Tries the local database first for fast access.
-    - If not found, fetches from the external webapp API and saves the result locally.
-    """
-
 def fetch_nightmode_status_info(room_id: str):
+    try:
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.get(
+            f"{WEBAPP_URL}/api/rooms/{room_id}",
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        response_json = response.json()
+
+        # In die Datenbank speichern (insert oder update)
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
+        existing = cur.fetchone()
+
+        if existing:
+            cur.execute(
+                "UPDATE nightmodes SET start_time=%s, end_time=%s, status=%s WHERE room_id=%s;",
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
+            )
+            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
+        else:
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
+            )
+            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
+
+        conn.commit()
+
+        # Ressourcen freigeben
+        cur.close()
+        conn.close()
+
+        return {"nightModeEnabled": response_json["nightModeEnabled"], "source": "external_api"}
+
+    except Exception as e:
+        print("API-Fehler, versuche Datenbank:", e)
+
+        # Fallback zur Datenbank
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT status, start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
+            row = cur.fetchone()
+
+            if row is not None:
+                print("Status Nightmode aus der Datenbank geladen (Fallback).")
+                return {"nightModeEnabled": row[0], "source": "database"}
+            else:
+                raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden")
+
+        except Exception as db_error:
+            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+
+
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -535,12 +596,6 @@ def fetch_nightmode_time_info(room_id: str):
             )
             message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
         else:
-            return {"message": "Failed to sync with webapp", "status_code": response.status_code}, response.status_code
-    except requests.exceptions.RequestException as e:
-        print("Error while sending sync request:", e)
-        raise HTTPException(status_code=500, detail="Failed to connect to the webapp")
-    
-    import requests
             cur.execute(
                 "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
                 (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
@@ -579,7 +634,6 @@ def fetch_nightmode_time_info(room_id: str):
 
 
 @app.get("/ecomode-info")
-
 def fetch_ecomode_info():
     try:
         conn = get_db_connection()
@@ -598,7 +652,7 @@ def fetch_ecomode_info():
     except Exception as e:
         print("Fehler beim Abrufen der EcoMode-Info:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-       
+
 @app.put("/nightmode-times")
 async def update_nightmode_times(request: Request):
     try:
@@ -774,7 +828,6 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp(not reached)")
     
-
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: str, conn):
     """
@@ -846,38 +899,32 @@ def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: st
                 continue
 
             # Step 3: Insert song metadata into the database
-
-        # Überprüfen, ob bereits ein Eintrag für die gegebene room_id existiert
-        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
-        existing_entry = cur.fetchone()
-
-        if existing_entry:
-            # Eintrag existiert, also Update des Status
             cur.execute(
-                "UPDATE nightmodes SET status = %s WHERE room_id = %s;",
-                (status, room_id)
+                """
+                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING;
+                """,
+                (song_id, title, artist, duration, file_location)
             )
-            conn.commit()
-            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
-        else:
-            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
+
+            # Step 4: Associate song with playlist
             cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
-                (status, room_id)
+                """
+                INSERT INTO playlist_song_association (playlist_id, song_id)
+                VALUES (%s, %s)
+                ON CONFLICT DO NOTHING;
+                """,
+                (playlist_id, song_id)
             )
-            conn.commit()
-            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
 
-        # Ressourcen freigeben
-        cur.close()
-        conn.close()
+        # Commit the database changes
+        conn.commit()
+        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
 
-        return {
-            "message": message,
-            "room_id": room_id,
-            "new_status": status
-        }
+        return True
 
     except Exception as e:
-        print("Fehler beim Aktualisieren des NightMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
+        print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
+        conn.rollback()
+        return False
