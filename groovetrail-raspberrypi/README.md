@@ -1,0 +1,3 @@
+System dependecies : 
+    bluetoothl
+    yq
