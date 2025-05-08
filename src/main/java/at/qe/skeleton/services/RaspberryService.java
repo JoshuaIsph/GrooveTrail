@@ -201,7 +201,8 @@ public class RaspberryService {
 	 * @param endpoint the raspberry API endpoint
 	 * @param body the body of the POST request
 	 */
-	private void postToRaspberry(String endpoint, Object body) {
+	//todo: public or private? (usage in playbakcService)
+	public void postToRaspberry(String endpoint, Object body) {
 		HttpHeaders headers = new HttpHeaders();
 		headers.setContentType(MediaType.APPLICATION_JSON);
 

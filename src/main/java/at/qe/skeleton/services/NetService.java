@@ -11,7 +11,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
-public class NetService {
+public class  NetService {
     private final NetRepository netRepository;
 
     public NetService(NetRepository netRepository) {
