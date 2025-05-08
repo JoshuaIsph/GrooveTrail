@@ -16,6 +16,26 @@ from models import (
     SensorStation,
 )
 
+logging.basicConfig(
+    filename="/var/log/groovetrail/groovetrail.log",
+    level=logging.INFO,
+    format='[db_init] %(asctime)s - %(levelname)s - %(message)s',
+)
+
+class PrintLogger:
+    def __init__(self, logger):
+        self.logger = logger
+
+    def write(self, message):
+        if message.strip():
+            self.logger.info(message.strip())
+
+    def flush(self):
+        pass
+
+sys.stdout = PrintLogger(logging.getLogger())
+sys.stderr = PrintLogger(logging.getLogger())
+
 # Load configuration from conf.yml
 def load_config():
     # Get the path to the conf.yml file located in /app/conf/

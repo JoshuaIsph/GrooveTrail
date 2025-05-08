@@ -7,6 +7,29 @@ from fastapi import HTTPException, Request
 
 from token_manager import TokenManager
 
+import logging
+import sys
+
+logging.basicConfig(
+    filename="/var/log/groovetrail/groovetrail.log",
+    level=logging.INFO,
+    format='[api] %(asctime)s - %(levelname)s - %(message)s',
+)
+
+class PrintLogger:
+    def __init__(self, logger):
+        self.logger = logger
+
+    def write(self, message):
+        if message.strip():
+            self.logger.info(message.strip())
+
+    def flush(self):
+        pass
+
+sys.stdout = PrintLogger(logging.getLogger())
+sys.stderr = PrintLogger(logging.getLogger())
+
 app = FastAPI()
 
 # Define the base URL of the playback service

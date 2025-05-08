@@ -1,6 +1,26 @@
 import requests
 import time
 
+logging.basicConfig(
+    filename="/var/log/groovetrail/groovetrail.log",
+    level=logging.INFO,
+    format='[token] %(asctime)s - %(levelname)s - %(message)s',
+)
+
+class PrintLogger:
+    def __init__(self, logger):
+        self.logger = logger
+
+    def write(self, message):
+        if message.strip():
+            self.logger.info(message.strip())
+
+    def flush(self):
+        pass
+
+sys.stdout = PrintLogger(logging.getLogger())
+sys.stderr = PrintLogger(logging.getLogger())
+
 WEBAPP_IP = "192.168.8.112:8080"
 
 class TokenManager:
