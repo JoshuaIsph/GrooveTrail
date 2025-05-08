@@ -3,6 +3,7 @@ import requests
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import SQLAlchemyError
+import time
 from models import (
     Base,
     Cluster,
@@ -13,7 +14,7 @@ from models import (
 )
 
 # Configuration
-API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://api_manager:8000/sync")
+API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000/sync")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
 
 
@@ -192,22 +193,34 @@ def mock_server_response():
 
 
 # App entry point
-def initialize_app(use_mock=False):
+
+def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
     try:
         engine = init_db()
         Session = sessionmaker(bind=engine)
         session = Session()
 
-        data = mock_server_response() if use_mock else fetch_data_from_webserver()
+        retries = 0
+        data = None
+        time.sleep(retry_delay)
+        print("sleeping for 10 seconds before fetching data...")
+        while retries < max_retries:
+            data = mock_server_response() if use_mock else fetch_data_from_webserver()
+            if data:
+                break
+            else:
+                retries += 1
+                print(f"Retrying in {retry_delay} seconds... (Attempt {retries}/{max_retries})")
+                time.sleep(retry_delay)
 
         if data:
             save_cluster_data_to_database(session, data)
         else:
-            print("No data fetched. Initialization aborted.")
+            print("No data fetched after maximum retries. Initialization aborted.")
 
     except Exception as e:
         print(f"Error during initialization: {e}")
 
 
 if __name__ == "__main__":
-    initialize_app(use_mock=True)
+    initialize_app(use_mock=False)

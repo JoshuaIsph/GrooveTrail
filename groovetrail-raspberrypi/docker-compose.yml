@@ -50,6 +50,7 @@ services:
       - POSTGRES_USER=groovetrail
       - POSTGRES_PASSWORD=securepassword
       - POSTGRES_DB=groovetrail_db
+      - PYTHONUNBUFFERED=1
     ports:
       - "5432:5432"
     volumes:
@@ -64,7 +65,7 @@ services:
       - postgres-db
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
-      - API_SYNC_ENDPOINT=http://groovetrail-api:8000/sync
+      - PYTHONUNBUFFERED=1
     networks:
       - music-network
     volumes:

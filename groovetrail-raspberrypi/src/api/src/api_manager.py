@@ -47,6 +47,10 @@ def get_db_connection():
 # -------------------------------
 # Endpoints to control the music playback
 # -------------------------------
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.get("/")
 def root():
     """
@@ -456,7 +460,7 @@ def sync_with_webapp():
             }, response.status_code
     except requests.RequestException as e:
         print("Error while sending sync request:", e)
-        raise HTTPException(status_code=500, detail="Failed to connect to the webapp")
+        raise HTTPException(status_code=500, detail="Failed to connect to the webapp(not reached)")
     
 
 @app.get("/fetch-playlist/{playlist_id}")
