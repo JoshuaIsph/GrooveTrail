@@ -47,6 +47,10 @@ def get_db_connection():
 # -------------------------------
 # Endpoints to control the music playback
 # -------------------------------
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 @app.get("/")
 def root():
     """
@@ -757,25 +761,19 @@ def sync_with_webapp():
     try:
         response = requests.get(f"{WEBAPP_URL}/sync", timeout=5)
         if response.status_code == 200:
-            return {"message": "Sync request sent successfully", "response": response.json()}
-        print("API-Fehler, versuche Datenbank:", e)
-
-        # Fallback zur Datenbank
-        try:
-            conn = get_db_connection()
-            cur = conn.cursor()
-            cur.execute("SELECT status, start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
-            row = cur.fetchone()
-
-            if row is not None:
-                print("Status Nightmode aus der Datenbank geladen (Fallback).")
-                return {"nightModeEnabled": row[0], "source": "database"}
-            else:
-                raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden")
-
-        except Exception as db_error:
-            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
-            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+            return {
+                "message": "Sync request sent successfully",
+                "response": response.json()
+            }
+        else:
+            return {
+                "message": "Failed to sync with webapp",
+                "status_code": response.status_code
+            }, response.status_code
+    except requests.RequestException as e:
+        print("Error while sending sync request:", e)
+        raise HTTPException(status_code=500, detail="Failed to connect to the webapp(not reached)")
+    
 
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: str, conn):
