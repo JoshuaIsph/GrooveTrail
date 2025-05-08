@@ -11,6 +11,9 @@ SUPPORTED_FORMATS = (".mp3", ".wav")
 LOOP_PLAYLIST = True
 BLE_MANAGER_URL = "http://groovetrail-ble:8000/send_song_title"
 
+import logging
+import sys
+
 logging.basicConfig(
     filename="/var/log/groovetrail/groovetrail.log",
     level=logging.INFO,

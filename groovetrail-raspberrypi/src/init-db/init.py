@@ -16,6 +16,9 @@ from models import (
     SensorStation,
 )
 
+import logging
+import sys
+
 logging.basicConfig(
     filename="/var/log/groovetrail/groovetrail.log",
     level=logging.INFO,
