@@ -14,25 +14,28 @@ BLE_MANAGER_URL = "http://groovetrail-ble:8000/send_song_title"
 import logging
 import sys
 
-logging.basicConfig(
-    filename="/var/log/groovetrail/groovetrail.log",
-    level=logging.INFO,
-    format='[playback] %(asctime)s - %(levelname)s - %(message)s',
-)
+LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
 
-class PrintLogger:
-    def __init__(self, logger):
-        self.logger = logger
+if LOG_TO_FILE:
+    logging.basicConfig(
+        filename="/var/log/groovetrail/groovetrail.log",
+        level=logging.INFO,
+        format='[playback] %(asctime)s - %(levelname)s - %(message)s',
+    )
 
-    def write(self, message):
-        if message.strip():
-            self.logger.info(message.strip())
+    class PrintLogger:
+        def __init__(self, logger):
+            self.logger = logger
 
-    def flush(self):
-        pass
+        def write(self, message):
+            if message.strip():
+                self.logger.info(message.strip())
 
-sys.stdout = PrintLogger(logging.getLogger())
-sys.stderr = PrintLogger(logging.getLogger())
+        def flush(self):
+            pass
+
+    sys.stdout = PrintLogger(logging.getLogger())
+    sys.stderr = PrintLogger(logging.getLogger())
 
 app = Flask(__name__)
 

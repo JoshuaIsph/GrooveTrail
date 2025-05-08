@@ -11,41 +11,45 @@ from token_manager import TokenManager
 import logging
 import sys
 
-# Basis-Konfiguration für Root-Logger
-logging.basicConfig(
-    filename="/var/log/groovetrail/groovetrail.log",
-    level=logging.INFO,
-    format='[api] %(asctime)s - %(levelname)s - %(message)s',
-)
+LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
 
-logger = logging.getLogger()
+# Optional: stdout/stderr auf Logger umleiten – nur wenn LOG_TO_FILE aktiv
+if LOG_TO_FILE:
+    # Basis-Konfiguration für Root-Logger
+    logging.basicConfig(
+        filename="/var/log/groovetrail/groovetrail.log",
+        level=logging.INFO,
+        format='[api] %(asctime)s - %(levelname)s - %(message)s',
+    )
 
-# Formatter für manuelle Handler
-formatter = logging.Formatter('[api] %(asctime)s - %(levelname)s - %(message)s')
+    logger = logging.getLogger()
 
-# Uvicorn-spezifische Logger explizit konfigurieren
-for uvicorn_logger in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
-    handler = logging.FileHandler("/var/log/groovetrail/groovetrail.log")
-    handler.setFormatter(formatter)
-    uv_logger = logging.getLogger(uvicorn_logger)
-    uv_logger.handlers = []
-    uv_logger.addHandler(handler)
-    uv_logger.setLevel(logging.INFO)
+    # Formatter für manuelle Handler
+    formatter = logging.Formatter('[api] %(asctime)s - %(levelname)s - %(message)s')
 
-# stdout und stderr umleiten
-class PrintLogger:
-    def __init__(self, logger):
-        self.logger = logger
+    # Uvicorn-spezifische Logger explizit konfigurieren
+    for uvicorn_logger in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
+        handler = logging.FileHandler("/var/log/groovetrail/groovetrail.log")
+        handler.setFormatter(formatter)
+        uv_logger = logging.getLogger(uvicorn_logger)
+        uv_logger.handlers = []
+        uv_logger.addHandler(handler)
+        uv_logger.setLevel(logging.INFO)
 
-    def write(self, message):
-        if message.strip():
-            self.logger.info(message.strip())
+    # stdout und stderr umleiten
+    class PrintLogger:
+        def __init__(self, logger):
+            self.logger = logger
 
-    def flush(self):
-        pass
+        def write(self, message):
+            if message.strip():
+                self.logger.info(message.strip())
 
-sys.stdout = PrintLogger(logger)
-sys.stderr = PrintLogger(logger)
+        def flush(self):
+            pass
+
+    sys.stdout = PrintLogger(logger)
+    sys.stderr = PrintLogger(logger)
 
 
 app = FastAPI()
