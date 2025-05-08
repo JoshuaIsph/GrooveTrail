@@ -1,6 +1,7 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.SongDTO;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.mappers.SongMapper;
 import at.qe.skeleton.model.Song;
 import at.qe.skeleton.services.SongService;
@@ -53,17 +54,15 @@ public class SongController {
     @GetMapping("/{id}/file")
     public ResponseEntity<Resource> getSongFile(@PathVariable Long id) {
         try {
-            Resource resource = songService.getSongFile(id);
-
-            if (!resource.exists()) {
-                return ResponseEntity.notFound().build();
-            }
+            Resource resource = songService.getSongFile(id)
+                    .orElseThrow(() -> new EntityNotFoundException("Song file with ID " + id + " not found"));
 
             return ResponseEntity.ok()
                     .contentType(MediaType.parseMediaType("audio/mpeg"))
                     .contentLength(resource.contentLength())
                     .body(resource);
-
+        // TODO: handle this more gracefully
+        // the resource.contentLength() may throw an IOException
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }

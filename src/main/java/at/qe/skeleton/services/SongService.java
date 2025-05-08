@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.io.File;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 
@@ -33,16 +34,11 @@ public class SongService {
         this.userxRepository = userxRepository;
     }
 
-    public Resource getSongFile(Long id) {
-        Song song = songRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Song not found with id: " + id));
-        String filePath = song.getPath();
-        if (filePath == null) {
-            throw new EntityNotFoundException("Song with ID " + id + " has no file path set");
-        }
-        return new ClassPathResource(filePath);
+    public Optional<Resource> getSongFile(Long id) {
+        return songRepository.findById(id)
+                .map(Song::getPath)
+                .map(ClassPathResource::new);
     }
-
 
     public Optional<Song> loadSong(Long id) {
         return songRepository.findById(id);
