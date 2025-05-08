@@ -186,24 +186,33 @@ async def update_status_ecomode(request: Request):
 def start_playlist(playlist_id: int):
     try:
         conn = get_db_connection()
+        cur = conn.cursor()
 
-        # Fetch and save the playlist (this now happens in a separate function)
-        if fetch_and_save_playlist(playlist_id, UPLOAD_FOLDER, WEBAPP_URL, conn):
-            print(f"Playlist {playlist_id} fetched and saved successfully.")
+        # Check if the playlist already exists in the database
+        cur.execute("SELECT COUNT(*) FROM playlists WHERE id = %s;", (playlist_id,))
+        playlist_exists = cur.fetchone()[0] > 0
 
-            # Send a play request to the music player
-            playback_response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
-            if playback_response.status_code == 200:
-                return {"message": f"Playlist {playlist_id} started successfully"}
+        if not playlist_exists:
+            # Fetch and save the playlist if it doesn't exist
+            if fetch_and_save_playlist(playlist_id, UPLOAD_FOLDER, WEBAPP_URL, conn):
+                print(f"Playlist {playlist_id} fetched and saved successfully.")
             else:
-                raise HTTPException(status_code=playback_response.status_code, detail="Failed to start playback")
+                raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
         else:
-            raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
+            print(f"Playlist {playlist_id} already exists in the database. Skipping fetch.")
+
+        # Send a play request to the music player
+        playback_response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
+        if playback_response.status_code == 200:
+            return {"message": f"Playlist {playlist_id} started successfully"}
+        else:
+            raise HTTPException(status_code=playback_response.status_code, detail="Failed to start playback")
 
     except Exception as e:
         print(f"[!] Error: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
     finally:
+        cur.close()
         conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
