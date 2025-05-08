@@ -4,18 +4,35 @@ import requests
 from fastapi import FastAPI
 from typing import List
 from fastapi import HTTPException, Request
+from fastapi.responses import PlainTextResponse
 
 from token_manager import TokenManager
 
 import logging
 import sys
 
+# Basis-Konfiguration für Root-Logger
 logging.basicConfig(
     filename="/var/log/groovetrail/groovetrail.log",
     level=logging.INFO,
     format='[api] %(asctime)s - %(levelname)s - %(message)s',
 )
 
+logger = logging.getLogger()
+
+# Formatter für manuelle Handler
+formatter = logging.Formatter('[api] %(asctime)s - %(levelname)s - %(message)s')
+
+# Uvicorn-spezifische Logger explizit konfigurieren
+for uvicorn_logger in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
+    handler = logging.FileHandler("/var/log/groovetrail/groovetrail.log")
+    handler.setFormatter(formatter)
+    uv_logger = logging.getLogger(uvicorn_logger)
+    uv_logger.handlers = []
+    uv_logger.addHandler(handler)
+    uv_logger.setLevel(logging.INFO)
+
+# stdout und stderr umleiten
 class PrintLogger:
     def __init__(self, logger):
         self.logger = logger
@@ -27,8 +44,9 @@ class PrintLogger:
     def flush(self):
         pass
 
-sys.stdout = PrintLogger(logging.getLogger())
-sys.stderr = PrintLogger(logging.getLogger())
+sys.stdout = PrintLogger(logger)
+sys.stderr = PrintLogger(logger)
+
 
 app = FastAPI()
 
@@ -38,6 +56,9 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000"  # This is the name of the pla
 #Define the base URL of the webapp
 WEBAPP_URL = "http://192.168.8.112:8080"
 
+#Define path to the log file
+LOG_FILE_PATH = "/var/log/groovetrail/groovetrail.log"
+
 token_manager = TokenManager()
 # Get the DATABASE_URL environment variable (set in Docker Compose)
 DATABASE_URL = os.getenv("DATABASE_URL")
@@ -46,6 +67,18 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 def get_db_connection():
     conn = psycopg2.connect(DATABASE_URL)
     return conn
+
+# Endpoint to fetch log file content from today
+@app.get("/logs", response_class=PlainTextResponse)
+def read_log_file():
+    if not os.path.exists(LOG_FILE_PATH):
+        raise HTTPException(status_code=404, detail="Logdatei nicht gefunden.")
+
+    try:
+        with open(LOG_FILE_PATH, "r") as f:
+            return f.read()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
 
 # Endpoint to fetch all speakers
 @app.get("/speakers")

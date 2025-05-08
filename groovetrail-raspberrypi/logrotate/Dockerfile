@@ -3,6 +3,10 @@ FROM ubuntu:20.04
 # Installiere logrotate und cron
 RUN apt-get update && apt-get install -y logrotate cron
 
+# Installiere tzdata für Zeitzonen
+RUN apt-get update && apt-get install -y tzdata
+ENV TZ=Europe/Berlin
+
 # Kopiere deine Logrotate-Konfigurationsdatei
 COPY logrotate.conf /etc/logrotate.conf
 

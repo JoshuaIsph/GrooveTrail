@@ -7,7 +7,7 @@ import sys
 logging.basicConfig(
     filename="/var/log/groovetrail/groovetrail.log",
     level=logging.INFO,
-    format='[token] %(asctime)s - %(levelname)s - %(message)s',
+    format='[api] %(asctime)s - %(levelname)s - %(message)s',
 )
 
 class PrintLogger:
