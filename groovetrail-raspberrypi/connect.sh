@@ -1,39 +1,55 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
-# Replace this with your speaker's MAC address
-DEVICE_MAC="2C:FD:B4:95:14:D3"
+set -e
 
-echo "[+] Starting Bluetooth setup for device: $DEVICE_MAC"
+CONFIG_FILE="./conf/conf.yaml"
 
-# Turn on Bluetooth if it's off
-echo "[+] Powering on Bluetooth..."
+echo "[+] Lade MAC-Adressen aus: $CONFIG_FILE"
+
+# Extract MAC addresses manually (basic YAML parsing)
+MACS=()
+while IFS= read -r line; do
+    if [[ "$line" =~ mac:\ \"([^\"]+)\" ]]; then
+        MAC="${BASH_REMATCH[1]}"
+        MACS+=("$MAC")
+    fi
+done < "$CONFIG_FILE"
+
+if [ ${#MACS[@]} -eq 0 ]; then
+    echo "[!] Keine Lautsprecher in der Konfiguration gefunden."
+    exit 1
+fi
+
+echo "[+] Gefundene Geräte:"
+printf ' - %s\n' "${MACS[@]}"
+
+# Power on Bluetooth
+echo "[+] Aktiviere Bluetooth..."
 bluetoothctl << EOF
 power on
 EOF
 
-# Make sure the agent is on (to handle pairing)
-echo "[+] Setting agent to NoInputNoOutput..."
+# Set up agent
+echo "[+] Setze Agent auf NoInputNoOutput..."
 bluetoothctl << EOF
 agent NoInputNoOutput
 default-agent
 EOF
 
-# Pair with the device
-echo "[+] Pairing with the device..."
-bluetoothctl << EOF
+# Connect to each MAC
+for DEVICE_MAC in "${MACS[@]}"; do
+    echo ""
+    echo "[+] Verbinde mit Gerät: $DEVICE_MAC"
+
+    bluetoothctl << EOF
 pair $DEVICE_MAC
-EOF
-
-# Trust the device so it auto-connects in the future
-echo "[+] Trusting the device..."
-bluetoothctl << EOF
 trust $DEVICE_MAC
-EOF
-
-# Connect to the device
-echo "[+] Connecting to the device..."
-bluetoothctl << EOF
 connect $DEVICE_MAC
 EOF
 
-echo "[+] Bluetooth setup complete!"
+    echo "[✓] Gerät $DEVICE_MAC konfiguriert."
+done
+
+echo ""
+echo "[✓] Alle Lautsprecher wurden verbunden (sofern erreichbar)."
+echo "[✓] Bluetooth-Verbindung abgeschlossen."
