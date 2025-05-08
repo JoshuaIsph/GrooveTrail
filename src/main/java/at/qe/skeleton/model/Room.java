@@ -28,20 +28,17 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
     @JoinColumn(name = "building_id", nullable = false)
     private  Building building;
 
+    public List<SensorStation> getSensorStations() {
+        return sensorStations;
+    }
+
+    public void setSensorStations(List<SensorStation> sensorStations) {
+        this.sensorStations = sensorStations;
+    }
+
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<SensorStation> sensorStations;
 
-    @ManyToOne(optional = false)
-    @JoinColumn(name = "raspberry_id", nullable = false)
-    private Raspberry raspberry;
-
-    public Raspberry getRaspberry() {
-        return raspberry;
-    }
-
-    public void setRaspberry(Raspberry raspberry) {
-        this.raspberry = raspberry;
-    }
 
     public Building getBuilding() {
         return building;

@@ -15,17 +15,10 @@ import java.time.Duration;
 @RestController
 @RequestMapping("/api/playback")
 public class PlaybackController {
-    private final ClusterService clusterService;
-    private final PlaylistService playlistService;
-    private final RaspberryService raspberryService;
     private final PlaybackService playbackService;
 
     @Autowired
-    public PlaybackController(ClusterService clusterService, PlaylistService playlistService,
-            RaspberryService raspberryService, PlaybackService playbackService) {
-        this.clusterService = clusterService;
-        this.playlistService = playlistService;
-        this.raspberryService = raspberryService;
+    public PlaybackController(PlaybackService playbackService) {
         this.playbackService = playbackService;
     }
 
@@ -42,9 +35,10 @@ public class PlaybackController {
         return ResponseEntity.ok("Timeout duration set to " + seconds + " seconds");
     }
 
+    //todo: enum for flag
     @PostMapping("/start")
-    public ResponseEntity<String> startPlayback(@RequestParam Long roomId, @RequestParam Long playlistId) {
-        playbackService.startPlaybackWithTimeout(roomId, playlistId);
+    public ResponseEntity<String> startPlayback(@RequestParam Long roomId) {
+        playbackService.startPlaybackWithTimeout(roomId, true);
         return ResponseEntity.ok("Playback started for room: " + roomId);
     }
 

@@ -8,8 +8,4 @@ import java.util.Optional;
 
 
 public interface RoomRepository extends AbstractRepository<Room, Long>{
-    List<Room> findByRaspberry(Raspberry raspberry);
-    List<Room> findByRaspberryId(Long raspberryId);
-    Optional<Room> findByIdAndRaspberry(Long id, Raspberry raspberry);
-
 }

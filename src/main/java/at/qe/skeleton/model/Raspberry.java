@@ -22,20 +22,20 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
     @JoinColumn(name = "cluster_id", nullable = false)
     private Cluster cluster;
 
-    private String ipAddress;
-
-    public List<Room> getRooms() {
-        return rooms;
+    public List<SensorStation> getSensorStations() {
+        return sensorStations;
     }
 
-    public void setRooms(List<Room> rooms) {
-        this.rooms = rooms;
+    public void setSensorStations(List<SensorStation> sensorStations) {
+        this.sensorStations = sensorStations;
     }
 
     @OneToMany(mappedBy = "raspberry", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Room> rooms;
+    private List<SensorStation> sensorStations;
 
 
+
+    private String ipAddress;
 
     public String getIpAddress() {
         return ipAddress;
