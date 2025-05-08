@@ -14,7 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -101,8 +101,8 @@ public class BuildingServiceTest {
         Room room = new Room();
         room.setBuilding(building);
         room.setNightModeEnabled(false);
-        room.setNightStartTime(LocalDateTime.of(2025, 1, 1, 22, 0));
-        room.setNightEndTime(LocalDateTime.of(2025, 1, 2, 6, 0));
+        room.setNightStartTime(LocalTime.of( 1, 1, 22, 0));
+        room.setNightEndTime(LocalTime.of( 1, 2, 6, 0));
         return roomRepository.save(room);
     }
 

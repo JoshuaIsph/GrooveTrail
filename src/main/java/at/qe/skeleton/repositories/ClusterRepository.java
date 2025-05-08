@@ -17,4 +17,6 @@ public interface ClusterRepository extends AbstractRepository<Cluster, Long> {
 	List<Cluster> findByName(String name);
 
 	List<Cluster> findByNetId(Long netId);
+
+	List<Cluster> findByDefaultPlaylistIdOrCurrentPlaylistId(Long defaultPlaylistId, Long currentPlaylistId);
 }

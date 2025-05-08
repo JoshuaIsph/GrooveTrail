@@ -8,11 +8,25 @@
 #define BUTTON_MODI 5
 #define BUTTON_NIGHTMODE 6
 
-BLEService motionService("12345678-1234-5678-1234-56789abcdef0"); // Eindeutige UUID
-BLEByteCharacteristic motionCharacteristic("87654321-4321-8765-4321-abcdef123456", BLERead | BLENotify);
-BLEByteCharacteristic buttonCharacteristic("43218765-8765-4321-8765-abcdef654321", BLERead | BLENotify);
-BLECharacteristic songTitleCharacteristic("12345678-1234-5678-1234-56789abcdef0", BLEWrite, 50);
-BLECharacteristic infoCharacteristic("abcdef01-2345-6789-abcd-ef0123456789", BLEWrite | BLERead, 50); 
+#define ROOM_ID "000000000001"
+String serviceUUID_prefix = "12345678-1234-5678-1234-"; 
+String motionUUID_prefix = "87654321-4321-8765-4321-";
+String buttonUUID_prefix = "43218765-8765-4321-8765-";
+String songTitleUUID_prefix = "12345678-1234-5678-abcd-";
+String infoUUID_prefix = "abcdef01-2345-6789-abcd-";
+
+
+String bleUUID = serviceUUID_prefix + String(ROOM_ID);
+String motionUUID = motionUUID_prefix + String(ROOM_ID);
+String buttonUUID = buttonUUID_prefix + String(ROOM_ID);
+String songTitleUUID = songTitleUUID_prefix + String(ROOM_ID);
+String infoUUID = infoUUID_prefix + String(ROOM_ID);
+
+BLEService bleService(bleUUID.c_str()); // Eindeutige UUID
+BLEByteCharacteristic motionCharacteristic(motionUUID.c_str(), BLERead | BLENotify);
+BLEByteCharacteristic buttonCharacteristic(buttonUUID.c_str(), BLERead | BLENotify);
+BLECharacteristic songTitleCharacteristic(songTitleUUID.c_str(), BLEWrite, 50);
+BLECharacteristic infoCharacteristic(infoUUID.c_str(), BLEWrite | BLERead, 50); 
 
 int lastMotionState = LOW; // Speichert den letzten Zustand des PIR-Sensors
 String currentSongTitle = ""; // Variable zum Speichern des aktuellen Songtitels
@@ -42,13 +56,13 @@ void setup() {
     }
 
     BLE.setLocalName("GrooveTrailSensor");
-    BLE.setAdvertisedService(motionService);
+    BLE.setAdvertisedService(bleService);
 
-    motionService.addCharacteristic(motionCharacteristic);
-    motionService.addCharacteristic(buttonCharacteristic);
-    motionService.addCharacteristic(songTitleCharacteristic); 
-    motionService.addCharacteristic(infoCharacteristic);
-    BLE.addService(motionService);
+    bleService.addCharacteristic(motionCharacteristic);
+    bleService.addCharacteristic(buttonCharacteristic);
+    bleService.addCharacteristic(songTitleCharacteristic); 
+    bleService.addCharacteristic(infoCharacteristic);
+    BLE.addService(bleService);
 
     BLE.advertise();
     Serial.println("BLE gestartet, warte auf Verbindung...");
@@ -124,7 +138,7 @@ void loop() {
                 Serial.println("Toggle Nightmode gedrückt");
                 delay(1000); // Debounce-Time
             }
-
+            
             delay(100);
         }
 
