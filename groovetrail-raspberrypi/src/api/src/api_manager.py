@@ -428,6 +428,7 @@ def fetch_nightmode_info(room_id: str):
     - Tries the local database first for fast access.
     - If not found, fetches from the external webapp API and saves the result locally.
     """
+
 def fetch_nightmode_status_info(room_id: str):
     try:
         conn = get_db_connection()
@@ -494,39 +495,6 @@ def fetch_nightmode_status_info(room_id: str):
     except Exception as e:
         print("Fehler beim Abrufen der Nightmode-Info:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-       
-@app.get("/sync")
-def sync_with_webapp():
-    """
-    Mock endpoint to send a sync request to the webapp.
-    - Sends a GET request to the `/sync` endpoint of the webapp.
-    - Returns the response from the webapp or an error message if the request fails.
-    """
-    print("Sending sync request to the webapp...")
-    try:
-        response = requests.get(f"{WEBAPP_URL}/sync", timeout=5)
-        if response.status_code == 200:
-            return {"message": "Sync request sent successfully", "response": response.json()}
-        print("API-Fehler, versuche Datenbank:", e)
-
-        # Fallback zur Datenbank
-        try:
-            conn = get_db_connection()
-            cur = conn.cursor()
-            cur.execute("SELECT status, start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
-            row = cur.fetchone()
-
-            if row is not None:
-                print("Status Nightmode aus der Datenbank geladen (Fallback).")
-                return {"nightModeEnabled": row[0], "source": "database"}
-            else:
-                raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden")
-
-        except Exception as db_error:
-            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
-            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
-
-
 
 @app.get("/nightmode-time-info/{room_id}")
 def fetch_nightmode_time_info(room_id: str):
@@ -607,6 +575,7 @@ def fetch_nightmode_time_info(room_id: str):
 
 
 @app.get("/ecomode-info")
+
 def fetch_ecomode_info():
     try:
         conn = get_db_connection()
@@ -625,115 +594,7 @@ def fetch_ecomode_info():
     except Exception as e:
         print("Fehler beim Abrufen der EcoMode-Info:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-
-
-@app.get("/fetch-playlist/{playlist_id}")
-def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: str, conn):
-    """
-    Fetches a playlist from the webserver and saves it to the database with its songs.
-    - Fetches the playlist and song data from the webserver.
-    - Saves the playlist and songs to the database.
-    - Downloads the MP3 files for the songs and saves them to the specified folder.
-
-    Args:
-        playlist_id (int): The ID of the playlist to fetch and save.
-        upload_folder (str): The directory where MP3 files should be saved.
-        webapp_url (str): The base URL of the web application from where the playlist is fetched.
-        conn (psycopg2.extensions.connection): The database connection to execute SQL commands.
-
-    Returns:
-        bool: Returns True if the playlist was successfully fetched and saved.
-    """
-    try:
-        # Fetch the playlist from the webserver
-        response = requests.get(f"{webapp_url}/api/playlists/{playlist_id}")
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
-
-        playlist_data = response.json()
-
-        # Step 1: Insert the playlist into the database
-        cur = conn.cursor()
-        cur.execute(
-            """
-            INSERT INTO playlists (id, name, description, state)
-            VALUES (%s, %s, %s, %s)
-            ON CONFLICT (id) DO NOTHING;
-            """,
-            (
-                playlist_data["id"],
-                playlist_data["name"],
-                playlist_data.get("description"),
-                playlist_data.get("state"),
-            )
-        )
-
-        # Step 2: Process each song and download its MP3 file
-        for song in playlist_data.get("songs", []):
-            title = song.get("title") or song.get("name")
-            artist = song.get("artist", "Unknown Artist")
-            song_id = song["id"]
-            duration = song.get("duration_seconds", 0)
-            mp3_url = song.get("mp3_url")
-
-            # Skip if title or URL is missing
-            if not title or not mp3_url:
-                print(f"[!] Skipping song {song_id} (missing title or mp3_url)")
-                continue
-
-            # Download MP3
-            try:
-                mp3_response = requests.get(mp3_url, stream=True)
-                if mp3_response.status_code == 200:
-                    file_location = os.path.join(upload_folder, f"{playlist_id}_{song_id}.mp3")
-                    with open(file_location, "wb") as f:
-                        for chunk in mp3_response.iter_content(chunk_size=8192):
-                            f.write(chunk)
-                    print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
-                else:
-                    print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
-                    continue
-            except Exception as e:
-                print(f"[!] Exception downloading MP3 for song {song_id}: {e}")
-                continue
-
-            # Step 3: Insert song metadata into the database
-
-        # Überprüfen, ob bereits ein Eintrag für die gegebene room_id existiert
-        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
-        existing_entry = cur.fetchone()
-
-        if existing_entry:
-            # Eintrag existiert, also Update des Status
-            cur.execute(
-                "UPDATE nightmodes SET status = %s WHERE room_id = %s;",
-                (status, room_id)
-            )
-            conn.commit()
-            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
-        else:
-            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
-            cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
-                (status, room_id)
-            )
-            conn.commit()
-            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
-
-        # Ressourcen freigeben
-        cur.close()
-        conn.close()
-
-        return {
-            "message": message,
-            "room_id": room_id,
-            "new_status": status
-        }
-
-    except Exception as e:
-        print("Fehler beim Aktualisieren des NightMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
+       
 @app.put("/nightmode-times")
 async def update_nightmode_times(request: Request):
     try:
@@ -880,3 +741,145 @@ async def update_next_timed_playback_times(request: Request):
     except Exception as e:
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
+
+
+# -------------------------------
+# WebApp Sync Endpoint
+# -------------------------------
+@app.get("/sync")
+def sync_with_webapp():
+    """
+    Mock endpoint to send a sync request to the webapp.
+    - Sends a GET request to the `/sync` endpoint of the webapp.
+    - Returns the response from the webapp or an error message if the request fails.
+    """
+    print("Sending sync request to the webapp...")
+    try:
+        response = requests.get(f"{WEBAPP_URL}/sync", timeout=5)
+        if response.status_code == 200:
+            return {"message": "Sync request sent successfully", "response": response.json()}
+        print("API-Fehler, versuche Datenbank:", e)
+
+        # Fallback zur Datenbank
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT status, start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
+            row = cur.fetchone()
+
+            if row is not None:
+                print("Status Nightmode aus der Datenbank geladen (Fallback).")
+                return {"nightModeEnabled": row[0], "source": "database"}
+            else:
+                raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden")
+
+        except Exception as db_error:
+            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+
+@app.get("/fetch-playlist/{playlist_id}")
+def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: str, conn):
+    """
+    Fetches a playlist from the webserver and saves it to the database with its songs.
+    - Fetches the playlist and song data from the webserver.
+    - Saves the playlist and songs to the database.
+    - Downloads the MP3 files for the songs and saves them to the specified folder.
+
+    Args:
+        playlist_id (int): The ID of the playlist to fetch and save.
+        upload_folder (str): The directory where MP3 files should be saved.
+        webapp_url (str): The base URL of the web application from where the playlist is fetched.
+        conn (psycopg2.extensions.connection): The database connection to execute SQL commands.
+
+    Returns:
+        bool: Returns True if the playlist was successfully fetched and saved.
+    """
+    try:
+        # Fetch the playlist from the webserver
+        response = requests.get(f"{webapp_url}/api/playlists/{playlist_id}")
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
+
+        playlist_data = response.json()
+
+        # Step 1: Insert the playlist into the database
+        cur = conn.cursor()
+        cur.execute(
+            """
+            INSERT INTO playlists (id, name, description, state)
+            VALUES (%s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING;
+            """,
+            (
+                playlist_data["id"],
+                playlist_data["name"],
+                playlist_data.get("description"),
+                playlist_data.get("state"),
+            )
+        )
+
+        # Step 2: Process each song and download its MP3 file
+        for song in playlist_data.get("songs", []):
+            title = song.get("title") or song.get("name")
+            artist = song.get("artist", "Unknown Artist")
+            song_id = song["id"]
+            duration = song.get("duration_seconds", 0)
+            mp3_url = song.get("mp3_url")
+
+            # Skip if title or URL is missing
+            if not title or not mp3_url:
+                print(f"[!] Skipping song {song_id} (missing title or mp3_url)")
+                continue
+
+            # Download MP3
+            try:
+                mp3_response = requests.get(mp3_url, stream=True)
+                if mp3_response.status_code == 200:
+                    file_location = os.path.join(upload_folder, f"{playlist_id}_{song_id}.mp3")
+                    with open(file_location, "wb") as f:
+                        for chunk in mp3_response.iter_content(chunk_size=8192):
+                            f.write(chunk)
+                    print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
+                else:
+                    print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
+                    continue
+            except Exception as e:
+                print(f"[!] Exception downloading MP3 for song {song_id}: {e}")
+                continue
+
+            # Step 3: Insert song metadata into the database
+
+        # Überprüfen, ob bereits ein Eintrag für die gegebene room_id existiert
+        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
+        existing_entry = cur.fetchone()
+
+        if existing_entry:
+            # Eintrag existiert, also Update des Status
+            cur.execute(
+                "UPDATE nightmodes SET status = %s WHERE room_id = %s;",
+                (status, room_id)
+            )
+            conn.commit()
+            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
+        else:
+            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
+                (status, room_id)
+            )
+            conn.commit()
+            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
+
+        # Ressourcen freigeben
+        cur.close()
+        conn.close()
+
+        return {
+            "message": message,
+            "room_id": room_id,
+            "new_status": status
+        }
+
+    except Exception as e:
+        print("Fehler beim Aktualisieren des NightMode-Status:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
