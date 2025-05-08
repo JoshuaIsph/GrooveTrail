@@ -7,6 +7,30 @@ from flask import Flask, request, jsonify
 import threading
 import time
 
+import logging
+import sys
+
+logging.basicConfig(
+    filename="/var/log/groovetrail/api.log",
+    level=logging.INFO,
+    format='[api] %(asctime)s - %(levelname)s - %(message)s',
+)
+
+class PrintLogger:
+    def __init__(self, logger):
+        self.logger = logger
+
+    def write(self, message):
+        if message.strip():
+            self.logger.info(message.strip())
+
+    def flush(self):
+        pass
+
+sys.stdout = PrintLogger(logging.getLogger())
+sys.stderr = PrintLogger(logging.getLogger())
+
+
 app = Flask(__name__)
 
 #TODO: data from database
