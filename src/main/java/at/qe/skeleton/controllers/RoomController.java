@@ -4,6 +4,7 @@ import at.qe.skeleton.dtos.RoomDTO;
 import at.qe.skeleton.mappers.RoomMapper;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.services.RoomService;
+import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -40,15 +41,29 @@ public class RoomController {
         return ResponseEntity.ok(roomMapper.mapTo(updatedRoom));
     }
 
-    @GetMapping("/{id}/night-schedule")
-    public ResponseEntity<RoomDTO> updateNightSchedule(
-            @PathVariable Long id,
-            @RequestBody RoomDTO roomDTO) {
-        Room updatedRoom = roomService.updateNightSchedule(
-                id,
-                roomDTO.nightStartTime(),
-                roomDTO.nightEndTime()
-        );
-        return ResponseEntity.ok(roomMapper.mapTo(updatedRoom));
+    @GetMapping("/{id}/nightmode-status")
+    public ResponseEntity<RoomDTO> getNightModeStatus(@PathVariable Long id) {
+        Room room = roomService.getNightModeStatus(id);
+        return ResponseEntity.ok(roomMapper.mapTo(room));
     }
+
+
+    @GetMapping("/{id}/night-schedule")
+    public ResponseEntity<RoomDTO> getNightSchedule(@PathVariable Long id) {
+        Room room = roomService.getNightSchedule(id);
+        return ResponseEntity.ok(roomMapper.mapTo(room));
+    }
+
+
+//    @GetMapping("/{id}/night-schedule")
+//    public ResponseEntity<RoomDTO> updateNightSchedule(
+//            @PathVariable Long id,
+//            @RequestBody RoomDTO roomDTO) {
+//        Room updatedRoom = roomService.updateNightSchedule(
+//                id,
+//                roomDTO.nightStartTime(),
+//                roomDTO.nightEndTime()
+//        );
+//        return ResponseEntity.ok(roomMapper.mapTo(updatedRoom));
+//    }
 }

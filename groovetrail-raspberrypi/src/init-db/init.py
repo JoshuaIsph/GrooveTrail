@@ -19,36 +19,48 @@ from models import (
 # Load configuration from conf.yml
 def load_config():
     # Get the path to the conf.yml file located in /app/conf/
-    config_path = os.path.join(os.path.dirname(__file__), 'conf', 'conf.yml')
+    config_path = os.path.join(os.path.dirname(__file__), 'conf', 'conf.yaml')
 
 
     with open(config_path, 'r') as f:
         return yaml.safe_load(f)
     
-# Insert Bluetooth configuration into the database (with room association set to NULL)
-def load_bluetooth_config(session, config):
-    # Get Bluetooth information from the YAML
-    bluetooth_device_name = config.get("bluetooth", {}).get("device_name", "")
-    bluetooth_mac_address = config.get("bluetooth", {}).get("mac_address", "")
+# Insert all speakers from the YAML configuration into the database
+def load_speakers_config(session, config):
+    # Get the list of speakers from the YAML
+    speakers = config.get("speakers", [])
 
-    # Check if a speaker with the same MAC address already exists
-    existing_speaker = session.query(Speaker).filter_by(bluetooth_mac_address=bluetooth_mac_address).first()
-    
-    if existing_speaker:
-        print(f"Bluetooth device '{bluetooth_device_name}' with MAC '{bluetooth_mac_address}' already exists in the database.")
+    if not speakers:
+        print("[!] No speakers found in the configuration.")
         return
 
-    # Create new Speaker entry
-    speaker = Speaker(
-        name=bluetooth_device_name,
-        room_id=None,
-        bluetooth_mac_address=bluetooth_mac_address,
-    )
+    for speaker_data in speakers:
+        mac_address = speaker_data.get("mac", "")
+        name = speaker_data.get("name", "")
 
-    session.add(speaker)
+        if not mac_address or not name:
+            print("[!] Skipping invalid speaker entry (missing MAC or name).")
+            continue
+
+        # Check if a speaker with the same MAC address already exists
+        existing_speaker = session.query(Speaker).filter_by(bluetooth_mac_address=mac_address).first()
+
+        if existing_speaker:
+            print(f"[!] Speaker '{name}' with MAC '{mac_address}' already exists in the database.")
+            continue
+
+        # Create a new Speaker entry
+        speaker = Speaker(
+            name=name,
+            room_id=None,  # Room association can be updated later
+            bluetooth_mac_address=mac_address,
+        )
+
+        session.add(speaker)
+        print(f"[+] Added speaker '{name}' with MAC '{mac_address}' to the database.")
+
     session.commit()
-    print(f"Bluetooth configuration for device '{bluetooth_device_name}' loaded into the database.")
-
+    print("[✓] All speakers from the configuration have been loaded into the database.")
 
 
 
@@ -141,7 +153,7 @@ def initialize_app():
     session = Session()
 
     # Load Bluetooth configuration into the database
-    load_bluetooth_config(session, config)
+    load_speakers_config(session, config)
 
     # Populate with mock data 
     #Can be commented out not to load new on container restart !!!!!!

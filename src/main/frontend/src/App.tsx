@@ -6,7 +6,7 @@
 import { PrivateRoute, RoleProtectedRoute } from '@/components';
 import { UserProvider } from '@/Contexts';
 import { UserxRole } from '@/generated-skeleton-api';
-import { HomePageRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from '@/routes';
+import { AdminRoute, DashboardRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from '@/routes';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 
@@ -24,24 +24,28 @@ const App: React.FC = () => {
 						{/* Authentication Protected Routes */}
 						<Route element={<PrivateRoute />}>
 							<Route
-								path={HomePageRoute.url}
-								Component={HomePageRoute.component}
-							/>
-
-							<Route
 								path={LogoutsRoute.url}
 								Component={LogoutsRoute.component}
 							/>
 
+							<Route
+								path={DashboardRoute.url}
+								Component={DashboardRoute.component}
+							/>
 							{/* Role Protected Routes */}
 							<Route
 								element={
 									<RoleProtectedRoute
-										roles={[UserxRole.ADMIN, UserxRole.MANAGER]}
+										roles={[UserxRole.NET_ADMIN, UserxRole.SYSTEM_ADMIN]}
 										matchAll={false}
 									/>
 								}
 							>
+								<Route
+									path={AdminRoute.url}
+									Component={AdminRoute.component}
+								/>
+
 								<Route
 									path={ManageUsersRoute.url}
 									Component={ManageUsersRoute.component}

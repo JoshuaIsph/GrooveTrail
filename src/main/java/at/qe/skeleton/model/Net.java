@@ -36,6 +36,10 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
         return id;
     }
 
+    public void setId(Long id) {
+        this.id = id;
+    }
+
     @Override
     public boolean isNew() {
         return this.id == null;

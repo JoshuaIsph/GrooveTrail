@@ -1,0 +1,97 @@
+import { PlaylistResponseDTO, PlaylistResponseDTOStateEnum } from '@/generated-skeleton-api';
+import { formatDuration } from '@/utilities';
+import { MoreHorizontal, PlayCircle, Trash2 } from 'lucide-react';
+import {
+	Button,
+	Card,
+	CardContent,
+	CardFooter,
+	CardHeader,
+	CardTitle,
+	DropdownMenu,
+	DropdownMenuContent,
+	DropdownMenuItem,
+	DropdownMenuTrigger,
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from '../ui';
+
+const stateColorMap: Record<PlaylistResponseDTOStateEnum, string> = {
+	DRAFT: 'bg-gray-400',
+	PRIVATE: 'bg-yellow-500',
+	PUBLIC: 'bg-green-500',
+};
+
+type TPlaylistCardProps = {
+	playlist: PlaylistResponseDTO;
+	onPlay: (playlist: PlaylistResponseDTO) => void;
+	onDelete: (playlist: PlaylistResponseDTO) => void;
+};
+
+export function PlaylistCard({ playlist, onPlay, onDelete }: TPlaylistCardProps) {
+	return (
+		<Card className="overflow-hidden">
+			<CardHeader className="pb-2">
+				<div className="flex items-start justify-between">
+					<div className="flex items-center space-x-2">
+						{playlist.state && (
+							<TooltipProvider>
+								<Tooltip>
+									<TooltipTrigger asChild>
+										<span className={`h-3 w-3 rounded-full ${stateColorMap[playlist.state]}`} />
+									</TooltipTrigger>
+									<TooltipContent>
+										<p className="capitalize">{playlist.state.toLowerCase()}</p>
+									</TooltipContent>
+								</Tooltip>
+							</TooltipProvider>
+						)}
+						<CardTitle className="text-xl">{playlist.name}</CardTitle>
+					</div>
+
+					<DropdownMenu>
+						<DropdownMenuTrigger asChild>
+							<Button
+								variant="ghost"
+								size="icon"
+							>
+								<MoreHorizontal className="h-5 w-5" />
+							</Button>
+						</DropdownMenuTrigger>
+						<DropdownMenuContent align="end">
+							<DropdownMenuItem onClick={() => onPlay(playlist)}>
+								<PlayCircle className="mr-2 h-4 w-4" />
+								Play
+							</DropdownMenuItem>
+							<DropdownMenuItem onClick={() => onDelete(playlist)}>
+								<Trash2 className="mr-2 h-4 w-4" />
+								Delete
+							</DropdownMenuItem>
+						</DropdownMenuContent>
+					</DropdownMenu>
+				</div>
+			</CardHeader>
+
+			<CardContent>
+				<p className="text-sm text-muted-foreground">{playlist.description}</p>
+				<div className="mt-4 flex items-center text-sm text-muted-foreground">
+					<span>{playlist?.songs?.length ?? 0} songs</span>
+					<span className="mx-2">•</span>
+					<span>{formatDuration(playlist?.songs)}</span>
+				</div>
+			</CardContent>
+			<CardFooter className="pb-4 pt-2">
+				<Button
+					variant="outline"
+					className="w-full"
+					onClick={() => onPlay(playlist)}
+				>
+					<PlayCircle className="mr-2 h-4 w-4" />
+					Play Playlist
+				</Button>
+			</CardFooter>
+		</Card>
+	);
+}

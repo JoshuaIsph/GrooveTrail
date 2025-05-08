@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
-import java.time.LocalDateTime;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Objects;
 
@@ -19,17 +19,26 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
     private boolean nightModeEnabled = false;
 
     @Column(nullable = false)
-    private LocalDateTime nightStartTime;
+    private LocalTime nightStartTime;
 
     @Column(nullable = false)
-    private LocalDateTime nightEndTime;
+    private LocalTime nightEndTime;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "building_id", nullable = false)
     private  Building building;
 
+    public List<SensorStation> getSensorStations() {
+        return sensorStations;
+    }
+
+    public void setSensorStations(List<SensorStation> sensorStations) {
+        this.sensorStations = sensorStations;
+    }
+
     @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<SensorStation> sensorStations;
+
 
     public Building getBuilding() {
         return building;
@@ -52,19 +61,19 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
         this.id = id;
     }
 
-    public LocalDateTime getNightStartTime() {
+    public LocalTime getNightStartTime() {
         return nightStartTime;
     }
 
-    public void setNightStartTime(LocalDateTime nightStartTime) {
+    public void setNightStartTime(LocalTime nightStartTime) {
         this.nightStartTime = nightStartTime;
     }
 
-    public LocalDateTime getNightEndTime() {
+    public LocalTime getNightEndTime() {
         return nightEndTime;
     }
 
-    public void setNightEndTime(LocalDateTime nightEndTime) {
+    public void setNightEndTime(LocalTime nightEndTime) {
         this.nightEndTime = nightEndTime;
     }
 
