@@ -14,9 +14,12 @@ from models import (
 )
 
 # Configuration
-API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000/sync")
-DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
 
+API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
+# -------------------------------
+# Helper Functions
+# -------------------------------
 
 # Database initialization
 def init_db():
@@ -28,7 +31,7 @@ def init_db():
 def fetch_data_from_webserver():
     try:
         print(f"Fetching data from {API_SYNC_ENDPOINT}...")
-        response = requests.get(API_SYNC_ENDPOINT, timeout=10)
+        response = requests.get(API_SYNC_ENDPOINT+"/sync", timeout=10)
         response.raise_for_status()
         print("Data successfully fetched from the web server.")
         return response.json()
@@ -36,54 +39,7 @@ def fetch_data_from_webserver():
         print(f"Error connecting to the web server: {e}")
         return None
 
-def save_playlist(session, playlist_data):
-    # Try to retrieve existing playlist from the DB
-    existing_playlist = session.get(Playlist, playlist_data["id"])
 
-    if existing_playlist:
-        # Update fields
-        existing_playlist.name = playlist_data["name"]
-        existing_playlist.description = playlist_data.get("description")
-        existing_playlist.state = playlist_data.get("state")
-        playlist = existing_playlist
-    else:
-        # Create new if not found
-        playlist = Playlist(
-            id=playlist_data["id"],
-            name=playlist_data["name"],
-            description=playlist_data.get("description"),
-            state=playlist_data.get("state")
-        )
-        session.add(playlist)
-
-    # Clear and re-add songs to ensure accurate sync
-    playlist.songs.clear()
-
-    for song_data in playlist_data.get("songs", []):
-        title = song_data.get("title") or song_data.get("name")
-        if not title:
-            raise ValueError(f"Missing title or name in song data: {song_data}")
-
-        # Try to retrieve existing song or create new
-        song = session.get(Song, song_data["id"])
-        if song:
-            song.title = title
-            song.artist = song_data.get("artist", "Unknown Artist")
-            song.duration_seconds = song_data.get("duration_seconds") or int(song_data.get("duration", 0))
-        else:
-            song = Song(
-                id=song_data["id"],
-                title=title,
-                artist=song_data.get("artist", "Unknown Artist"),
-                duration_seconds=song_data.get("duration_seconds") or int(song_data.get("duration", 0))
-            )
-            session.add(song)
-
-        playlist.songs.append(song)
-
-    return playlist
-
-# Save all cluster-related data
 def save_cluster_data_to_database(session, data):
     try:
         if "clusterId" not in data:
@@ -95,29 +51,32 @@ def save_cluster_data_to_database(session, data):
         )
         session.merge(cluster)
 
+        # Fetch and save default playlist
         if "defaultPlaylist" in data:
-            save_playlist(session, data["defaultPlaylist"])
+            print("request fetch playlist...")
+            playlist_id = data["defaultPlaylist"]["id"]
+            requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
+
 
         if "currentPlaylist" in data:
-            save_playlist(session, data["currentPlaylist"])
+            print("request fetch playlist...")
+            playlist_id = data["defaultPlaylist"]["id"]
+            requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
 
+        # Timed Playback
         if "timedPlayback" in data:
             tp = data["timedPlayback"]
-
-            # Create the room if it doesn't exist
             room_id = tp["room_id"]
             if not session.get(Room, room_id):
-                room = Room(id=room_id, name=f"Room {room_id}")
-                session.add(room)
+                session.add(Room(id=room_id, name=f"Room {room_id}"))
 
-            timed_playback = TimedPlayback(
+            session.merge(TimedPlayback(
                 id=tp["id"],
                 start_time=tp["start_time"],
                 end_time=tp["end_time"],
                 room_id=room_id,
                 playlist_id=tp["playlist_id"]
-            )
-            session.merge(timed_playback)
+            ))
 
         session.commit()
         print("Cluster data successfully saved to the database.")
@@ -126,6 +85,7 @@ def save_cluster_data_to_database(session, data):
         session.rollback()
         print(f"Error saving cluster data to the database: {e}")
         raise
+
 
 
 # Load MP3s from a folder as a playlist

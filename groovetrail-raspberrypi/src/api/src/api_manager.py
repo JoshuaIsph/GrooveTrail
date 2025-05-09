@@ -784,19 +784,11 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
 
-
-
 @app.get("/fetch-playlist/{playlist_id}")
-def fetch_and_save_playlist(
-    playlist_id: int,
-    upload_folder: str,
-    webapp_url: str,
-    con# Add token manager as dependency
-):
+def fetch_and_save_playlist(playlist_id: int):
     """
     Fetches a playlist from the webserver and saves it to the database with its songs.
     """
-
     try:
         # Get access token
         token = token_manager.get_token()
@@ -809,13 +801,14 @@ def fetch_and_save_playlist(
         }
 
         # Fetch the playlist from the webserver
-        response = requests.get(f"{webapp_url}/api/playlists/{playlist_id}", headers=headers)
+        response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=headers)
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
 
         playlist_data = response.json()
 
         # Step 1: Insert the playlist into the database
+        conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(
             """
@@ -847,7 +840,7 @@ def fetch_and_save_playlist(
             try:
                 mp3_response = requests.get(mp3_url, stream=True)
                 if mp3_response.status_code == 200:
-                    file_location = os.path.join(upload_folder, f"{playlist_id}_{song_id}.mp3")
+                    file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
                     with open(file_location, "wb") as f:
                         for chunk in mp3_response.iter_content(chunk_size=8192):
                             f.write(chunk)
@@ -882,9 +875,15 @@ def fetch_and_save_playlist(
         conn.commit()
         print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
 
-        return True
+        return {"message": f"Playlist {playlist_id} fetched and saved successfully"}
 
     except Exception as e:
         print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
-        conn.rollback()
-        return False
+        if 'conn' in locals():
+            conn.rollback()
+        raise HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        if 'cur' in locals():
+            cur.close()
+        if 'conn' in locals():
+            conn.close()
