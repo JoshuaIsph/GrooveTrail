@@ -1,7 +1,6 @@
 from sqlalchemy.orm import declarative_base, relationship
 from sqlalchemy import Table, Column, Integer, String, Boolean, Time, ForeignKey
-
-Base = declarative_base()
+Base = declarative_base()  # ✅ Declare this FIRST
 
 # Association table for many-to-many relationship between playlists and songs
 playlist_song_association = Table(
