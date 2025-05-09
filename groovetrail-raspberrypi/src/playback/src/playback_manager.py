@@ -67,8 +67,7 @@ class PlaylistManager:
                 SELECT s.file_path
                 FROM songs s
                 JOIN playlist_song_association psa ON s.id = psa.song_id
-                WHERE psa.playlist_id = %s
-                ORDER BY psa.song_order;
+                WHERE psa.playlist_id = %s;
             """, (playlist_id,))
             files = [row[0] for row in cur.fetchall()]
 
@@ -120,25 +119,25 @@ class PlaylistManager:
             print(f"[!] Error while playing track: {e}")
             return False
 
-def playback_loop(self):
-    while not self.stop_event.is_set():
-        track_finished = self.play_track(self.current_index)
+    def playback_loop(self):
+        while not self.stop_event.is_set():
+            track_finished = self.play_track(self.current_index)
 
-        if self.stop_event.is_set():
-            break
+            if self.stop_event.is_set():
+                break
 
-        if self.skip_event.is_set():
-            self.skip_event.clear()
-            continue
+            if self.skip_event.is_set():
+                self.skip_event.clear()
+                continue
 
-        if track_finished:
-            with self.playback_lock:
-                self.current_index += 1
-                if self.current_index >= len(self.playlist):
-                    if LOOP_PLAYLIST:
-                        self.current_index = 0
-                    else:
-                        break
+            if track_finished:
+                with self.playback_lock:
+                    self.current_index += 1
+                    if self.current_index >= len(self.playlist):
+                        if LOOP_PLAYLIST:
+                            self.current_index = 0
+                        else:
+                            break
 
     def start_playback(self, playlist_id):
         """
@@ -198,9 +197,10 @@ def playback_loop(self):
 playlist_manager = PlaylistManager()
 
 # Flask routes
-@app.route("/play/<int:playlist_id>", methods=["GET"])
+@app.route("/play/<int:playlist_id>", methods=["POST", "GET"])
 def play(playlist_id):
-    try:
+    print(f"[+] Request to play playlist {playlist_id}.")
+    try: 
         if playlist_manager.start_playback(playlist_id):
             return jsonify({"status": "playing", "playlist_id": playlist_id}), 200
         return jsonify({"status": "failed to start playback", "playlist_id": playlist_id}), 400

@@ -67,7 +67,7 @@ def play(playlist_id: int):
     Send a request to the playback service to start playing music for a specific playlist.
     """
     print(f"Starting to play playlist {playlist_id} ....")
-    response = requests.post(f"{PLAYBACK_SERVICE_URL}/play?playlist_id={playlist_id}")
+    response = requests.post(f"{PLAYBACK_SERVICE_URL}/play/{playlist_id}")
     if response.status_code == 200:
         return {"message": f"Playback started for playlist {playlist_id}"}
     return {"message": f"Failed to send play request for playlist {playlist_id}"}, 400

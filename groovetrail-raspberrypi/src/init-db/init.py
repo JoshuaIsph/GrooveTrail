@@ -101,10 +101,12 @@ def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Fold
         for filename in os.listdir(folder_path):
             if filename.endswith(".mp3"):
                 title = os.path.splitext(filename)[0]
+                file_path = os.path.join(folder_path, filename)
                 song = Song(
                     title=title,
                     artist="Unknown Artist",
-                    duration_seconds=0  # could extract real duration later
+                    duration_seconds=0,  # could extract real duration later
+                    file_path=file_path  # Save the file path
                 )
                 session.add(song)
                 playlist.songs.append(song)
@@ -159,7 +161,7 @@ def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
         engine = init_db()
         Session = sessionmaker(bind=engine)
         session = Session()
-
+        load_songs_from_folder_as_playlist(session, "/app/music", "Folder Playlist")
         retries = 0
         data = None
         time.sleep(retry_delay)
@@ -183,4 +185,5 @@ def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
 
 
 if __name__ == "__main__":
-    initialize_app(use_mock=False)
+    
+    initialize_app(use_mock=True)
