@@ -99,35 +99,42 @@ def next_track():
 
 @app.put("/status-nightmode")
 async def update_status_nightmode(request: Request):
-    """
-    Update or insert the night mode status for a given room.
-    If an entry exists, it updates it; otherwise, it creates a new one.
-    """
     try:
+        # Empfange die Daten aus dem Request-Body
         data = await request.json()
         room_id = data.get("room_id")
         status = data.get("status")
 
+        # Validierung
         if room_id is None or status is None:
             raise HTTPException(status_code=400, detail="room_id und status müssen angegeben werden")
 
+        # Verbindung zur Datenbank aufbauen
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Check if nightmode entry for this room already exists
+        # Überprüfen, ob bereits ein Eintrag für die gegebene room_id existiert
         cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
         existing_entry = cur.fetchone()
 
         if existing_entry:
-            # Update existing entry
-            cur.execute("UPDATE nightmodes SET status = %s WHERE room_id = %s;", (status, room_id))
+            # Eintrag existiert, also Update des Status
+            cur.execute(
+                "UPDATE nightmodes SET status = %s WHERE room_id = %s;",
+                (status, room_id)
+            )
+            conn.commit()
             message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
         else:
-            # Create a new entry
-            cur.execute("INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);", (status, room_id))
+            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (NULL, NULL, %s, %s);",
+                (status, room_id)
+            )
+            conn.commit()
             message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
 
-        conn.commit()
+        # Ressourcen freigeben
         cur.close()
         conn.close()
 
@@ -141,12 +148,9 @@ async def update_status_nightmode(request: Request):
         print("Fehler beim Aktualisieren des NightMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
+
 @app.put("/status-ecomode")
 async def update_status_ecomode(request: Request):
-    """
-    Update the eco mode status globally.
-    Ensures that at least one entry exists and either updates or creates it.
-    """
     try:
         data = await request.json()
         status = data.get("status")
@@ -157,20 +161,28 @@ async def update_status_ecomode(request: Request):
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Check if any eco mode status entry exists
+        #Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
         cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
         has_entry = cur.fetchone()[0]
 
         if has_entry:
-            # Update existing status
-            cur.execute("UPDATE ecomodes SET status = %s;", (status,))
-            message = "EcoMode-Status wurde erfolgreich aktualisiert"
+            #Update des Status
+            cur.execute(
+                "UPDATE ecomodes SET status = %s;",
+                (status,)
+            )
+            conn.commit()
+            message = f"EcoMode-Status wurde erfolgreich aktualisiert"
         else:
-            # Insert new status
-            cur.execute("INSERT INTO ecomodes (status) VALUES (%s);", (status,))
-            message = "Neuer EcoMode-Eintrag wurde erfolgreich hinzugefügt"
+            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
+            cur.execute(
+                "INSERT INTO ecomodes (status) VALUES (%s);",
+                (status,)
+            )
+            conn.commit()
+            message = f"Neuer EcoMode-Eintrag wurde erfolgreich hinzugefügt"
 
-        conn.commit()
+        # Ressourcen freigeben
         cur.close()
         conn.close()
 
@@ -365,12 +377,9 @@ def play_webapp():
         return {"message": "Play sent to webapp"}
     return {"message": "Failed to send play to webapp"}, 400
 
+# Endpoint to toggle night mode on Webapp
 @app.get("/toggle-night-mode")
 def toggle_night_mode(room_id: str):
-    """
-    Remotely toggle night mode for a specific room through the webapp's API.
-    Requires a valid token from the TokenManager.
-    """
     # Toggle night mode on local database (TODO: syncronisierung with webapp)
     try:
         conn = get_db_connection()
@@ -418,6 +427,7 @@ def toggle_night_mode(room_id: str):
         print(response.text)
 
         if response.status_code == 401:
+            # TODO: Trigger new token generation logic here
             raise HTTPException(status_code=401, detail="Token ungültig oder abgelaufen")
 
         return {"status": "success", "response_code": response.status_code}
@@ -425,6 +435,7 @@ def toggle_night_mode(room_id: str):
     except requests.exceptions.RequestException as e:
         print("Fehler bei Anfrage an Nightmode-Service:", e)
         raise HTTPException(status_code=500, detail="Interner Verbindungsfehler")
+
 
 @app.get("/nightmode-status-info/{room_id}")
 def fetch_nightmode_status_info(room_id: str):
@@ -494,73 +505,6 @@ def fetch_nightmode_status_info(room_id: str):
         except Exception as db_error:
             print("Fehler beim Abrufen der Datenbankdaten:", db_error)
             raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
-
-
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
-        row = cur.fetchone()
-
-        if row:
-            print("Status Nightmode aus der Datenbank geladen.")
-            return {"nightModeEnabled": row[0], "source": "database"}
-
-        else:
-            # No entry found in local DB, fetch from external WebApp
-            token = token_manager.get_token()
-            if not token:
-                raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
-        # Token holen und API-Call machen
-        token = token_manager.get_token()
-        if not token:
-            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
-
-        response = requests.get(
-            f"{WEBAPP_URL}/api/rooms/{room_id}",
-            headers={
-                'Content-Type': 'application/json',
-                'Authorization': f'Bearer {token}'
-            },
-            timeout=5
-        )
-
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
-
-        response_json = response.json()
-
-            # Save the fetched status into the database for future faster access
-        # In die Datenbank speichern (insert oder update)
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
-        existing = cur.fetchone()
-
-        if existing:
-            cur.execute(
-                "UPDATE nightmodes SET start_time=%s, end_time=%s, status=%s WHERE room_id=%s;",
-                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
-            )
-            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
-        else:
-            cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
-                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
-            )
-            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
-
-        conn.commit()
-
-        # Ressourcen freigeben
-        cur.close()
-        conn.close()
-
-        return {"nightModeEnabled": response_json["nightModeEnabled"], "source": "external_api"}
-
-    except Exception as e:
-        print("Fehler beim Abrufen der Nightmode-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
 
 @app.get("/nightmode-time-info/{room_id}")
 def fetch_nightmode_time_info(room_id: str):
@@ -633,27 +577,6 @@ def fetch_nightmode_time_info(room_id: str):
             print("Fehler beim Abrufen der Datenbankdaten:", db_error)
             raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
 
-
-@app.get("/ecomode-info")
-def fetch_ecomode_info():
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        cur.execute("SELECT status FROM ecomodes;")
-        row = cur.fetchone()
-
-        if row:
-            print("EcoMode-Info aus der Datenbank geladen.")
-            return {"ecoModeEnabled": row[0], "source": "database"}
-
-        else:
-            print("TODO: Implement API call to fetch EcoMode info")
-            #TODO
-
-    except Exception as e:
-        print("Fehler beim Abrufen der EcoMode-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
-
 @app.put("/nightmode-times")
 async def update_nightmode_times(request: Request):
     try:
@@ -700,6 +623,26 @@ async def update_nightmode_times(request: Request):
     except Exception as e:
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
+
+@app.get("/ecomode-info")
+def fetch_ecomode_info():
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT status FROM ecomodes;")
+        row = cur.fetchone()
+
+        if row:
+            print("EcoMode-Info aus der Datenbank geladen.")
+            return {"ecoModeEnabled": row[0], "source": "database"}
+
+        else:
+            print("TODO: Implement API call to fetch EcoMode info")
+            #TODO
+
+    except Exception as e:
+        print("Fehler beim Abrufen der EcoMode-Info:", e)
+        raise HTTPException(status_code=500, detail="Interner Fehler")
 
 @app.put("/status-ecomode")
 async def update_status_ecomode(request: Request):
@@ -752,6 +695,7 @@ async def update_status_ecomode(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
+
 @app.put("/next-timed-playback-times")
 async def update_next_timed_playback_times(request: Request):
     try:
@@ -801,20 +745,29 @@ async def update_next_timed_playback_times(request: Request):
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
-
 # -------------------------------
 # WebApp Sync Endpoint
 # -------------------------------
 @app.get("/sync")
 def sync_with_webapp():
     """
-    Mock endpoint to send a sync request to the webapp.
-    - Sends a GET request to the `/sync` endpoint of the webapp.
-    - Returns the response from the webapp or an error message if the request fails.
+    Sends a sync request to the webapp with token authentication.
     """
     print("Sending sync request to the webapp...")
+
     try:
-        response = requests.get(f"{WEBAPP_URL}/sync", timeout=5)
+        # Get the token from the token manager
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication token not available")
+
+        headers = {
+            "Authorization": f"Bearer {token}"
+        }
+
+        # Send sync request to the webapp with the token
+        response = requests.get(f"{WEBAPP_URL}/sync", headers=headers, timeout=5)
+
         if response.status_code == 200:
             return {
                 "message": "Sync request sent successfully",
@@ -823,32 +776,40 @@ def sync_with_webapp():
         else:
             return {
                 "message": "Failed to sync with webapp",
-                "status_code": response.status_code
+                "status_code": response.status_code,
+                "response": response.text
             }, response.status_code
+
     except requests.RequestException as e:
         print("Error while sending sync request:", e)
-        raise HTTPException(status_code=500, detail="Failed to connect to the webapp(not reached)")
-    
+        raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
+
+
+
 @app.get("/fetch-playlist/{playlist_id}")
-def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: str, conn):
+def fetch_and_save_playlist(
+    playlist_id: int,
+    upload_folder: str,
+    webapp_url: str,
+    con# Add token manager as dependency
+):
     """
     Fetches a playlist from the webserver and saves it to the database with its songs.
-    - Fetches the playlist and song data from the webserver.
-    - Saves the playlist and songs to the database.
-    - Downloads the MP3 files for the songs and saves them to the specified folder.
-
-    Args:
-        playlist_id (int): The ID of the playlist to fetch and save.
-        upload_folder (str): The directory where MP3 files should be saved.
-        webapp_url (str): The base URL of the web application from where the playlist is fetched.
-        conn (psycopg2.extensions.connection): The database connection to execute SQL commands.
-
-    Returns:
-        bool: Returns True if the playlist was successfully fetched and saved.
     """
+
     try:
+        # Get access token
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication token not available")
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+
         # Fetch the playlist from the webserver
-        response = requests.get(f"{webapp_url}/api/playlists/{playlist_id}")
+        response = requests.get(f"{webapp_url}/api/playlists/{playlist_id}", headers=headers)
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
 
@@ -883,7 +844,6 @@ def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: st
                 print(f"[!] Skipping song {song_id} (missing title or mp3_url)")
                 continue
 
-            # Download MP3
             try:
                 mp3_response = requests.get(mp3_url, stream=True)
                 if mp3_response.status_code == 200:
@@ -919,7 +879,6 @@ def fetch_and_save_playlist(playlist_id: int, upload_folder: str, webapp_url: st
                 (playlist_id, song_id)
             )
 
-        # Commit the database changes
         conn.commit()
         print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
 
