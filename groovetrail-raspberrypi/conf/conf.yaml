@@ -1,5 +1,5 @@
-webserver: "asdf"
-room: "adf"
-id: "asödf"
+webserver: "192.168.0.81:8080"
+room: "sdf"
+id: "23"
 
 speakers:

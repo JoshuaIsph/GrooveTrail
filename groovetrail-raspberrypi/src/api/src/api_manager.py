@@ -766,7 +766,7 @@ def sync_with_webapp():
         }
 
         # Send sync request to the webapp with the token
-        response = requests.get(f"{WEBAPP_URL}/sync", headers=headers, timeout=5)
+        response = requests.get(f"{WEBAPP_URL}/api/raspis/sync", headers=headers, timeout=5)
 
         if response.status_code == 200:
             return {
@@ -789,6 +789,7 @@ def fetch_and_save_playlist(playlist_id: int):
     """
     Fetches a playlist from the webserver and saves it to the database with its songs.
     """
+    print(f"Fetching playlist {playlist_id} from webserver...")
     try:
         # Get access token
         token = token_manager.get_token()

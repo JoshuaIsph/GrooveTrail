@@ -186,4 +186,4 @@ def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
 
 if __name__ == "__main__":
     
-    initialize_app(use_mock=True)
+    initialize_app(use_mock=False)
