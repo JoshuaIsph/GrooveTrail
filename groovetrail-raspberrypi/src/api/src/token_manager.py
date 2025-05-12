@@ -1,11 +1,11 @@
 import requests
 import time
-
-WEBAPP_IP = "192.168.8.112:8080"
+import os
+WEBAPP_IP = os.getenv("WEBSERVER_URL","NO")
 
 class TokenManager:
     def __init__(self):
-        self.base_url = "http://" + WEBAPP_IP
+        self.base_url =  WEBAPP_IP
         self.username = "admin"
         self.password = "passwd"
         self.token = None

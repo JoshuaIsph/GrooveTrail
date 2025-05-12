@@ -1,18 +1,19 @@
 version: "3.8"
 services:
-  ble:
-    build: ./src/ble
-    container_name: groovetrail-ble
+
+  #ble:
+  #  build: ./src/ble
+  #  container_name: groovetrail-ble
     #network_mode: host  # Needed for BLE access
-    privileged: true    # Full hardware access
-    volumes:
-      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
-    environment:
-      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
-      - PYTHONUNBUFFERED=1
-      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
-    networks:
-      - music-network
+  #  privileged: true    # Full hardware access
+   # volumes:
+    #  - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
+   # environment:
+   #   - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
+   #   - PYTHONUNBUFFERED=1
+   #   - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+   # networks:
+    #  - music-network
 
   api:
     build: ./src/api
@@ -29,6 +30,9 @@ services:
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - WEBSERVER_URL=${WEBSERVER_URL}
+      - CONFIG_ID=${CONFIG_ID}
+    volumes:
+      - ./media/music:/app/music
 
   playback:
     container_name: music_player
@@ -39,7 +43,7 @@ services:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
     volumes:
       - /run/user/1000/pulse:/run/user/1000/pulse
-      - /home/pi/g3t2/groovetrail-raspberrypi/media/music:/app/music
+      - ./media/music:/app/music
     devices:
       - /dev/snd
     networks:
@@ -52,6 +56,7 @@ services:
       - POSTGRES_USER=groovetrail
       - POSTGRES_PASSWORD=securepassword
       - POSTGRES_DB=groovetrail_db
+      - PYTHONUNBUFFERED=1
     ports:
       - "5432:5432"
     volumes:
@@ -66,10 +71,12 @@ services:
       - postgres-db
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - PYTHONUNBUFFERED=1
     networks:
       - music-network
     volumes:
       - ./conf:/app/conf
+      - ./media/music:/app/music
 
 
 networks:

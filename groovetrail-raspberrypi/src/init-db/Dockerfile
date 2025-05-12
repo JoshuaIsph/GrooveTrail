@@ -14,5 +14,6 @@ RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 
+
 # Set the default command to run your application
 CMD ["python", "init.py"]

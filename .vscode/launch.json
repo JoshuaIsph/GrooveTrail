@@ -2,19 +2,27 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "type": "java",
+      "name": "Main",
+      "request": "launch",
+      "mainClass": "at.qe.skeleton.Main",
+      "projectName": "skeleton"
+    },
+    {
       "name": "Launch App in Chrome",
       "type": "chrome",
       "request": "launch",
       "url": "http://localhost:3000",
       "webRoot": "${workspaceFolder}/src/main/frontend/src"
     },
-
     {
       "name": "Launch React App",
       "type": "node",
       "request": "launch",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["start"],
+      "runtimeArgs": [
+        "start"
+      ],
       "cwd": "${workspaceFolder}/src/main/frontend",
       "console": "integratedTerminal",
       "internalConsoleOptions": "neverOpen",
