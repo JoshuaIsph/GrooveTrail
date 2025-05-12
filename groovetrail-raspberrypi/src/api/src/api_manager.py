@@ -781,77 +781,6 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
 
-import os
-import requests
-from fastapi import HTTPException
-
-# Function to download the song and save it to the database
-def download_and_save_song(song, playlist_id, cur):
-    """
-    Downloads the MP3 for a song and saves the song metadata into the database.
-    """
-    song_id = song["id"]
-    title = song.get("title") or song.get("name")
-    artist = song.get("artist", "Unknown Artist")
-    duration = song.get("duration_seconds", 0)
-
-    # Skip if title is missing
-    if not title:
-        print(f"[!] Skipping song {song_id} (missing title)")
-        return None
-
-    try:
-        # Get access token
-        token = token_manager.get_token()
-        if not token:
-            raise HTTPException(status_code=401, detail="Authentication token not available")
-
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json"
-        }
-
-        # Make the request to download the MP3 file
-        mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
-        if mp3_response.status_code == 200:
-            # Create the file location
-            file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
-            # Save the MP3 file
-            with open(file_location, "wb") as f:
-                for chunk in mp3_response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-            print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
-        else:
-            print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
-            return None
-
-        # Step 3: Insert song metadata into the database
-        cur.execute(
-            """
-            INSERT INTO songs (id, title, artist, duration_seconds, file_path)
-            VALUES (%s, %s, %s, %s, %s)
-            ON CONFLICT (id) DO NOTHING;
-            """,
-            (song_id, title, artist, duration, file_location)
-        )
-
-        # Step 4: Associate song with playlist
-        cur.execute(
-            """
-            INSERT INTO playlist_song_association (playlist_id, song_id)
-            VALUES (%s, %s)
-            ON CONFLICT DO NOTHING;
-            """,
-            (playlist_id, song_id)
-        )
-
-        return file_location
-
-    except Exception as e:
-        print(f"[!] Exception downloading and saving MP3 for song {song_id}: {e}")
-        return None
-
-
 # Refactor the main function to call the new function for each song
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int):
@@ -924,6 +853,72 @@ def fetch_and_save_playlist(playlist_id: int):
             cur.close()
         if 'conn' in locals():
             conn.close()
+
+# Function to download the song and save it to the database
+def download_and_save_song(song, playlist_id, cur):
+    """
+    Downloads the MP3 for a song and saves the song metadata into the database.
+    """
+    song_id = song["id"]
+    title = song.get("title") or song.get("name")
+    artist = song.get("artist", "Unknown Artist")
+    duration = song.get("duration_seconds", 0)
+
+    # Skip if title is missing
+    if not title:
+        print(f"[!] Skipping song {song_id} (missing title)")
+        return None
+
+    try:
+        # Get access token
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication token not available")
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+
+        # Make the request to download the MP3 file
+        mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
+        if mp3_response.status_code == 200:
+            # Create the file location
+            file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
+            # Save the MP3 file
+            with open(file_location, "wb") as f:
+                for chunk in mp3_response.iter_content(chunk_size=8192):
+                    f.write(chunk)
+            print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
+        else:
+            print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
+            return None
+
+        # Step 3: Insert song metadata into the database
+        cur.execute(
+            """
+            INSERT INTO songs (id, title, artist, duration_seconds, file_path)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING;
+            """,
+            (song_id, title, artist, duration, file_location)
+        )
+
+        # Step 4: Associate song with playlist
+        cur.execute(
+            """
+            INSERT INTO playlist_song_association (playlist_id, song_id)
+            VALUES (%s, %s)
+            ON CONFLICT DO NOTHING;
+            """,
+            (playlist_id, song_id)
+        )
+
+        return file_location
+
+    except Exception as e:
+        print(f"[!] Exception downloading and saving MP3 for song {song_id}: {e}")
+        return None
 
 def compare_songs(playlist_data, playlist_id, cur):
     """
