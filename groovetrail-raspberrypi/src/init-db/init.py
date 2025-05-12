@@ -41,6 +41,8 @@ def fetch_data_from_webserver():
 
 
 def save_cluster_data_to_database(session, data):
+    #print ("Saving ...",data)
+    data = data.get("response")
     try:
         if "clusterId" not in data:
             raise ValueError("Invalid data format. Missing 'clusterId'.")
@@ -50,22 +52,35 @@ def save_cluster_data_to_database(session, data):
             mode=data.get("clusterMode")
         )
         session.merge(cluster)
+        print("Cluster data merged into the database.")
 
         # Fetch and save default playlist
-        if "defaultPlaylist" in data:
-            print("request fetch playlist...")
-            playlist_id = data["defaultPlaylist"]["id"]
-            requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
+        default_playlist = data.get("defaultPlaylist")
+        if default_playlist is not None:
+            print("request fetch default playlist...")
+            playlist_id = default_playlist["id"]
+            print(f"playlist_id: {playlist_id}")
+            #requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
+            print("Default Playlist data fetched successfully.")
+        else:
+            print("Default Playlist not accessible.")
 
+        # Fetch and save current playlist
+        current_playlist = data.get("currentPlaylist")
+        if current_playlist is not None:
+            print("request fetch current playlist...")
+            playlist_id = current_playlist["id"]
+            print(f"playlist_id: {playlist_id}")
+            #requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
+            print("Current Playlist data fetched successfully.")
+        else:
+            print("Current Playlist not accessible.")
 
-        if "currentPlaylist" in data:
-            print("request fetch playlist...")
-            playlist_id = data["defaultPlaylist"]["id"]
-            requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
-
-        # Timed Playback
-        if "timedPlayback" in data:
-            tp = data["timedPlayback"]
+      # Timed Playback
+        tp = data.get("timedPlayback")
+        if tp is not None:
+            print("request fetch timed playback...")
+            
             room_id = tp["room_id"]
             if not session.get(Room, room_id):
                 session.add(Room(id=room_id, name=f"Room {room_id}"))
@@ -161,7 +176,7 @@ def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
         engine = init_db()
         Session = sessionmaker(bind=engine)
         session = Session()
-        load_songs_from_folder_as_playlist(session, "/app/music", "Folder Playlist")
+        #load_songs_from_folder_as_playlist(session, "/app/music", "Folder Playlist")
         retries = 0
         data = None
         time.sleep(retry_delay)

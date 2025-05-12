@@ -3,6 +3,7 @@ import psycopg2
 import requests
 from fastapi import FastAPI, HTTPException, Request
 from typing import List
+import time  # Import the time module for sleep function
 
 from token_manager import TokenManager  # Custom module to handle token retrieval/management
 
@@ -213,23 +214,15 @@ def start_playlist(playlist_id: int):
 
         if not playlist_exists:
             # Fetch and save the playlist if it doesn't exist
-            if fetch_and_save_playlist(playlist_id, UPLOAD_FOLDER, WEBAPP_URL, conn):
+            if fetch_and_save_playlist(playlist_id):
                 print(f"Playlist {playlist_id} fetched and saved successfully.")
             else:
                 raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
         else:
             print(f"Playlist {playlist_id} already exists in the database. Skipping fetch.")
-
+        time.sleep(10)
         # Send a play request to the music player
-        playback_response = requests.post(f"{PLAYBACK_SERVICE_URL}/play", json={"playlist_id": playlist_id})
-        if playback_response.status_code == 200:
-            return {"message": f"Playlist {playlist_id} started successfully"}
-        else:
-            raise HTTPException(status_code=playback_response.status_code, detail="Failed to start playback")
-
-    except Exception as e:
-        print(f"[!] Error: {e}")
-        raise HTTPException(status_code=500, detail="Internal server error")
+        play(playlist_id)
     finally:
         cur.close()
         conn.close()
@@ -769,7 +762,9 @@ def sync_with_webapp():
 
         # Send sync request to the webapp with the token
         response = requests.get(f"{WEBAPP_URL}/api/raspis/{RASPI_ID}/sync", headers=headers, timeout=5)
-        print("Response ... ", response)
+        # Assuming it's JSON
+        #print("Response JSON:", response.json())
+
         if response.status_code == 200:
             return {
                 "message": "Sync request sent successfully",
@@ -809,6 +804,7 @@ def fetch_and_save_playlist(playlist_id: int):
             raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
 
         playlist_data = response.json()
+        print(f"Playlist data: {playlist_data}")
 
         # Step 1: Insert the playlist into the database
         conn = get_db_connection()
@@ -833,15 +829,24 @@ def fetch_and_save_playlist(playlist_id: int):
             artist = song.get("artist", "Unknown Artist")
             song_id = song["id"]
             duration = song.get("duration_seconds", 0)
-            mp3_url = song.get("mp3_url")
 
-            # Skip if title or URL is missing
-            if not title or not mp3_url:
-                print(f"[!] Skipping song {song_id} (missing title or mp3_url)")
+            # Skip if title is missing
+            if not title:
+                print(f"[!] Skipping song {song_id} (missing title)")
                 continue
 
             try:
-                mp3_response = requests.get(mp3_url, stream=True)
+                # Get access token
+                token = token_manager.get_token()
+                if not token:
+                    raise HTTPException(status_code=401, detail="Authentication token not available")
+
+                headers = {
+                    "Authorization": f"Bearer {token}",
+                    "Content-Type": "application/json"
+                }
+                # Make the request directly to /api/songs/{song_id}/file to download the song
+                mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
                 if mp3_response.status_code == 200:
                     file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
                     with open(file_location, "wb") as f:
@@ -854,6 +859,7 @@ def fetch_and_save_playlist(playlist_id: int):
             except Exception as e:
                 print(f"[!] Exception downloading MP3 for song {song_id}: {e}")
                 continue
+            
 
             # Step 3: Insert song metadata into the database
             cur.execute(
