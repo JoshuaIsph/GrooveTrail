@@ -8,9 +8,13 @@ import at.qe.skeleton.repositories.SongRepository;
 import at.qe.skeleton.repositories.UserxRepository;
 import jakarta.persistence.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Service;
 
+import java.io.File;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 
 
@@ -30,7 +34,11 @@ public class SongService {
         this.userxRepository = userxRepository;
     }
 
-
+    public Optional<Resource> getSongFile(Long id) {
+        return songRepository.findById(id)
+                .map(Song::getPath)
+                .map(ClassPathResource::new);
+    }
 
     public Optional<Song> loadSong(Long id) {
         return songRepository.findById(id);
