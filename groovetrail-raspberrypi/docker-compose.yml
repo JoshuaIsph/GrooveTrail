@@ -30,6 +30,7 @@ services:
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - WEBSERVER_URL=${WEBSERVER_URL}
+      - CONFIG_ID=${CONFIG_ID}
 
   playback:
     container_name: music_player

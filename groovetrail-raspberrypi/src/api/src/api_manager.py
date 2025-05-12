@@ -26,6 +26,8 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 UPLOAD_FOLDER = "/app/music"
 
+RASPI_ID = os.getenv("CONFIG_ID")
+
 
 # -------------------------------
 # Helper Functions
@@ -766,8 +768,8 @@ def sync_with_webapp():
         }
 
         # Send sync request to the webapp with the token
-        response = requests.get(f"{WEBAPP_URL}/api/raspis/sync", headers=headers, timeout=5)
-
+        response = requests.get(f"{WEBAPP_URL}/api/raspis/{RASPI_ID}/sync", headers=headers, timeout=5)
+        print("Response ... ", response)
         if response.status_code == 200:
             return {
                 "message": "Sync request sent successfully",
