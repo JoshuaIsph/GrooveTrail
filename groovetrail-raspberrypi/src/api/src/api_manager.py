@@ -64,6 +64,16 @@ def root():
     print(WEBAPP_URL+"hello")
     return {"message": "root"+WEBAPP_URL}
 
+@app.get("/reload/{playlist_id}")
+def reload(playlist_id: int):
+
+    print(f"Starting to reload playlist {playlist_id} ....")
+    response = requests.post(f"{PLAYBACK_SERVICE_URL}/reload/{playlist_id}")
+    
+    if response.status_code == 200:
+        return {"message": f"playlist reloaded {playlist_id}"}
+    return {"message": f"Failed to reload playlist {playlist_id}"}, 400
+
 @app.get("/play/{playlist_id}")
 def play(playlist_id: int):
     """
@@ -280,7 +290,7 @@ def delete_playlist(playlist_id: int):
 
         cur.close()
         conn.close()
-
+        reload(playlist_id)  # Reload the playlist after deletion
         return {"message": f"Playlist {playlist_id} and orphaned songs deleted successfully"}
 
     except Exception as e:
@@ -294,6 +304,7 @@ async def add_song_to_playlist(playlist_id: int, song_id: int):
         cur = conn.cursor()
         download_and_save_song(playlist_id, song_id, cur)
         conn.commit()
+        reload(playlist_id)  # Reload the playlist after adding a song
         return {"message": "Song added to playlist successfully."}
     except Exception as e:
         print("Error adding song to playlist")
@@ -351,7 +362,7 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
         conn.commit()
         cur.close()
         conn.close()
-
+        reload(playlist_id)  # Reload the playlist after deletion
         return {"message": f"Song {song_id} deleted from playlist {playlist_id} successfully"}
 
     except Exception as e:
