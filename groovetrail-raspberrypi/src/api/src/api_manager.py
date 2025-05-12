@@ -232,6 +232,7 @@ def start_playlist(playlist_id: int):
 def delete_playlist(playlist_id: int):
     """
     Deletes a playlist and removes all songs that are not associated with any other playlist.
+    Also deletes the MP3 files of orphaned songs from the file system.
     - Receives: `playlist_id` (int) - The ID of the playlist to delete.
     - Returns: A JSON object indicating the result of the deletion.
     """
@@ -239,13 +240,25 @@ def delete_playlist(playlist_id: int):
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Step 1: Delete the playlist from the playlist_song_association table
+        # Step 1: Find orphaned songs before deleting the playlist
+        cur.execute("""
+            SELECT s.file_path
+            FROM songs s
+            LEFT JOIN playlist_song_association psa ON s.id = psa.song_id
+            WHERE psa.playlist_id = %s
+            AND NOT EXISTS (
+                SELECT 1 FROM playlist_song_association WHERE song_id = s.id AND playlist_id != %s
+            );
+        """, (playlist_id, playlist_id))
+        orphaned_songs = [row[0] for row in cur.fetchall()]
+
+        # Step 2: Delete the playlist from the playlist_song_association table
         cur.execute("DELETE FROM playlist_song_association WHERE playlist_id = %s;", (playlist_id,))
 
-        # Step 2: Delete the playlist from the playlists table
+        # Step 3: Delete the playlist from the playlists table
         cur.execute("DELETE FROM playlists WHERE id = %s;", (playlist_id,))
 
-        # Step 3: Find orphaned songs (songs not associated with any playlist)
+        # Step 4: Delete orphaned songs from the database
         cur.execute("""
             DELETE FROM songs
             WHERE id NOT IN (
@@ -255,6 +268,16 @@ def delete_playlist(playlist_id: int):
         """)
 
         conn.commit()
+
+        # Step 5: Delete orphaned MP3 files from the file system
+        for file_path in orphaned_songs:
+            if file_path and os.path.exists(file_path):
+                try:
+                    os.remove(file_path)
+                    print(f"Deleted MP3 file: {file_path}")
+                except Exception as e:
+                    print(f"Failed to delete MP3 file {file_path}: {e}")
+
         cur.close()
         conn.close()
 
@@ -265,64 +288,30 @@ def delete_playlist(playlist_id: int):
         raise HTTPException(status_code=500, detail="Failed to delete playlist")
 
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
-async def add_song_to_playlist(playlist_id: int, song_id: int, song_data: dict):
-    """
-    Endpoint to add a song to a playlist.
-    - Downloads the MP3 file from the provided URL.
-    - Saves the MP3 file to the UPLOAD_FOLDER.
-    - Inserts the song metadata into the database.
-    - Associates the song with the playlist.
-    """
+async def add_song_to_playlist(playlist_id: int, song_id: int):
     try:
-        # Extract the MP3 URL from the song data
-        mp3_url = song_data.get("mp3_url")
-        if not mp3_url:
-            raise HTTPException(status_code=400, detail="MP3 URL is required for the song.")
-
-        # Download the MP3 file
-        try:
-            mp3_response = requests.get(mp3_url, stream=True)
-            if mp3_response.status_code == 200:
-                # Save the MP3 file to the UPLOAD_FOLDER
-                file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
-                with open(file_location, "wb") as mp3_file:
-                    for chunk in mp3_response.iter_content(chunk_size=8192):
-                        mp3_file.write(chunk)
-                print(f"[+] MP3 file for song ID {song_id} saved to {file_location}.")
-            else:
-                raise HTTPException(status_code=mp3_response.status_code, detail="Failed to download MP3 file.")
-        except Exception as e:
-            print(f"[!] Error downloading MP3 for song ID {song_id}: {e}")
-            raise HTTPException(status_code=500, detail=f"Error downloading MP3 for song ID {song_id}: {e}")
-
-        # Save the song metadata and file path to the database
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute(
-            "INSERT INTO songs (id, title, artist, file_path) VALUES (%s, %s, %s, %s) ON CONFLICT (id) DO NOTHING;",
-            (song_id, song_data.get("title"), song_data.get("artist"), file_location)
-        )
-        cur.execute(
-            "INSERT INTO playlist_song_association (playlist_id, song_id) VALUES (%s, %s) ON CONFLICT DO NOTHING;",
-            (playlist_id, song_id)
-        )
+        download_and_save_song(playlist_id, song_id, cur)
         conn.commit()
-        cur.close()
-        conn.close()
-
-        return {"message": f"Song {song_id} successfully added to playlist {playlist_id}."}
-
+        return {"message": "Song added to playlist successfully."}
     except Exception as e:
-        print(f"Error adding song {song_id} to playlist {playlist_id}: {e}")
+        print("Error adding song to playlist")
         raise HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
 
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
     """
     Deletes a specific song from a playlist.
-    If the song is not associated with any other playlist, it is also deleted from the songs table.
+    If the song is not associated with any other playlist, it is also deleted from the songs table
+    and its MP3 file is removed from the file system.
     - Receives: `playlist_id` (int) - The ID of the playlist.
-               `song_id` (int) - The ID of the song to delete.
+                `song_id` (int) - The ID of the song to delete.
     - Returns: A JSON object indicating the result of the deletion.
     """
     try:
@@ -344,7 +333,20 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
 
         # Step 3: If the song is not associated with any other playlist, delete it from the songs table
         if association_count == 0:
+            # Fetch the file path before deleting the song
+            cur.execute("SELECT file_path FROM songs WHERE id = %s;", (song_id,))
+            file_path = cur.fetchone()
+
+            # Delete the song from the songs table
             cur.execute("DELETE FROM songs WHERE id = %s;", (song_id,))
+
+            # Delete the MP3 file from the file system
+            if file_path and file_path[0] and os.path.exists(file_path[0]):
+                try:
+                    os.remove(file_path[0])
+                    print(f"Deleted MP3 file: {file_path[0]}")
+                except Exception as e:
+                    print(f"Failed to delete MP3 file {file_path[0]}: {e}")
 
         conn.commit()
         cur.close()
@@ -356,7 +358,16 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
         print(f"Error deleting song {song_id} from playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete song from playlist")
 
-
+@app.get("/playlists/{playlist_id}/stop")
+def stop_playlist(playlist_id: int):
+    """
+    Stop the playback of a specific playlist.
+    """
+    print(f"Stopping playback for playlist {playlist_id} ....")
+    response = requests.post(f"{PLAYBACK_SERVICE_URL}/stop")
+    if response.status_code == 200:
+        return {"message": f"Playback stopped for playlist {playlist_id}"}
+    return {"message": f"Failed to stop playback for playlist {playlist_id}"}, 400
 # -------------------------------
 # WebApp Connection Endpoints
 # -------------------------------
@@ -782,73 +793,6 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
 
-# Function to download the song and save it to the database
-def download_and_save_song(song, playlist_id, cur):
-    """
-    Downloads the MP3 for a song and saves the song metadata into the database.
-    """
-    song_id = song["id"]
-    title = song.get("title") or song.get("name")
-    artist = song.get("artist", "Unknown Artist")
-    duration = song.get("duration_seconds", 0)
-
-    # Skip if title is missing
-    if not title:
-        print(f"[!] Skipping song {song_id} (missing title)")
-        return None
-
-    try:
-        # Get access token
-        token = token_manager.get_token()
-        if not token:
-            raise HTTPException(status_code=401, detail="Authentication token not available")
-
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json"
-        }
-
-        # Make the request to download the MP3 file
-        mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
-        if mp3_response.status_code == 200:
-            # Create the file location
-            file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
-            # Save the MP3 file
-            with open(file_location, "wb") as f:
-                for chunk in mp3_response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-            print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
-        else:
-            print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
-            return None
-
-        # Step 3: Insert song metadata into the database
-        cur.execute(
-            """
-            INSERT INTO songs (id, title, artist, duration_seconds, file_path)
-            VALUES (%s, %s, %s, %s, %s)
-            ON CONFLICT (id) DO NOTHING;
-            """,
-            (song_id, title, artist, duration, file_location)
-        )
-
-        # Step 4: Associate song with playlist
-        cur.execute(
-            """
-            INSERT INTO playlist_song_association (playlist_id, song_id)
-            VALUES (%s, %s)
-            ON CONFLICT DO NOTHING;
-            """,
-            (playlist_id, song_id)
-        )
-
-        return file_location
-
-    except Exception as e:
-        print(f"[!] Exception downloading and saving MP3 for song {song_id}: {e}")
-        return None
-
-
 # Refactor the main function to call the new function for each song
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int):
@@ -921,6 +865,72 @@ def fetch_and_save_playlist(playlist_id: int):
             cur.close()
         if 'conn' in locals():
             conn.close()
+
+# Function to download the song and save it to the database
+def download_and_save_song(song, playlist_id, cur):
+    """
+    Downloads the MP3 for a song and saves the song metadata into the database.
+    """
+    song_id = song["id"]
+    title = song.get("title") or song.get("name")
+    artist = song.get("artist", "Unknown Artist")
+    duration = song.get("duration_seconds", 0)
+
+    # Skip if title is missing
+    if not title:
+        print(f"[!] Skipping song {song_id} (missing title)")
+        return None
+
+    try:
+        # Get access token
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication token not available")
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+
+        # Make the request to download the MP3 file
+        mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
+        if mp3_response.status_code == 200:
+            # Create the file location
+            file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
+            # Save the MP3 file
+            with open(file_location, "wb") as f:
+                for chunk in mp3_response.iter_content(chunk_size=8192):
+                    f.write(chunk)
+            print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
+        else:
+            print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
+            return None
+
+        # Step 3: Insert song metadata into the database
+        cur.execute(
+            """
+            INSERT INTO songs (id, title, artist, duration_seconds, file_path)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING;
+            """,
+            (song_id, title, artist, duration, file_location)
+        )
+
+        # Step 4: Associate song with playlist
+        cur.execute(
+            """
+            INSERT INTO playlist_song_association (playlist_id, song_id)
+            VALUES (%s, %s)
+            ON CONFLICT DO NOTHING;
+            """,
+            (playlist_id, song_id)
+        )
+
+        return file_location
+
+    except Exception as e:
+        print(f"[!] Exception downloading and saving MP3 for song {song_id}: {e}")
+        return None
 
 def compare_songs(playlist_data, playlist_id, cur):
     """
