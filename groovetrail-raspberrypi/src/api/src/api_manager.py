@@ -216,11 +216,12 @@ def start_playlist(playlist_id: int):
             # Fetch and save the playlist if it doesn't exist
             if fetch_and_save_playlist(playlist_id):
                 print(f"Playlist {playlist_id} fetched and saved successfully.")
+                time.sleep(10)
             else:
                 raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
         else:
             print(f"Playlist {playlist_id} already exists in the database. Skipping fetch.")
-        time.sleep(10)
+        
         # Send a play request to the music player
         play(playlist_id)
     finally:
@@ -780,10 +781,6 @@ def sync_with_webapp():
     except requests.RequestException as e:
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
-
-import os
-import requests
-from fastapi import HTTPException
 
 # Function to download the song and save it to the database
 def download_and_save_song(song, playlist_id, cur):
