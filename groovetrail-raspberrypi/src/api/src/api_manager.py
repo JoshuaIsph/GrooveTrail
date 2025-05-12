@@ -781,6 +781,78 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
 
+import os
+import requests
+from fastapi import HTTPException
+
+# Function to download the song and save it to the database
+def download_and_save_song(song, playlist_id, cur):
+    """
+    Downloads the MP3 for a song and saves the song metadata into the database.
+    """
+    song_id = song["id"]
+    title = song.get("title") or song.get("name")
+    artist = song.get("artist", "Unknown Artist")
+    duration = song.get("duration_seconds", 0)
+
+    # Skip if title is missing
+    if not title:
+        print(f"[!] Skipping song {song_id} (missing title)")
+        return None
+
+    try:
+        # Get access token
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication token not available")
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+
+        # Make the request to download the MP3 file
+        mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
+        if mp3_response.status_code == 200:
+            # Create the file location
+            file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
+            # Save the MP3 file
+            with open(file_location, "wb") as f:
+                for chunk in mp3_response.iter_content(chunk_size=8192):
+                    f.write(chunk)
+            print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
+        else:
+            print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
+            return None
+
+        # Step 3: Insert song metadata into the database
+        cur.execute(
+            """
+            INSERT INTO songs (id, title, artist, duration_seconds, file_path)
+            VALUES (%s, %s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING;
+            """,
+            (song_id, title, artist, duration, file_location)
+        )
+
+        # Step 4: Associate song with playlist
+        cur.execute(
+            """
+            INSERT INTO playlist_song_association (playlist_id, song_id)
+            VALUES (%s, %s)
+            ON CONFLICT DO NOTHING;
+            """,
+            (playlist_id, song_id)
+        )
+
+        return file_location
+
+    except Exception as e:
+        print(f"[!] Exception downloading and saving MP3 for song {song_id}: {e}")
+        return None
+
+
+# Refactor the main function to call the new function for each song
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int):
     """
@@ -804,82 +876,38 @@ def fetch_and_save_playlist(playlist_id: int):
             raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
 
         playlist_data = response.json()
-        print(f"Playlist data: {playlist_data}")
 
-        # Step 1: Insert the playlist into the database
+        # Step 1: Check if the playlist exists in the database
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute(
-            """
-            INSERT INTO playlists (id, name, description, state)
-            VALUES (%s, %s, %s, %s)
-            ON CONFLICT (id) DO NOTHING;
-            """,
-            (
-                playlist_data["id"],
-                playlist_data["name"],
-                playlist_data.get("description"),
-                playlist_data.get("state"),
+
+        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+        existing_playlist = cur.fetchone()
+
+        if existing_playlist:
+            # Playlist exists, call compare_songs function
+            print(f"[+] Playlist {playlist_id} already exists in the database.")
+            compare_songs(playlist_data, playlist_id, cur)  # Call the function to compare and update songs
+        else:
+            # Playlist doesn't exist, insert it into the database
+            print(f"[+] Playlist {playlist_id} not found. Inserting it into the database.")
+            cur.execute(
+                """
+                INSERT INTO playlists (id, name, description, state)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING;
+                """,
+                (
+                    playlist_data["id"],
+                    playlist_data["name"],
+                    playlist_data.get("description"),
+                    playlist_data.get("state"),
+                )
             )
-        )
 
         # Step 2: Process each song and download its MP3 file
         for song in playlist_data.get("songs", []):
-            title = song.get("title") or song.get("name")
-            artist = song.get("artist", "Unknown Artist")
-            song_id = song["id"]
-            duration = song.get("duration_seconds", 0)
-
-            # Skip if title is missing
-            if not title:
-                print(f"[!] Skipping song {song_id} (missing title)")
-                continue
-
-            try:
-                # Get access token
-                token = token_manager.get_token()
-                if not token:
-                    raise HTTPException(status_code=401, detail="Authentication token not available")
-
-                headers = {
-                    "Authorization": f"Bearer {token}",
-                    "Content-Type": "application/json"
-                }
-                # Make the request directly to /api/songs/{song_id}/file to download the song
-                mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
-                if mp3_response.status_code == 200:
-                    file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
-                    with open(file_location, "wb") as f:
-                        for chunk in mp3_response.iter_content(chunk_size=8192):
-                            f.write(chunk)
-                    print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
-                else:
-                    print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
-                    continue
-            except Exception as e:
-                print(f"[!] Exception downloading MP3 for song {song_id}: {e}")
-                continue
-            
-
-            # Step 3: Insert song metadata into the database
-            cur.execute(
-                """
-                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (id) DO NOTHING;
-                """,
-                (song_id, title, artist, duration, file_location)
-            )
-
-            # Step 4: Associate song with playlist
-            cur.execute(
-                """
-                INSERT INTO playlist_song_association (playlist_id, song_id)
-                VALUES (%s, %s)
-                ON CONFLICT DO NOTHING;
-                """,
-                (playlist_id, song_id)
-            )
+            download_and_save_song(song, playlist_id, cur)
 
         conn.commit()
         print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
@@ -896,3 +924,60 @@ def fetch_and_save_playlist(playlist_id: int):
             cur.close()
         if 'conn' in locals():
             conn.close()
+
+def compare_songs(playlist_data, playlist_id, cur):
+    """
+    Compares songs in the incoming playlist with the ones already in the database.
+    If a song does not exist or has changed, it will be updated or inserted.
+    If a song doesn't exist, it will be downloaded and saved using the download_and_save_song function.
+    """
+    # Step 1: Fetch current songs in the playlist from the database
+    cur.execute("""
+        SELECT song_id, title, artist, duration_seconds FROM playlist_song_association
+        JOIN songs ON playlist_song_association.song_id = songs.id
+        WHERE playlist_id = %s;
+    """, (playlist_id,))
+    existing_songs = {row[0]: row[1:] for row in cur.fetchall()}  # Mapping song_id -> (title, artist, duration)
+
+    # Step 2: Compare the incoming playlist's songs with the database
+    for song in playlist_data.get("songs", []):
+        song_id = song["id"]
+        title = song.get("title") or song.get("name")
+        artist = song.get("artist", "Unknown Artist")
+        duration = song.get("duration_seconds", 0)
+
+        # Skip song if title is missing
+        if not title:
+            print(f"[!] Skipping song {song_id} (missing title)")
+            continue
+
+        # Step 3: Check if the song exists in the database
+        if song_id in existing_songs:
+            # Song exists, check if any data has changed
+            existing_title, existing_artist, existing_duration = existing_songs[song_id]
+            if title != existing_title or artist != existing_artist or duration != existing_duration:
+                print(f"[+] Song {song_id} data has changed. Updating...")
+                # Update the song in the database
+                cur.execute("""
+                    UPDATE songs
+                    SET title = %s, artist = %s, duration_seconds = %s
+                    WHERE id = %s;
+                """, (title, artist, duration, song_id))
+            else:
+                print(f"Song {song_id} is already up-to-date. No changes.")
+        else:
+            # Song doesn't exist, download and save it
+            print(f"[+] Song {song_id} not found in database. Downloading and saving...")
+            # Call the download_and_save_song function
+            file_location = download_and_save_song(song, playlist_id, cur)
+            if file_location:
+                print(f"[+] Song {song_id} downloaded and saved successfully.")
+            else:
+                print(f"[!] Failed to download song {song_id}.")
+
+        # Step 4: Ensure the song is associated with the playlist
+        cur.execute("""
+            INSERT INTO playlist_song_association (playlist_id, song_id)
+            VALUES (%s, %s)
+            ON CONFLICT DO NOTHING;
+        """, (playlist_id, song_id))

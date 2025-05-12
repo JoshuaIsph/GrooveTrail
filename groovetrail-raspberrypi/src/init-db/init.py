@@ -60,7 +60,7 @@ def save_cluster_data_to_database(session, data):
             print("request fetch default playlist...")
             playlist_id = default_playlist["id"]
             print(f"playlist_id: {playlist_id}")
-            #requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
+            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
             print("Default Playlist data fetched successfully.")
         else:
             print("Default Playlist not accessible.")
@@ -71,7 +71,7 @@ def save_cluster_data_to_database(session, data):
             print("request fetch current playlist...")
             playlist_id = current_playlist["id"]
             print(f"playlist_id: {playlist_id}")
-            #requests.get(f"{API_SYNC_ENDPOINT}/api/playlist/{playlist_id}", timeout=10)
+            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
             print("Current Playlist data fetched successfully.")
         else:
             print("Current Playlist not accessible.")
