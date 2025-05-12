@@ -28,7 +28,14 @@ sed -i "s/^id: .*/id: \"$NEW_ID\"/" "$CONFIG_FILE"
 # Webserver-Adresse abfragen
 read -rp "Webserver-Adresse [${CURRENT_WEBSERVER}]: " WEBSERVER
 WEBSERVER=${WEBSERVER:-$CURRENT_WEBSERVER}
-sed -i "s/^webserver: .*/webserver: \"$WEBSERVER\"/" "$CONFIG_FILE"
+
+# Add http:// if missing
+if [[ ! "$WEBSERVER" =~ ^https?:// ]]; then
+    echo "[i] Hinweis: 'http://' wird automatisch hinzugefügt."
+    WEBSERVER="http://$WEBSERVER"
+fi
+
+sed -i "s|^webserver: .*|webserver: \"$WEBSERVER\"|" "$CONFIG_FILE"
 
 # Raumbezeichnung abfragen
 read -rp "Raumbezeichnung [${CURRENT_ROOM}]: " ROOM
