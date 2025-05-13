@@ -228,8 +228,7 @@ async def button_handler(sender, data, room_id):
     try:
         if button_state == 1:
             print("Play gedrückt!")
-            requests.get(PLAYBACK_SERVICE_URL, timeout=2)
-            requests.get(f"{API_MANAGER_URL}/play_webapp", timeout=2)
+            requests.get(f"{API_MANAGER_URL}/play/1", timeout=2) #TODO: if no playlist 1 use default playlist
         elif button_state == 2:
             print("Stop gedrückt!")
             requests.get(STOP_SERVICE_URL, timeout=2)
