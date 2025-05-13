@@ -183,10 +183,28 @@ def send_current_playlist_name(room_id):
         print(f"Fehler beim Request an API Manager: {e}")
         return None
 
-def send_default_mode(response_json):
-    # Dummy
-    future = asyncio.run_coroutine_threadsafe(send_iterating_info("TODO: DefaultMode"), loop)
-    print("[INFO] DefaultMode-Funktion (noch nicht implementiert)")
+def send_default_mode(room_id):
+    try:
+        response = requests.get(f"{API_MANAGER_URL}/default-mode-info", timeout=5)
+
+        if response.status_code == 200:
+            data = response.json()
+            print(f"DefaultMode: {data['defaultModeEnabled']}")
+
+            status = "Default: " + str(data.get("defaultModeEnabled"))
+
+            if status:
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info(status, room_id), loop)
+                print(f"DefaultModus: {status}")
+            else:
+                print("Feld 'defaultModeEnabled' nicht im Antwort-JSON gefunden.")
+            return data
+        else:
+            print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
+            return None
+    except Exception as e:
+        print(f"Fehler beim Request an API Manager: {e}")
+        return None
 
 
 def send_next_song(response_json):
@@ -215,7 +233,7 @@ info_functions = [
     send_night_mode,
     send_timed_nightmode,
     send_eco_mode,
-    # send_default_mode,
+    send_default_mode,
     send_next_timed_playback,
     send_current_playlist_name,
     # send_next_song

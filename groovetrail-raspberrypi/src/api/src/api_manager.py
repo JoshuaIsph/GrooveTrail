@@ -700,6 +700,15 @@ def fetch_nightmode_time_info(room_id: str):
         # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
         cur = conn.cursor()
+
+        # Stelle sicher, dass der Raum existiert
+        cur.execute("SELECT id FROM rooms WHERE id = %s;", (room_id,))
+        room_exists = cur.fetchone()
+
+        if not room_exists:
+            raise HTTPException(status_code=400, detail=f"Raum mit room_id {room_id} existiert nicht.")
+
+
         cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
         existing = cur.fetchone()
 
@@ -750,23 +759,106 @@ def fetch_nightmode_time_info(room_id: str):
 @app.get("/ecomode-info")
 def fetch_ecomode_info():
     try:
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.get(
+            f"{WEBAPP_URL}/api/clusters/1", #TODO: dynamic implementieren
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        response_json = response.json()
+        # Boolean-Wert aus "type" extrahieren
+        eco_mode_enabled = response_json["type"] == "ClusterEcoDTO"
+
+
+        # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT status FROM ecomodes;")
-        row = cur.fetchone()
+        cur.execute("SELECT 1 FROM ecomodes WHERE id=1;")
+        existing = cur.fetchone()
 
-        if row:
-            print("EcoMode-Info aus der Datenbank geladen.")
-            return {"ecoModeEnabled": row[0], "source": "database"}
-
+        if existing:
+            cur.execute(
+                "UPDATE ecomodes SET status=%s WHERE id=1;",
+                (eco_mode_enabled,)
+            )
+            message = f"ECO Status für cluster wurde erfolgreich aktualisiert"
         else:
-            print("TODO: Implement API call to fetch EcoMode info")
-            #TODO
+            cur.execute("INSERT INTO ecomodes (id, status) VALUES (1, %s);", (eco_mode_enabled,))
+            message = f"Neuer ECOMode-Eintrag für cluser wurde erfolgreich hinzugefügt"
+
+        conn.commit()
+
+        # Ressourcen freigeben
+        cur.close()
+        conn.close()
+
+        return {"ecoModeEnabled": eco_mode_enabled, "source": "external_api"}
 
     except Exception as e:
-        print("Fehler beim Abrufen der EcoMode-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
+        print("API-Fehler, versuche Datenbank:", e)
 
+        # Fallback zur Datenbank
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT status FROM ecomodes WHERE id = 1;")
+            row = cur.fetchone()
+
+            if row is not None:
+                print("Status ECOmode aus der Datenbank geladen (Fallback).")
+                return {"ecoModeEnabled": row[0], "source": "database"}
+            else:
+                raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden")
+
+        except Exception as db_error:
+            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+
+@app.get("/default-mode-info")
+def fetch_default_mode_info():
+    #Datenbank
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT status FROM ecomodes WHERE id = 1;")
+        eco = cur.fetchone()
+        if eco is not None:
+            print("Status ECOmode aus der Datenbank geladen.")
+            eco_status = eco[0]
+        else:
+            raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden (Ecomode)")
+
+        cur.execute("SELECT status FROM nightmodes")
+        night_statuses = cur.fetchall()
+        if night_statuses:
+            print("Status nightmodes aus der Datenbank geladen.")
+            all_night_false = all(not row[0] for row in night_statuses)
+        else:
+            raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden (Nightmode)")
+
+        #Nur wenn ALLE False sind, dann True zurückgeben
+        if not eco_status and all_night_false:
+            return {"defaultModeEnabled": True}
+        else:
+            return {"defaultModeEnabled": False}
+
+
+
+
+    except Exception as db_error:
+        print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+        raise HTTPException(status_code=500, detail="Interner Fehler")
 
 @app.get("/next-timed-playback-info/{room_id}")
 def fetch_next_timed_playback_info(room_id: str):
