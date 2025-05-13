@@ -1,7 +1,6 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.dtos.PlaylistCreateDTO;
-import at.qe.skeleton.dtos.SongReferenceDTO;
 import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.Song;
 import at.qe.skeleton.model.State;
@@ -21,6 +20,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -143,24 +143,18 @@ public class PlaylistControllerTest {
     }
 
     @Test
+    @Transactional
     void testAddExistingSongToPlaylist() throws Exception {
-        SongReferenceDTO songReferenceDTO = new SongReferenceDTO(song.getId());
-
-        mockMvc.perform(post(BASE_URL + "/" + testPlaylistId + "/songs")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(songReferenceDTO)))
+        mockMvc.perform(post(BASE_URL + "/" + testPlaylistId + "/songs/" + song.getId()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(testPlaylistId))
                 .andExpect(jsonPath("$.songs[0].id").value(song.getId()))
-                .andExpect(jsonPath("$.songs[0].name").value(NAME_SONG));
+                .andExpect(jsonPath("$.songs[0].title").value(NAME_SONG));
     }
 
     @Test
     void testRemoveSongFromPlaylist() throws Exception {
-        SongReferenceDTO songReferenceDTO = new SongReferenceDTO(song.getId());
-        mockMvc.perform(post(BASE_URL + "/" + testPlaylistId + "/songs")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(objectMapper.writeValueAsString(songReferenceDTO)));
+        mockMvc.perform(post(BASE_URL + "/" + testPlaylistId + "/songs/" + song.getId()));
 
         mockMvc.perform(delete(BASE_URL + "/" + testPlaylistId + "/songs/" + song.getId()))
                 .andExpect(status().isOk())

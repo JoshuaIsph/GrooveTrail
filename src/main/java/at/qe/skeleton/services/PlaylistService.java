@@ -2,6 +2,7 @@ package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.AccessDeniedException;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.exceptions.UnauthorizedAccessException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
@@ -72,6 +73,31 @@ public class PlaylistService {
             checkOwner(playlist);
         }
         return playlistRepository.save(playlist);
+    }
+
+    /**
+     * update a playlist
+     *
+     * @param id       the playlist ID to update
+     * @param updated the updated playlist data. The playlist must not be null.
+     * @return the saved playlist
+     */
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
+    public Playlist updatePlaylist(Long id, Playlist updated) {
+        if (updated == null) {
+            throw new InvalidEntityException("Playlist must not be null");
+        }
+        Playlist existing = getPlaylist(id)
+                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
+
+        checkOwner(existing);
+
+        existing.setName(updated.getName());
+        existing.setDescription(updated.getDescription());
+        existing.setState(updated.getState());
+        existing.setSongs(updated.getSongs());
+
+        return playlistRepository.save(existing);
     }
 
     /**

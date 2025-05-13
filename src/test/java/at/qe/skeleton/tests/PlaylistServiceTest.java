@@ -1,8 +1,7 @@
 package at.qe.skeleton.tests;
 
-import at.qe.skeleton.dtos.PlaylistCreateDTO;
-import at.qe.skeleton.mappers.PlaylistCreateMapper;
-import at.qe.skeleton.mappers.PlaylistUpdateMapper;
+import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
@@ -14,7 +13,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.security.test.context.support.WithMockUser;
-import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -33,7 +31,7 @@ public class PlaylistServiceTest {
     private PlaylistCreateMapper playlistCreateMapper;
 
     @Autowired
-    private PlaylistUpdateMapper playlistUpdateMapper;
+    private PlaylistMapper playlistMapper;
 
     @Autowired
     private PlaylistRepository playlistRepository;
@@ -105,10 +103,11 @@ public class PlaylistServiceTest {
     @Test
     void testUpdatePlaylist() {
         final String NAME_NEW = "Updated Playlist Name";
-        PlaylistCreateDTO dto = new PlaylistCreateDTO(NAME_NEW, DESCRIPTION_PUBLIC, STATE_PUBLIC);
+        PlaylistDTO dto = new PlaylistDTO(1L, NAME_NEW, DESCRIPTION_PUBLIC, STATE_PUBLIC,null);
         Playlist existing = playlistService.getPlaylist(playlistPublic.getId())
                 .orElseThrow();
-        Playlist updated = playlistService.savePlaylist(playlistUpdateMapper.update(existing, dto));
+        Playlist newPlaylist = playlistMapper.mapFrom(dto);
+        Playlist updated = playlistService.updatePlaylist(existing.getId(), newPlaylist);
 
         assertEquals(NAME_NEW, updated.getName());
     }
