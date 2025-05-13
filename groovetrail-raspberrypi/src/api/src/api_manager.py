@@ -19,6 +19,7 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000"
 #Define the base URL of the webapp
 WEBAPP_URL = os.getenv("WEBSERVER_URL","NO")
 
+LOCALHOST_URL = "http://localhost:8000"
 # Initialize the TokenManager class to retrieve/manage access tokens
 token_manager = TokenManager()
 
@@ -897,6 +898,69 @@ def fetch_current_playlist_name():
     except Exception as e:
         print("Fehler beim Abrufen des Playlist-Namens:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
+
+# -------------------------------
+# Motion Detection
+# -------------------------------
+
+@app.get("/play_motion_detected")
+def play_motion_detection(): 
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT status FROM ecomodes WHERE id = 1;")  # optional: filter by ID
+        row = cur.fetchone()
+
+        if row:
+            print("Ecomode aus der Datenbank geladen.")
+            if row[0] == True:
+                response = requests.get(f"{LOCALHOST_URL}/play/1")
+                if response.status_code == 200:
+                    print("Playback started")
+                else:
+                    print("Failed to send play request for playlist")
+        else:
+            print("Keine Ecomode-Daten in der Datenbank gefunden. TODO: Implement API call")
+
+        return None
+
+    except Exception as e:
+        print("Fehler beim Abrufen des Playlist-Play", e)
+        raise HTTPException(status_code=500, detail="Interner Fehler")
+
+@app.get("/timeout-duration")
+def fetch_timeout_duration():
+    try:
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.get(
+            f"{WEBAPP_URL}/api/clusters/1", #TODO: dynamic implementieren
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        response_json = response.json()
+
+        # Timeout Duration extrahieren
+        timeout_duration = response_json.get("timeoutDuration", 300)  # Default auf 300 Sekunden, wenn nicht vorhanden
+
+        return {"timeoutDuration": timeout_duration, "source": "external_api"}
+
+    except Exception as e:
+        print("API-Fehler, verwende Standardwert:", e)
+
+        # Fallback-Wert verwenden, wenn API-Fehler auftreten
+        timeout_duration = 300  # Standard-Timeout Duration
+        return {"timeoutDuration": timeout_duration, "source": "default"}
 
 # -------------------------------
 # WebApp Sync Endpoint

@@ -35,7 +35,6 @@ rgb_lcd lcd;
 
 void setup() {
     Serial.begin(9600);
-    while (!Serial);
 
     pinMode(MOTION_PIN, INPUT);
     pinMode(BUTTON_PLAY, INPUT_PULLUP);
