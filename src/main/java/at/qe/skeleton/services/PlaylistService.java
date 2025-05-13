@@ -179,6 +179,9 @@ public class PlaylistService {
      * @param playlist the playlist to check
      */
     private void checkOwner(Playlist playlist) {
+        if (playlist.getOwner() == null) {
+            throw new InvalidEntityException("Encountered playlist without owner");
+        }
         if (!playlist.getOwner().getId().equals(userxService.getAuthenticatedUser().getId())) {
             throw new AccessDeniedException("Access denied: not your playlist");
         }

@@ -29,7 +29,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @WithMockUser(username = "user1", authorities = {"NET_USER"})
-public class PlaylistControllerTest {
+public class PlaylistControllerIntegrationTest {
 
     @Autowired
     private MockMvc mockMvc;

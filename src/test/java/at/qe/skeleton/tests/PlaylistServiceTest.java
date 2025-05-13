@@ -1,7 +1,7 @@
 package at.qe.skeleton.tests;
 
-import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.mappers.*;
+import at.qe.skeleton.exceptions.AccessDeniedException;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
@@ -12,9 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -26,12 +29,6 @@ public class PlaylistServiceTest {
 
     @Autowired
     private PlaylistService playlistService;
-
-    @Autowired
-    private PlaylistCreateMapper playlistCreateMapper;
-
-    @Autowired
-    private PlaylistMapper playlistMapper;
 
     @Autowired
     private PlaylistRepository playlistRepository;
@@ -49,33 +46,54 @@ public class PlaylistServiceTest {
     Playlist playlistPublic;
     Song song;
 
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
+    Song createSong(String name, String artist, String path, int duration) {
+        Song song = new Song();
+        song.setName(name);
+        song.setArtist(artist);
+        song.setPath(path);
+        song.setDuration(duration);
+        return songRepository.save(song);
+    }
+
+
+    private void authenticateAs(String username, String... authorities) {
+        List<org.springframework.security.core.GrantedAuthority> auths =
+                Arrays.stream(authorities)
+                        .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
+                        .toList();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(username, "password", auths)
+        );
+    }
+
     @BeforeEach
     void setup() {
         playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
         songRepository.findAll().forEach(song -> songRepository.delete(song));
 
-        playlistPublic = new Playlist();
-        playlistPublic.setName(NAME_PUBLIC);
-        playlistPublic.setDescription(DESCRIPTION_PUBLIC);
-        playlistPublic.setState(STATE_PUBLIC);
-        playlistService.savePlaylist(playlistPublic);
-
-        song = new Song();
-        song.setName("Test song");
-        song.setArtist("Test song artist");
-        song.setPath("/test/path");
-        song.setDuration(100);
-        songRepository.save(song);
+        playlistPublic = createPlaylist(NAME_PUBLIC, DESCRIPTION_PUBLIC, STATE_PUBLIC);
+        song = createSong("Test song", "Test song artist", "/test/path", 100);
     }
 
     @Test
-    public void testCreatePlaylist() {
-        PlaylistCreateDTO dto = new PlaylistCreateDTO(NAME_PUBLIC,DESCRIPTION_PUBLIC,STATE_PUBLIC);
-        Playlist playlist = playlistCreateMapper.mapFrom(dto);
+    public void testSavePlaylist() {
+        Playlist playlist = createPlaylist(NAME_PUBLIC, DESCRIPTION_PUBLIC, STATE_PUBLIC);
         Playlist saved = playlistService.savePlaylist(playlist);
 
         assertNotNull(saved.getId());
         assertEquals(NAME_PUBLIC, saved.getName());
+
+        Optional<Playlist> fromDb = playlistRepository.findById(saved.getId());
+        assertTrue(fromDb.isPresent(), "Playlist should exist in database");
     }
 
     @Test
@@ -83,33 +101,60 @@ public class PlaylistServiceTest {
         Optional<Playlist> result = playlistService.getPlaylist(playlistPublic.getId());
 
         assertTrue(result.isPresent());
-        assertEquals(NAME_PUBLIC, result.get().getName());
-    }
+        assertEquals(playlistPublic.getId(), result.get().getId());
+        assertEquals(playlistPublic.getName(), result.get().getName());
+        assertEquals(playlistPublic.getDescription(), result.get().getDescription());
+        assertEquals(playlistPublic.getState(), result.get().getState());
 
-    @Test
-    void testGetPlaylistByIdNotFound() {
-        Optional<Playlist> result = playlistService.getPlaylist(99999L);
+        Optional<Playlist> notFound = playlistService.getPlaylist(9999L);
+        assertFalse(notFound.isPresent(), "Non-existent playlist should not be found");
 
-        assertTrue(result.isEmpty());
+        Playlist privatePlaylist = createPlaylist("Private Playlist", "Private Playlist Description", State.PRIVATE);
+        Playlist draftPlaylist = createPlaylist("Draft Playlist", "Draft Playlist Description", State.DRAFT);
+
+        authenticateAs("user2", "NET_USER");
+
+        assertThrows(AccessDeniedException.class, () -> {
+            playlistService.getPlaylist(privatePlaylist.getId());
+        }, "Should throw AccessDeniedException for not owned playlist");
+        assertThrows(AccessDeniedException.class, () -> {
+            playlistService.getPlaylist(draftPlaylist.getId());
+        }, "Should throw AccessDeniedException for not owned playlist");
     }
 
     @Test
     void testGetAllPlaylists() {
+        Playlist privatePlaylistUser1 = createPlaylist("Private Playlist", "Private Playlist Description", State.PRIVATE);
+        Playlist draftPlaylistUser1 = createPlaylist("Draft Playlist", "Draft Playlist Description", State.DRAFT);
+        authenticateAs("user2", "NET_USER");
+        Playlist privatePlaylistUser2 = createPlaylist("User2 Playlist", "User2 Playlist Description", State.PRIVATE);
         List<Playlist> playlists = playlistService.getAllPlaylists();
-
-        assertEquals(1, playlists.size());
+        assertEquals(2, playlists.size());
+        assertTrue(playlists.contains(playlistPublic));
+        assertTrue(playlists.contains(privatePlaylistUser2));
+        assertFalse(playlists.contains(privatePlaylistUser1));
+        assertFalse(playlists.contains(draftPlaylistUser1));
     }
 
     @Test
     void testUpdatePlaylist() {
         final String NAME_NEW = "Updated Playlist Name";
-        PlaylistDTO dto = new PlaylistDTO(1L, NAME_NEW, DESCRIPTION_PUBLIC, STATE_PUBLIC,null);
         Playlist existing = playlistService.getPlaylist(playlistPublic.getId())
                 .orElseThrow();
-        Playlist newPlaylist = playlistMapper.mapFrom(dto);
+        Playlist newPlaylist = createPlaylist(NAME_NEW, DESCRIPTION_PUBLIC, STATE_PUBLIC);
         Playlist updated = playlistService.updatePlaylist(existing.getId(), newPlaylist);
 
         assertEquals(NAME_NEW, updated.getName());
+        assertThrows(EntityNotFoundException.class, () -> {
+            playlistService.updatePlaylist(9999L, new Playlist());
+        }, "Should throw EntityNotFoundException for non-existent playlist");
+        authenticateAs("user2", "NET_USER");
+
+        Playlist updatedUser2 = createPlaylist("Updated Playlist Name", DESCRIPTION_PUBLIC, STATE_PUBLIC);
+
+        assertThrows(AccessDeniedException.class, () -> {
+            playlistService.updatePlaylist(playlistPublic.getId(), updatedUser2);
+        }, "Should throw AccessDeniedException for not owned playlist");
     }
 
     @Test
@@ -120,6 +165,12 @@ public class PlaylistServiceTest {
         assertNotNull(updatedPlaylist.getSongs());
         assertEquals(1, updatedPlaylist.getSongs().size());
         assertTrue(updatedPlaylist.getSongs().contains(song));
+
+        authenticateAs("user2", "NET_USER");
+
+        assertThrows(AccessDeniedException.class, () -> {
+            playlistService.addSongToPlaylist(playlistPublic.getId(), song.getId());
+        }, "Should throw AccessDeniedException for not owned playlist");
     }
 
     @Test
@@ -134,16 +185,27 @@ public class PlaylistServiceTest {
         Playlist updated = playlistService.getPlaylist(playlistPublic.getId()).orElseThrow();
 
         assertFalse(updated.getSongs().contains(song));
+
+        authenticateAs("user2", "NET_USER");
+
+        assertThrows(AccessDeniedException.class, () -> {
+            playlistService.removeSongFromPlaylist(playlistPublic.getId(), song.getId());
+        }, "Should throw AccessDeniedException for not owned playlist");
     }
 
     @Test
-    public void testDeleteNet() {
-        Playlist playlistDelete = playlistService.savePlaylist(playlistCreateMapper.mapFrom(new PlaylistCreateDTO(NAME_PUBLIC, DESCRIPTION_PUBLIC, STATE_PUBLIC)));
-        Long id = playlistDelete.getId();
-
+    public void testDeletePlaylist() {
+        Long id = playlistPublic.getId();
         playlistService.deletePlaylist(id);
 
         Optional<Playlist> loaded = playlistService.getPlaylist(id);
         assertTrue(loaded.isEmpty());
+
+        Playlist newPlaylist = createPlaylist("Owned by user1", "desc", State.PUBLIC);
+        authenticateAs("user2", "NET_USER");
+
+        assertThrows(AccessDeniedException.class, () -> {
+            playlistService.deletePlaylist(newPlaylist.getId());
+        }, "Should throw AccessDeniedException for not owned playlist");
     }
 }
