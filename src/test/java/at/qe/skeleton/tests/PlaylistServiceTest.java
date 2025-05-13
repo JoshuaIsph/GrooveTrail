@@ -2,6 +2,7 @@ package at.qe.skeleton.tests;
 
 import at.qe.skeleton.exceptions.AccessDeniedException;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
@@ -94,6 +95,51 @@ public class PlaylistServiceTest {
 
         Optional<Playlist> fromDb = playlistRepository.findById(saved.getId());
         assertTrue(fromDb.isPresent(), "Playlist should exist in database");
+    }
+
+    @Test
+    public void testSavePlaylistEmptyName() {
+        Playlist playlist = new Playlist();
+        playlist.setName("");
+        playlist.setDescription("desc");
+        playlist.setState(State.PUBLIC);
+
+        assertThrows(InvalidEntityException.class, () -> playlistService.savePlaylist(playlist),
+                "Expected exception for empty name");
+    }
+
+    @Test
+    public void testSavePlaylistNoName() {
+        Playlist playlist = new Playlist();
+        playlist.setName(null);
+        playlist.setDescription("desc");
+        playlist.setState(State.PUBLIC);
+
+        assertThrows(InvalidEntityException.class, () -> playlistService.savePlaylist(playlist),
+                "Expected exception for null name");
+    }
+
+    @Test
+    public void testSavePlaylistNoState() {
+        Playlist playlist = new Playlist();
+        playlist.setName("Unnamed but valid");
+        playlist.setDescription("desc");
+
+        Playlist saved = playlistService.savePlaylist(playlist);
+
+        assertEquals(State.DRAFT, saved.getState(), "State should default to DRAFT if not set");
+    }
+
+    @Test
+    public void testSavePlaylistNoOwner() {
+        Playlist playlist = new Playlist();
+        playlist.setName("Missing Owner");
+        playlist.setDescription("desc");
+        playlist.setState(State.PUBLIC);
+        playlist.setId(42L);
+
+        assertThrows(InvalidEntityException.class, () -> playlistService.savePlaylist(playlist),
+                "Expected exception for missing owner on non-new playlist");
     }
 
     @Test

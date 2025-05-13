@@ -72,6 +72,10 @@ public class PlaylistService {
         } else {
             checkOwner(playlist);
         }
+        if (playlist.getState() == null) {
+            playlist.setState(State.DRAFT);
+        }
+        validatePlaylist(playlist);
         return playlistRepository.save(playlist);
     }
 
@@ -195,6 +199,25 @@ public class PlaylistService {
     private void checkAccess(Playlist playlist) {
         if (playlist.getState() == State.PRIVATE || playlist.getState() == State.DRAFT) {
             checkOwner(playlist);
+        }
+    }
+
+    /**
+     * Validate a playlist before saving
+     *
+     * @param playlist the playlist to validate
+     */
+    private void validatePlaylist(Playlist playlist) {
+        if (playlist.getName() == null || playlist.getName().trim().isEmpty()) {
+            throw new InvalidEntityException("Playlist name cannot be empty");
+        }
+
+        if (playlist.getState() == null) {
+            throw new InvalidEntityException("Playlist must have a state");
+        }
+
+        if (playlist.getOwner() == null) {
+            throw new InvalidEntityException("Playlist must have an owner");
         }
     }
 }
