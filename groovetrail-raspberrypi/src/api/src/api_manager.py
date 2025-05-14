@@ -845,13 +845,13 @@ def fetch_and_save_playlist(playlist_id: int):
             print(f"[+] Playlist {playlist_id} not found. Inserting it into the database.")
             cur.execute(
                 """
-                INSERT INTO playlists (id, name, description, state)
+                INSERT INTO playlists (id, title, description, state)
                 VALUES (%s, %s, %s, %s)
                 ON CONFLICT (id) DO NOTHING;
                 """,
                 (
                     playlist_data["id"],
-                    playlist_data["name"],
+                    playlist_data["title"],
                     playlist_data.get("description"),
                     playlist_data.get("state"),
                 )
