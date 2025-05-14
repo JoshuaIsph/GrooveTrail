@@ -77,6 +77,16 @@ services:
     volumes:
       - ./conf:/app/conf
       - ./media/music:/app/music
+  scheduler:
+    build: ./src/scheduler
+    container_name: groovetrail-scheduler
+    depends_on:
+      - postgres-db
+      - playback
+    environment:
+      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+    networks:
+      - music-network
 
 
 networks:
