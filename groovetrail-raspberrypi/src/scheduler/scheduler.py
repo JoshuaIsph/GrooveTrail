@@ -14,19 +14,20 @@ app = Flask(__name__)
 # Configuration
 # =======================
 
-API_URL = os.getenv("API_PLAYBACK_URL", "http://localhost:8000/playlist/")  # Fixed: should be env var, not literal string
+API_URL = os.getenv("API_PLAYBACK_URL", "http://localhost:8000/playlist/")
+DB_URL = os.getenv("DATABASE_URL")
 
-DB_URL = os.getenv("DATABASE_URL")  # Added to ensure DB_URL is defined
+# =======================
+# Timer Tracking
+# =======================
+
+scheduled_timers = {}  # Maps "timed_<id>" or "night_<id>" to {"start": Timer, "stop": Timer}
 
 # =======================
 # Database Access Helpers
 # =======================
 
 def get_playback_by_id(playback_id):
-    """
-    Fetch playback schedule by ID from the 'timed_playback' table.
-    Returns (start_time, end_time, playlist_id) tuple or None.
-    """
     conn = psycopg2.connect(DB_URL)
     cursor = conn.cursor()
     cursor.execute("""
@@ -40,10 +41,6 @@ def get_playback_by_id(playback_id):
     return row
 
 def get_nightmode_by_id(nightmode_id):
-    """
-    Fetch nightmode schedule by ID from the 'nightmode' table.
-    Returns (start_time, end_time, playlist_id) tuple or None.
-    """
     conn = psycopg2.connect(DB_URL)
     cursor = conn.cursor()
     cursor.execute("""
@@ -61,9 +58,6 @@ def get_nightmode_by_id(nightmode_id):
 # =======================
 
 def trigger_playback(playlist_id):
-    """
-    Send a POST request to the playback service to start playback for a playlist.
-    """
     try:
         print(f"[{datetime.now()}] Starting playback for playlist {playlist_id}")
         response = requests.post(f"{API_URL}{playlist_id}/play")
@@ -72,9 +66,6 @@ def trigger_playback(playlist_id):
         print(f"Error starting playback: {e}")
 
 def stop_playback(playlist_id):
-    """
-    Send a POST request to the playback service to stop playback for a playlist.
-    """
     try:
         print(f"[{datetime.now()}] Stopping playback for playlist {playlist_id}")
         response = requests.post(f"{API_URL}{playlist_id}/stop")
@@ -86,27 +77,32 @@ def stop_playback(playlist_id):
 # Scheduling Logic
 # =======================
 
-def schedule_playback(start_time, end_time, playlist_id):
-    """
-    Schedule playback to start and stop at the given times.
-    Uses threading.Timer for delayed execution.
-    """
+def schedule_playback(start_time, end_time, playlist_id, key=None):
     now = datetime.now()
     start_delay = (start_time - now).total_seconds()
     stop_delay = (end_time - now).total_seconds()
+
+    timers = {}
 
     if start_delay <= 0:
         print("Playback is overdue or now – starting immediately.")
         threading.Thread(target=trigger_playback, args=(playlist_id,)).start()
     else:
         print(f"Scheduling START in {start_delay:.2f} seconds at {start_time}")
-        threading.Timer(start_delay, trigger_playback, args=(playlist_id,)).start()
+        start_timer = threading.Timer(start_delay, trigger_playback, args=(playlist_id,))
+        start_timer.start()
+        timers["start"] = start_timer
 
     if stop_delay > 0:
         print(f"Scheduling STOP in {stop_delay:.2f} seconds at {end_time}")
-        threading.Timer(stop_delay, stop_playback, args=(playlist_id,)).start()
+        stop_timer = threading.Timer(stop_delay, stop_playback, args=(playlist_id,))
+        stop_timer.start()
+        timers["stop"] = stop_timer
     else:
         print("End time has already passed.")
+
+    if key is not None:
+        scheduled_timers[key] = timers
 
 # =======================
 # Flask Endpoints
@@ -114,15 +110,13 @@ def schedule_playback(start_time, end_time, playlist_id):
 
 @app.route("/schedule/timed-playback/<int:playback_id>", methods=["POST"])
 def schedule_endpoint(playback_id):
-    """
-    API endpoint to schedule a timed playback by ID.
-    """
     row = get_playback_by_id(playback_id)
     if not row:
         return jsonify({"error": "Playback not found"}), 404
 
     start_time, end_time, playlist_id = row
-    threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id)).start()
+    key = f"timed_{playback_id}"
+    threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id, key)).start()
     return jsonify({
         "status": "scheduled",
         "playback_id": playback_id,
@@ -133,17 +127,15 @@ def schedule_endpoint(playback_id):
 
 @app.route("/schedule/nightmode/<int:nightmode_id>", methods=["POST"])
 def schedule_nightmode_from_db(nightmode_id):
-    """
-    API endpoint to schedule a nightmode playback by ID.
-    """
     row = get_nightmode_by_id(nightmode_id)
     if not row:
         return jsonify({"error": "Nightmode not found"}), 404
 
     start_time, end_time, playlist_id = row
+    key = f"night_{nightmode_id}"
 
     print(f"Scheduling nightmode {nightmode_id} using playlist {playlist_id}")
-    threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id)).start()
+    threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id, key)).start()
 
     return jsonify({
         "status": "nightmode scheduled",
@@ -152,6 +144,48 @@ def schedule_nightmode_from_db(nightmode_id):
         "start_time": start_time.isoformat(),
         "end_time": end_time.isoformat()
     })
+
+@app.route("/schedule/timed-playback/<int:playback_id>", methods=["DELETE"])
+def delete_scheduled_playback(playback_id):
+    key = f"timed_{playback_id}"
+    timers = scheduled_timers.pop(key, None)
+
+    if timers:
+        if "start" in timers:
+            timers["start"].cancel()
+        if "stop" in timers:
+            timers["stop"].cancel()
+        print(f"Cancelled timers for playback {playback_id}")
+
+        row = get_playback_by_id(playback_id)
+        if row:
+            _, _, playlist_id = row
+            stop_playback(playlist_id)
+
+        return jsonify({"status": "cancelled", "playback_id": playback_id})
+    else:
+        return jsonify({"status": "not found or already triggered", "playback_id": playback_id}), 404
+
+@app.route("/schedule/nightmode/<int:nightmode_id>", methods=["DELETE"])
+def delete_scheduled_nightmode(nightmode_id):
+    key = f"night_{nightmode_id}"
+    timers = scheduled_timers.pop(key, None)
+
+    if timers:
+        if "start" in timers:
+            timers["start"].cancel()
+        if "stop" in timers:
+            timers["stop"].cancel()
+        print(f"Cancelled nightmode timers for ID {nightmode_id}")
+
+        row = get_nightmode_by_id(nightmode_id)
+        if row:
+            _, _, playlist_id = row
+            stop_playback(playlist_id)
+
+        return jsonify({"status": "nightmode cancelled", "id": nightmode_id})
+    else:
+        return jsonify({"status": "not found or already triggered", "id": nightmode_id}), 404
 
 # =======================
 # Main Entrypoint
