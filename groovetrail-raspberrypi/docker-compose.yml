@@ -1,6 +1,6 @@
 version: "3.8"
-
 services:
+
   ble:
     build: ./src/ble
     container_name: groovetrail-ble
@@ -17,11 +17,14 @@ services:
     networks:
       - music-network
 
+
   api:
     build: ./src/api
     container_name: groovetrail-api
     ports:
       - "8000:8000"
+    env_file:
+      - .env
     networks:
       - music-network
     depends_on:
@@ -32,6 +35,9 @@ services:
       - LOG_TO_FILE=${LOG_TO_FILE}
     volumes:
       - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - WEBSERVER_URL=${WEBSERVER_URL}
+      - CONFIG_ID=${CONFIG_ID}
+      - ./media/music:/app/music
 
   playback:
     container_name: music_player
@@ -45,6 +51,7 @@ services:
       - /run/user/1000/pulse:/run/user/1000/pulse
       - /home/pi/g3t2/groovetrail-raspberrypi/media/music:/app/music
       - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - ./media/music:/app/music
     devices:
       - /dev/snd
     networks:
@@ -58,6 +65,7 @@ services:
       - POSTGRES_PASSWORD=securepassword
       - POSTGRES_DB=groovetrail_db
       - LOG_TO_FILE=${LOG_TO_FILE}
+      - PYTHONUNBUFFERED=1
     ports:
       - "5432:5432"
     volumes:
@@ -74,11 +82,13 @@ services:
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - LOG_TO_FILE=${LOG_TO_FILE}
+      - PYTHONUNBUFFERED=1
     networks:
       - music-network
     volumes:
       - ./conf:/app/conf
       - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - ./media/music:/app/music
 
   # Logrotate-Container
   logrotate:

@@ -1,12 +1,14 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.exceptions.AccessDeniedException;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.exceptions.UnauthorizedAccessException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
-import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -26,6 +28,12 @@ public class PlaylistService {
         this.raspberryService = raspberryService;
     }
 
+    /**
+     * Get a specific playlist by its ID
+     *
+     * @param id the playlist ID
+     * @return the playlist if found
+     */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Optional<Playlist> getPlaylist(Long id) {
         Optional<Playlist> playlistOpt = playlistRepository.findById(id);
@@ -33,6 +41,11 @@ public class PlaylistService {
         return playlistOpt;
     }
 
+    /**
+     * Get all playlists
+     *
+     * @return list of all playlists
+     */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public List<Playlist> getAllPlaylists() {
         Userx currentUser = userxService.getAuthenticatedUser();
@@ -42,29 +55,71 @@ public class PlaylistService {
                 .toList();
     }
 
+    /**
+     * Save or update a playlist
+     *
+     * @param playlist the playlist to save
+     * @return the saved playlist
+     */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist savePlaylist(Playlist playlist) {
         if (playlist.isNew()) {
             Userx currentUser = userxService.getAuthenticatedUser();
             if (currentUser == null) {
-                throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "You are not logged in");
+                throw new UnauthorizedAccessException("You are not logged in. Please log in to create a playlist.");
             }
             playlist.setOwner(currentUser);
         } else {
             checkOwner(playlist);
         }
+        if (playlist.getState() == null) {
+            playlist.setState(State.DRAFT);
+        }
+        validatePlaylist(playlist);
         return playlistRepository.save(playlist);
     }
 
+    /**
+     * update a playlist
+     *
+     * @param id       the playlist ID to update
+     * @param updated the updated playlist data. The playlist must not be null.
+     * @return the saved playlist
+     */
+    @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
+    public Playlist updatePlaylist(Long id, Playlist updated) {
+        if (updated == null) {
+            throw new InvalidEntityException("Playlist must not be null");
+        }
+        Playlist existing = getPlaylist(id)
+                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
+
+        checkOwner(existing);
+
+        existing.setName(updated.getName());
+        existing.setDescription(updated.getDescription());
+        existing.setState(updated.getState());
+        existing.setSongs(updated.getSongs());
+
+        return playlistRepository.save(existing);
+    }
+
+    /**
+     * Add a song to a playlist
+     *
+     * @param playlistId the playlist ID
+     * @param songId     the song ID to add to the playlist. The song must exist.
+     * @return the saved playlist
+     */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist addSongToPlaylist(Long playlistId, Long songId) {
         Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + playlistId + " not found"));
 
         checkOwner(playlist);
 
         Song song = songRepository.findById(songId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Song not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Target song with ID " + songId + " not found"));
 
         song.setPlaylist(playlist);
         songRepository.save(song);
@@ -78,17 +133,24 @@ public class PlaylistService {
         return playlistRepository.save(playlist);
     }
 
+    /**
+     * Remove a song from a playlist
+     *
+     * @param playlistId the playlist ID
+     * @param songId     the song ID to remove from the playlist. The song must exist and be in the playlist to be removed.
+     * @return the saved playlist
+     */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist removeSongFromPlaylist(Long playlistId, Long songId) {
         Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Playlist not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + playlistId + " not found"));
 
         checkOwner(playlist);
         Song song = songRepository.findById(songId)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Song not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Target song with ID " + songId + " not found"));
 
         if (!playlist.getSongs().contains(song)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Song is not in the playlist");
+            throw new EntityNotFoundException("Target song with ID " + songId + " not in playlist with ID " + playlistId);
         }
 
         playlist.getSongs().remove(song);
@@ -100,26 +162,62 @@ public class PlaylistService {
         return playlistRepository.save(playlist);
     }
 
+    /**
+     * Delete a playlist
+     *
+     * @param id the ID of the playlist to delete
+     */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public void deletePlaylist(Long id) {
         Playlist playlist = playlistRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                        "Playlist with ID " + id + " not found"));
+                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
 
         checkOwner(playlist);
         raspberryService.notifyPlaylistChange(id, "/delete");
         playlistRepository.delete(playlist);
     }
 
+    /**
+     * Check if the authenticated user is the owner of the given playlist.
+     *
+     * @param playlist the playlist to check
+     */
     private void checkOwner(Playlist playlist) {
+        if (playlist.getOwner() == null) {
+            throw new InvalidEntityException("Encountered playlist without owner");
+        }
         if (!playlist.getOwner().getId().equals(userxService.getAuthenticatedUser().getId())) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Access denied: not your playlist");
+            throw new AccessDeniedException("Access denied: not your playlist");
         }
     }
 
+    /**
+     * Check if the authenticated user has access to the given playlist.
+     *
+     * @param playlist the playlist to check. If the playlist is private or draft, the authenticated user must be the owner.
+     */
     private void checkAccess(Playlist playlist) {
         if (playlist.getState() == State.PRIVATE || playlist.getState() == State.DRAFT) {
             checkOwner(playlist);
+        }
+    }
+
+    /**
+     * Validate a playlist before saving
+     *
+     * @param playlist the playlist to validate
+     */
+    private void validatePlaylist(Playlist playlist) {
+        if (playlist.getName() == null || playlist.getName().trim().isEmpty()) {
+            throw new InvalidEntityException("Playlist name cannot be empty");
+        }
+
+        if (playlist.getState() == null) {
+            throw new InvalidEntityException("Playlist must have a state");
+        }
+
+        if (playlist.getOwner() == null) {
+            throw new InvalidEntityException("Playlist must have an owner");
         }
     }
 }

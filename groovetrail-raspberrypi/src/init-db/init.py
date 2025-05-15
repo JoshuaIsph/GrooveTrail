@@ -1,19 +1,16 @@
-import yaml
 import os
+import requests
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.exc import SQLAlchemyError
+import time
 from models import (
     Base,
-    Speaker,
     Cluster,
-    Room,
     Playlist,
     Song,
     TimedPlayback,
-    NightMode,
-    EcoMode,
-    DefaultMode,
-    SensorStation,
+    Room,
 )
 
 import logging
@@ -48,133 +45,190 @@ def load_config():
     # Get the path to the conf.yml file located in /app/conf/
     config_path = os.path.join(os.path.dirname(__file__), 'conf', 'conf.yml')
 
+API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
+# -------------------------------
+# Helper Functions
+# -------------------------------
 
-    with open(config_path, 'r') as f:
-        return yaml.safe_load(f)
-    
-# Insert Bluetooth configuration into the database (with room association set to NULL)
-def load_bluetooth_config(session, config):
-    # Get Bluetooth information from the YAML
-    bluetooth_device_name = config.get("bluetooth", {}).get("device_name", "")
-    bluetooth_mac_address = config.get("bluetooth", {}).get("mac_address", "")
-
-    # Check if a speaker with the same MAC address already exists
-    existing_speaker = session.query(Speaker).filter_by(bluetooth_mac_address=bluetooth_mac_address).first()
-    
-    if existing_speaker:
-        print(f"Bluetooth device '{bluetooth_device_name}' with MAC '{bluetooth_mac_address}' already exists in the database.")
-        return
-
-    # Create new Speaker entry
-    speaker = Speaker(
-        name=bluetooth_device_name,
-        room_id=None,
-        bluetooth_mac_address=bluetooth_mac_address,
-    )
-
-    session.add(speaker)
-    session.commit()
-    print(f"Bluetooth configuration for device '{bluetooth_device_name}' loaded into the database.")
-
-
-
-
-# Initialize Database
+# Database initialization
 def init_db():
-    # Database URL from environment variable (replace with your actual DB URL)
-    database_url = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
-    engine = create_engine(database_url)
+    engine = create_engine(DATABASE_URL)
     Base.metadata.create_all(bind=engine)
     return engine
 
 
-
-# Add mock data to the databasedel
-def populate_mock_data(session):
-    # --- Cluster ---
-    cluster = Cluster(name="Main Cluster")
-    session.add(cluster)
-
-    # --- Rooms ---
-    room1 = Room(name="Living Room", cluster=cluster)
-    room2 = Room(name="Bedroom", cluster=cluster)
-    session.add_all([room1, room2])
-
-    # --- Songs ---
-    song1 = Song(title="Song A", artist="Artist X", duration_seconds=210)
-    song2 = Song(title="Song B", artist="Artist Y", duration_seconds=180)
-    song3 = Song(title="Song C", artist="Artist Z", duration_seconds=240)
-    session.add_all([song1, song2, song3])
-
-    # --- Playlist ---
-    playlist = Playlist(name="Morning Playlist", songs=[song1, song2])
-    session.add(playlist)
-
-    # --- TimedPlayback ---
-    timed_playback = TimedPlayback(
-        start_time="07:00",
-        end_time="08:00",
-        room=room1,
-        playlist=playlist
-    )
-    session.add(timed_playback)
-
-    # --- NightMode ---
-    night_mode = NightMode(
-        start_time="22:00",
-        end_time="06:00",
-        status=True,
-        room=room2
-    )
-    session.add(night_mode)
-
-    # --- EcoMode ---
-    eco_mode = EcoMode(status=True)
-    session.add(eco_mode)
-
-    # --- DefaultMode ---
-    default_mode = DefaultMode(status=True)
-    session.add(default_mode)
-
-    # --- Speakers ---
-    speaker = Speaker(
-        name="Mock Speaker",
-        bluetooth_mac_address="00:11:22:33:44:55",
-        room=room1
-    )
-    session.add(speaker)
-
-    # --- SensorStation ---
-    sensor_station = SensorStation(
-        sensor_type="Temperature",
-        status=True,
-        room=room1,
-        speaker=speaker
-    )
-    session.add(sensor_station)
-
-    session.commit()
-    print("Mock data successfully inserted into the database.")
+def fetch_data_from_webserver():
+    try:
+        print(f"Fetching data from {API_SYNC_ENDPOINT}...")
+        response = requests.get(API_SYNC_ENDPOINT+"/sync", timeout=10)
+        response.raise_for_status()
+        print("Data successfully fetched from the web server.")
+        return response.json()
+    except requests.RequestException as e:
+        print(f"Error connecting to the web server: {e}")
+        return None
 
 
-# Main Initialization Function
-def initialize_app():
-    # Load the configuration
-    config = load_config()
+def save_cluster_data_to_database(session, data):
+    #print ("Saving ...",data)
+    data = data.get("response")
+    try:
+        if "clusterId" not in data:
+            raise ValueError("Invalid data format. Missing 'clusterId'.")
 
-    # Initialize the database
-    engine = init_db()
-    Session = sessionmaker(bind=engine)
-    session = Session()
+        cluster = Cluster(
+            id=data["clusterId"],
+            mode=data.get("clusterMode")
+        )
+        session.merge(cluster)
+        print("Cluster data merged into the database.")
 
-    # Load Bluetooth configuration into the database
-    load_bluetooth_config(session, config)
+        # Fetch and save default playlist
+        default_playlist = data.get("defaultPlaylist")
+        if default_playlist is not None:
+            print("request fetch default playlist...")
+            playlist_id = default_playlist["id"]
+            print(f"playlist_id: {playlist_id}")
+            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+            print("Default Playlist data fetched successfully.")
+        else:
+            print("Default Playlist not accessible.")
 
-    # Populate with mock data 
-    #Can be commented out not to load new on container restart !!!!!!
-    populate_mock_data(session)
+        # Fetch and save current playlist
+        current_playlist = data.get("currentPlaylist")
+        if current_playlist is not None:
+            print("request fetch current playlist...")
+            playlist_id = current_playlist["id"]
+            print(f"playlist_id: {playlist_id}")
+            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+            print("Current Playlist data fetched successfully.")
+        else:
+            print("Current Playlist not accessible.")
 
+      # Timed Playback
+        tp = data.get("timedPlayback")
+        if tp is not None:
+            print("request fetch timed playback...")
+            
+            room_id = tp["room_id"]
+            if not session.get(Room, room_id):
+                session.add(Room(id=room_id, name=f"Room {room_id}"))
+
+            session.merge(TimedPlayback(
+                id=tp["id"],
+                start_time=tp["start_time"],
+                end_time=tp["end_time"],
+                room_id=room_id,
+                playlist_id=tp["playlist_id"]
+            ))
+
+        session.commit()
+        print("Cluster data successfully saved to the database.")
+
+    except Exception as e:
+        session.rollback()
+        print(f"Error saving cluster data to the database: {e}")
+        raise
+
+
+
+# Load MP3s from a folder as a playlist
+def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Folder Playlist"):
+    try:
+        if not os.path.exists(folder_path):
+            print(f"Folder '{folder_path}' does not exist.")
+            return
+
+        playlist = Playlist(name=playlist_name, description="Auto-generated playlist")
+        session.add(playlist)
+
+        for filename in os.listdir(folder_path):
+            if filename.endswith(".mp3"):
+                title = os.path.splitext(filename)[0]
+                file_path = os.path.join(folder_path, filename)
+                song = Song(
+                    title=title,
+                    artist="Unknown Artist",
+                    duration_seconds=0,  # could extract real duration later
+                    file_path=file_path  # Save the file path
+                )
+                session.add(song)
+                playlist.songs.append(song)
+
+        session.commit()
+        print(f"Playlist '{playlist_name}' created successfully from '{folder_path}'.")
+
+    except Exception as e:
+        session.rollback()
+        print(f"Error loading songs from folder: {e}")
+
+
+# Mock server response (for testing)
+def mock_server_response():
+    return {
+        "clusterId": 1,
+        "clusterMode": "AUTO",
+        "timedPlayback": {
+            "id": 1,
+            "start_time": "08:00",
+            "end_time": "10:00",
+            "room_id": 1,
+            "playlist_id": 1
+        },
+        "defaultPlaylist": {
+            "id": 1,
+            "name": "Default Playlist",
+            "description": "This is the default playlist.",
+            "state": "PUBLIC",
+            "songs": [
+                {"id": 101, "title": "Song A", "artist": "Artist X", "duration_seconds": 210},
+                {"id": 102, "title": "Song B", "artist": "Artist Y", "duration_seconds": 180}
+            ]
+        },
+        "currentPlaylist": {
+            "id": 2,
+            "name": "Current Playlist",
+            "description": "This is the current playlist.",
+            "state": "PRIVATE",
+            "songs": [
+                {"id": 103, "title": "Song C", "artist": "Artist Z", "duration_seconds": 200},
+                {"id": 104, "title": "Song D", "artist": "Artist W", "duration_seconds": 240}
+            ]
+        }
+    }
+
+
+# App entry point
+
+def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
+    try:
+        engine = init_db()
+        Session = sessionmaker(bind=engine)
+        session = Session()
+        #load_songs_from_folder_as_playlist(session, "/app/music", "Folder Playlist")
+        retries = 0
+        data = None
+        time.sleep(retry_delay)
+        print("sleeping for 10 seconds before fetching data...")
+        while retries < max_retries:
+            data = mock_server_response() if use_mock else fetch_data_from_webserver()
+            if data:
+                break
+            else:
+                retries += 1
+                print(f"Retrying in {retry_delay} seconds... (Attempt {retries}/{max_retries})")
+                time.sleep(retry_delay)
+
+        if data:
+            save_cluster_data_to_database(session, data)
+        else:
+            print("No data fetched after maximum retries. Initialization aborted.")
+
+    except Exception as e:
+        print(f"Error during initialization: {e}")
 
 
 if __name__ == "__main__":
-    initialize_app()
+    
+    initialize_app(use_mock=False)

@@ -4,12 +4,13 @@ import threading
 import time
 import requests
 from flask import Flask, jsonify, request
+import psycopg2
 
 # Constants
-PLAYLIST_DIR = "/app/music"
 SUPPORTED_FORMATS = (".mp3", ".wav")
 LOOP_PLAYLIST = True
 BLE_MANAGER_URL = "http://groovetrail-ble:8000/send_song_title"
+DATABASE_URL = os.getenv("DATABASE_URL")
 
 import logging
 import sys
@@ -39,10 +40,18 @@ if LOG_TO_FILE:
 
 app = Flask(__name__)
 
+def get_db_connection():
+    """
+    Establish and return a new PostgreSQL database connection using the DATABASE_URL.
+    This function is reused for all DB-related operations to ensure fresh connections.
+    """
+    conn = psycopg2.connect(DATABASE_URL)
+    return conn
+
+
 class PlaylistManager:
-    def __init__(self, playlist_dir):
-        self.playlist_dir = playlist_dir
-        self.playlist = self.load_playlist()
+    def __init__(self):
+        self.playlist = []
         self.current_index = 0
         self.playback_thread = None
         self.current_process = None
@@ -50,15 +59,53 @@ class PlaylistManager:
         self.skip_event = threading.Event()
         self.playback_lock = threading.Lock()
 
-    def load_playlist(self):
-        files = [
-            os.path.join(self.playlist_dir, f)
-            for f in sorted(os.listdir(self.playlist_dir))
-            if f.lower().endswith(SUPPORTED_FORMATS)
-        ]
-        print(f"[+] Playlist loaded with {len(files)} tracks.")
-        return files
+    def load_playlist(self, playlist_id):
+        """
+        Load the playlist from the database for the given playlist_id.
+        If playlist_id is 0 or the playlist does not exist, load the default playlist.
+        - Returns: A list of file paths for the songs in the playlist.
+        """
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
 
+            # Check if the playlist exists in the database
+            if playlist_id != 0:
+                cur.execute("SELECT COUNT(*) FROM playlists WHERE id = %s;", (playlist_id,))
+                playlist_exists = cur.fetchone()[0]
+            else:
+                playlist_exists = False
+
+            # If the playlist does not exist or playlist_id is 0, load the default playlist
+            if not playlist_exists:
+                print("[!] Playlist not found or ID is 0. Loading default playlist.")
+                cur.execute("SELECT id FROM playlists WHERE default = TRUE LIMIT 1;")
+                default_playlist = cur.fetchone()
+                if not default_playlist:
+                    print("[!] No default playlist found in the database.")
+                    cur.close()
+                    conn.close()
+                    return []
+                playlist_id = default_playlist[0]
+
+            # Query to fetch song file paths for the given playlist_id
+            cur.execute("""
+                SELECT s.file_path
+                FROM songs s
+                JOIN playlist_song_association psa ON s.id = psa.song_id
+                WHERE psa.playlist_id = %s;
+            """, (playlist_id,))
+            files = [row[0] for row in cur.fetchall()]
+
+            cur.close()
+            conn.close()
+
+            print(f"[+] Playlist {playlist_id} loaded with {len(files)} tracks from the database.")
+            return files
+        except Exception as e:
+            print(f"[!] Error loading playlist {playlist_id} from database: {e}")
+            return []
+    
     def play_track(self, index):
         if not 0 <= index < len(self.playlist):
             print("[!] Invalid track index.")
@@ -101,28 +148,40 @@ class PlaylistManager:
     def playback_loop(self):
         while not self.stop_event.is_set():
             track_finished = self.play_track(self.current_index)
-            
+
             if self.stop_event.is_set():
                 break
-                
+
             if self.skip_event.is_set():
                 self.skip_event.clear()
                 continue
-                
-            if track_finished:
-                self.current_index += 1
-                if self.current_index >= len(self.playlist):
-                    if LOOP_PLAYLIST:
-                        self.current_index = 0
-                    else:
-                        break
 
-    def start_playback(self):
+            if track_finished:
+                with self.playback_lock:
+                    self.current_index += 1
+                    if self.current_index >= len(self.playlist):
+                        if LOOP_PLAYLIST:
+                            self.current_index = 0
+                        else:
+                            break
+
+    def start_playback(self, playlist_id):
+        """
+        Start playback for the given playlist_id.
+        If playlist_id is 0 or does not exist, play the default playlist.
+        - Returns: True if playback started successfully, False otherwise.
+        """
         if self.playback_thread and self.playback_thread.is_alive():
             print("[!] Playback already running.")
             return False
+        
+        # Reload the playlist from the database for the given playlist_id
+        self.playlist = self.load_playlist(playlist_id)
+        if not self.playlist:
+            print(f"[!] No tracks available in playlist {playlist_id}.")
+            return False
 
-        print("[+] Starting playback loop.")
+        print(f"[+] Starting playback loop for playlist {playlist_id}.")
         self.stop_event.clear()
         self.skip_event.clear()
         self.playback_thread = threading.Thread(target=self.playback_loop)
@@ -161,15 +220,20 @@ class PlaylistManager:
             self.current_index = len(self.playlist) - 1
 
 # Instantiate PlaylistManager
-playlist_manager = PlaylistManager(PLAYLIST_DIR)
+playlist_manager = PlaylistManager()
 
 # Flask routes
-@app.route("/play", methods=["GET"])
-def play():
-    if playlist_manager.start_playback():
-        return jsonify({"status": "playing"}), 200
-    return jsonify({"status": "already playing"}), 400
-
+@app.route("/play/<int:playlist_id>", methods=["POST", "GET"])
+def play(playlist_id):
+    print(f"[+] Request to play playlist {playlist_id}.")
+    try: 
+        if playlist_manager.start_playback(playlist_id):
+            return jsonify({"status": "playing", "playlist_id": playlist_id}), 200
+        return jsonify({"status": "failed to start playback", "playlist_id": playlist_id}), 400
+    except Exception as e:
+        print(f"[!] Error in /play endpoint: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+    
 @app.route("/stop", methods=["GET"])
 def stop():
     playlist_manager.stop_playback()

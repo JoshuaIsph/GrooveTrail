@@ -81,7 +81,7 @@ WHERE NOT EXISTS (SELECT 1 FROM existing_playlist);
 
 
 INSERT INTO song (artist, duration, name, path, playlist_id)
-VALUES ('Test Song', 1, 'Test Artist', '/test/path',
+VALUES ('Satie - Gymnopedie No. 1', 1, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3',
         (SELECT id FROM playlist WHERE name = 'test playlist'))
 ON CONFLICT DO NOTHING;
 
