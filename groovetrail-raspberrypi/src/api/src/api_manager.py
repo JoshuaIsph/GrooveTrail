@@ -19,6 +19,7 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000"
 #Define the base URL of the webapp
 WEBAPP_URL = os.getenv("WEBSERVER_URL","NO")
 
+LOCALHOST_URL = "http://localhost:8000"
 # Initialize the TokenManager class to retrieve/manage access tokens
 token_manager = TokenManager()
 
@@ -161,9 +162,56 @@ async def update_status_nightmode(request: Request):
         print("Fehler beim Aktualisieren des NightMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
+@app.put("/nightmode-times")
+async def update_nightmode_times(request: Request):
+    try:
+        data = await request.json()
+        room_id = data.get("room_id")
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
 
-@app.put("/status-ecomode")
-async def update_status_ecomode(request: Request):
+        if room_id is None:
+            raise HTTPException(status_code=400, detail="room_id, start_time und end_time müssen angegeben werden")
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Prüfen, ob der Eintrag existiert
+        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
+        existing_entry = cur.fetchone()
+
+        if existing_entry:
+            cur.execute(
+                "UPDATE nightmodes SET start_time = %s, end_time = %s WHERE room_id = %s;",
+                (start_time, end_time, room_id)
+            )
+            conn.commit()
+            message = f"Start- und Endzeit für room_id {room_id} aktualisiert."
+        else:
+            cur.execute(
+                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, false, %s);",
+                (start_time, end_time, room_id)
+            )
+            conn.commit()
+            message = f"Neuer Eintrag mit Start- und Endzeit für room_id {room_id} erstellt."
+
+        cur.close()
+        conn.close()
+
+        return {
+            "message": message,
+            "room_id": room_id,
+            "start_time": start_time,
+            "end_time": end_time
+        }
+
+    except Exception as e:
+        print("Fehler beim Aktualisieren der Zeiten:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
+
+
+@app.put("/status-ecomode-only-status")
+async def update_status_ecomode_only_status(request: Request):
     try:
         data = await request.json()
         status = data.get("status")
@@ -208,6 +256,106 @@ async def update_status_ecomode(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
+@app.put("/status-ecomode")
+async def update_status_ecomode(request: Request):
+    try:
+        data = await request.json()
+        status = data.get("status")
+
+        if status is None:
+            raise HTTPException(status_code=400, detail="Status muss angegeben werden")
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        #Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
+        cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
+        has_entry = cur.fetchone()[0]
+
+        if has_entry:
+            #Update des Status
+            cur.execute(
+                """
+                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING;
+                """,
+                (song_id, title, artist, duration, file_location)
+            )
+
+            # Step 4: Associate song with playlist
+            cur.execute(
+                """
+                INSERT INTO playlist_song_association (playlist_id, song_id)
+                VALUES (%s, %s)
+                ON CONFLICT DO NOTHING;
+                """,
+                (playlist_id, song_id)
+            )
+
+        # Commit the database changes
+        conn.commit()
+        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
+
+        return True
+
+    except Exception as e:
+        print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
+        conn.rollback()
+        return False
+
+        print("Fehler beim Aktualisieren des EcoMode-Status:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
+
+
+@app.put("/next-timed-playback-times")
+async def update_next_timed_playback_times(request: Request):
+    try:
+        data = await request.json()
+        room_id = data.get("room_id")
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
+        playlist_id = data.get("playlist_id")
+
+        if room_id is None:
+            raise HTTPException(status_code=400, detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Prüfen, ob der Eintrag existiert
+        cur.execute("SELECT id FROM timedplaybacks WHERE room_id = %s;", (room_id,))
+        existing_entry = cur.fetchone()
+
+        if existing_entry:
+            cur.execute(
+                "UPDATE timedplaybacks SET start_time = %s, end_time = %s, playlist_id = %s WHERE room_id = %s;",
+                (start_time, end_time, playlist_id, room_id)
+            )
+            conn.commit()
+            message = f"Start- und Endzeit für room_id {room_id} aktualisiert."
+        else:
+            cur.execute(
+                "INSERT INTO timedplaybacks (start_time, end_time, room_id, playlist_id) VALUES (%s, %s, %s, %s);",
+                (start_time, end_time, room_id, playlist_id)
+            )
+            conn.commit()
+            message = f"Neuer Eintrag mit Start- und Endzeit für room_id {room_id} erstellt."
+
+        cur.close()
+        conn.close()
+
+        return {
+            "message": message,
+            "room_id": room_id,
+            "start_time": start_time,
+            "end_time": end_time,
+            "playlist_id": playlist_id
+        }
+
+    except Exception as e:
+        print("Fehler beim Aktualisieren der Zeiten:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
 # -------------------------------
 # Playlist Management 
@@ -383,17 +531,17 @@ def stop_playlist(playlist_id: int):
 # WebApp Connection Endpoints
 # -------------------------------
 
-@app.get("/play-webapp")
-def play_webapp():
-    """
-    Send a request to the webapp to start playback.
-    Used to control the frontend application remotely.
-    """
-    print("send play ....")
-    response_webapp = requests.get(f"{WEBAPP_URL}/play")
-    if response_webapp.status_code == 200:
-        return {"message": "Play sent to webapp"}
-    return {"message": "Failed to send play to webapp"}, 400
+# @app.get("/play-webapp")
+# def play_webapp():
+#     """
+#     Send a request to the webapp to start playback.
+#     Used to control the frontend application remotely.
+#     """
+#     print("send play ....")
+#     response_webapp = requests.get(f"{WEBAPP_URL}/play")
+#     if response_webapp.status_code == 200:
+#         return {"message": "Play sent to webapp"}
+#     return {"message": "Failed to send play to webapp"}, 400
 
 # Endpoint to toggle night mode on Webapp
 @app.get("/toggle-night-mode")
@@ -407,20 +555,16 @@ def toggle_night_mode(room_id: str):
         cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
         row = cur.fetchone()
 
-        if row is None:
-            print(f"Kein Eintrag für room_id {room_id} gefunden.")
-            return
-
-        current_status = row[0]
-
-        # Status umdrehen (toggle)
-        new_status = not current_status
-
-        # Neuen Status speichern
-        cur.execute("UPDATE nightmodes SET status = %s WHERE room_id = %s;", (new_status, room_id))
-        conn.commit()
-
-        print(f"Nightmode für room_id {room_id} erfolgreich auf {new_status} gesetzt.")
+        if row is not None:
+            current_status = row[0]
+            # Status umdrehen (toggle)
+            new_status = not current_status
+            # Neuen Status speichern
+            cur.execute("UPDATE nightmodes SET status = %s WHERE room_id = %s;", (new_status, room_id))
+            conn.commit()
+            print(f"Nightmode für room_id {room_id} erfolgreich auf {new_status} gesetzt.")
+        else:
+            print(f"Kein Eintrag für room_id {room_id} gefunden. Lokaler Toggle wird übersprungen.")
 
     except Exception as e:
         print(f"Fehler beim Toggeln von Nightmode: {e}")
@@ -480,6 +624,14 @@ def fetch_nightmode_status_info(room_id: str):
         # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
         cur = conn.cursor()
+
+        # Stelle sicher, dass der Raum existiert
+        cur.execute("SELECT id FROM rooms WHERE id = %s;", (room_id,))
+        room_exists = cur.fetchone()
+
+        if not room_exists:
+            raise HTTPException(status_code=400, detail=f"Raum mit room_id {room_id} existiert nicht.")
+
         cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
         existing = cur.fetchone()
 
@@ -549,6 +701,15 @@ def fetch_nightmode_time_info(room_id: str):
         # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
         cur = conn.cursor()
+
+        # Stelle sicher, dass der Raum existiert
+        cur.execute("SELECT id FROM rooms WHERE id = %s;", (room_id,))
+        room_exists = cur.fetchone()
+
+        if not room_exists:
+            raise HTTPException(status_code=400, detail=f"Raum mit room_id {room_id} existiert nicht.")
+
+
         cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
         existing = cur.fetchone()
 
@@ -595,173 +756,211 @@ def fetch_nightmode_time_info(room_id: str):
             print("Fehler beim Abrufen der Datenbankdaten:", db_error)
             raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
 
-@app.put("/nightmode-times")
-async def update_nightmode_times(request: Request):
-    try:
-        data = await request.json()
-        room_id = data.get("room_id")
-        start_time = data.get("start_time")
-        end_time = data.get("end_time")
-
-        if room_id is None:
-            raise HTTPException(status_code=400, detail="room_id, start_time und end_time müssen angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Prüfen, ob der Eintrag existiert
-        cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
-        existing_entry = cur.fetchone()
-
-        if existing_entry:
-            cur.execute(
-                "UPDATE nightmodes SET start_time = %s, end_time = %s WHERE room_id = %s;",
-                (start_time, end_time, room_id)
-            )
-            conn.commit()
-            message = f"Start- und Endzeit für room_id {room_id} aktualisiert."
-        else:
-            cur.execute(
-                "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, false, %s);",
-                (start_time, end_time, room_id)
-            )
-            conn.commit()
-            message = f"Neuer Eintrag mit Start- und Endzeit für room_id {room_id} erstellt."
-
-        cur.close()
-        conn.close()
-
-        return {
-            "message": message,
-            "room_id": room_id,
-            "start_time": start_time,
-            "end_time": end_time
-        }
-
-    except Exception as e:
-        print("Fehler beim Aktualisieren der Zeiten:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
 @app.get("/ecomode-info")
 def fetch_ecomode_info():
     try:
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.get(
+            f"{WEBAPP_URL}/api/clusters/1", #TODO: dynamic implementieren
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        response_json = response.json()
+        # Boolean-Wert aus "type" extrahieren
+        eco_mode_enabled = response_json["type"] == "ClusterEcoDTO"
+
+
+        # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT status FROM ecomodes;")
-        row = cur.fetchone()
+        cur.execute("SELECT 1 FROM ecomodes WHERE id=1;")
+        existing = cur.fetchone()
 
-        if row:
-            print("EcoMode-Info aus der Datenbank geladen.")
-            return {"ecoModeEnabled": row[0], "source": "database"}
-
+        if existing:
+            cur.execute(
+                "UPDATE ecomodes SET status=%s WHERE id=1;",
+                (eco_mode_enabled,)
+            )
+            message = f"ECO Status für cluster wurde erfolgreich aktualisiert"
         else:
-            print("TODO: Implement API call to fetch EcoMode info")
-            #TODO
+            cur.execute("INSERT INTO ecomodes (id, status) VALUES (1, %s);", (eco_mode_enabled,))
+            message = f"Neuer ECOMode-Eintrag für cluser wurde erfolgreich hinzugefügt"
 
-    except Exception as e:
-        print("Fehler beim Abrufen der EcoMode-Info:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
-
-@app.put("/status-ecomode")
-async def update_status_ecomode(request: Request):
-    try:
-        data = await request.json()
-        status = data.get("status")
-
-        if status is None:
-            raise HTTPException(status_code=400, detail="Status muss angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        #Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
-        cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
-        has_entry = cur.fetchone()[0]
-
-        if has_entry:
-            #Update des Status
-            cur.execute(
-                """
-                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (id) DO NOTHING;
-                """,
-                (song_id, title, artist, duration, file_location)
-            )
-
-            # Step 4: Associate song with playlist
-            cur.execute(
-                """
-                INSERT INTO playlist_song_association (playlist_id, song_id)
-                VALUES (%s, %s)
-                ON CONFLICT DO NOTHING;
-                """,
-                (playlist_id, song_id)
-            )
-
-        # Commit the database changes
         conn.commit()
-        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
 
-        return True
-
-    except Exception as e:
-        print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
-        conn.rollback()
-        return False
-
-        print("Fehler beim Aktualisieren des EcoMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
-
-@app.put("/next-timed-playback-times")
-async def update_next_timed_playback_times(request: Request):
-    try:
-        data = await request.json()
-        room_id = data.get("room_id")
-        start_time = data.get("start_time")
-        end_time = data.get("end_time")
-        playlist_id = data.get("playlist_id")
-
-        if room_id is None:
-            raise HTTPException(status_code=400, detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Prüfen, ob der Eintrag existiert
-        cur.execute("SELECT id FROM timedplaybacks WHERE room_id = %s;", (room_id,))
-        existing_entry = cur.fetchone()
-
-        if existing_entry:
-            cur.execute(
-                "UPDATE timedplaybacks SET start_time = %s, end_time = %s, playlist_id = %s WHERE room_id = %s;",
-                (start_time, end_time, playlist_id, room_id)
-            )
-            conn.commit()
-            message = f"Start- und Endzeit für room_id {room_id} aktualisiert."
-        else:
-            cur.execute(
-                "INSERT INTO timedplaybacks (start_time, end_time, room_id, playlist_id) VALUES (%s, %s, %s, %s);",
-                (start_time, end_time, room_id, playlist_id)
-            )
-            conn.commit()
-            message = f"Neuer Eintrag mit Start- und Endzeit für room_id {room_id} erstellt."
-
+        # Ressourcen freigeben
         cur.close()
         conn.close()
 
-        return {
-            "message": message,
-            "room_id": room_id,
-            "start_time": start_time,
-            "end_time": end_time,
-            "playlist_id": playlist_id
-        }
+        return {"ecoModeEnabled": eco_mode_enabled, "source": "external_api"}
 
     except Exception as e:
-        print("Fehler beim Aktualisieren der Zeiten:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
+        print("API-Fehler, versuche Datenbank:", e)
+
+        # Fallback zur Datenbank
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+            cur.execute("SELECT status FROM ecomodes WHERE id = 1;")
+            row = cur.fetchone()
+
+            if row is not None:
+                print("Status ECOmode aus der Datenbank geladen (Fallback).")
+                return {"ecoModeEnabled": row[0], "source": "database"}
+            else:
+                raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden")
+
+        except Exception as db_error:
+            print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+
+@app.get("/default-mode-info")
+def fetch_default_mode_info():
+    #Datenbank
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT status FROM ecomodes WHERE id = 1;")
+        eco = cur.fetchone()
+        if eco is not None:
+            print("Status ECOmode aus der Datenbank geladen.")
+            eco_status = eco[0]
+        else:
+            raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden (Ecomode)")
+
+        cur.execute("SELECT status FROM nightmodes")
+        night_statuses = cur.fetchall()
+        if night_statuses:
+            print("Status nightmodes aus der Datenbank geladen.")
+            all_night_false = all(not row[0] for row in night_statuses)
+        else:
+            raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden (Nightmode)")
+
+        #Nur wenn ALLE False sind, dann True zurückgeben
+        if not eco_status and all_night_false:
+            return {"defaultModeEnabled": True}
+        else:
+            return {"defaultModeEnabled": False}
+
+
+
+
+    except Exception as db_error:
+        print("Fehler beim Abrufen der Datenbankdaten:", db_error)
+        raise HTTPException(status_code=500, detail="Interner Fehler")
+
+@app.get("/next-timed-playback-info/{room_id}")
+def fetch_next_timed_playback_info(room_id: str):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT start_time FROM timedplaybacks WHERE room_id = %s;", (room_id,))
+        row = cur.fetchone()
+
+        if row:
+            print("Next timed playback aus der Datenbank geladen.")
+            start_time = row[0]
+            return {"start_time": str(start_time), "source": "database"}
+        else:
+            print("TODO: Implement API call to fetch next timed playback info")
+            #TODO
+    except Exception as e:
+        print("Fehler beim Abrufen der Next Timed Playback Info:", e)
+        raise HTTPException(status_code=500, detail="Interner Fehler")
+
+@app.get("/current-playlist-name")
+def fetch_current_playlist_name():
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT name FROM playlists;")
+        row = cur.fetchone()
+
+        if row:
+            print("Aktuelle Playlist aus der Datenbank geladen.")
+            return {"name": row[0], "source": "database"}
+
+        else:
+            print("TODO: Implement API call to fetch current playlist name")
+            #TODO
+    except Exception as e:
+        print("Fehler beim Abrufen des Playlist-Namens:", e)
+        raise HTTPException(status_code=500, detail="Interner Fehler")
+
+# -------------------------------
+# Motion Detection
+# -------------------------------
+
+@app.get("/play_motion_detected")
+def play_motion_detection(): 
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("SELECT status FROM ecomodes WHERE id = 1;")  # optional: filter by ID
+        row = cur.fetchone()
+
+        if row:
+            print("Ecomode aus der Datenbank geladen.")
+            if row[0] == True:
+                response = requests.get(f"{LOCALHOST_URL}/play/1")
+                if response.status_code == 200:
+                    print("Playback started")
+                else:
+                    print("Failed to send play request for playlist")
+        else:
+            print("Keine Ecomode-Daten in der Datenbank gefunden. TODO: Implement API call")
+
+        return None
+
+    except Exception as e:
+        print("Fehler beim Abrufen des Playlist-Play", e)
+        raise HTTPException(status_code=500, detail="Interner Fehler")
+
+@app.get("/timeout-duration")
+def fetch_timeout_duration():
+    try:
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.get(
+            f"{WEBAPP_URL}/api/clusters/1", #TODO: dynamic implementieren
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        response_json = response.json()
+
+        # Timeout Duration extrahieren
+        timeout_duration = response_json.get("timeoutDuration", 300)  # Default auf 300 Sekunden, wenn nicht vorhanden
+
+        return {"timeoutDuration": timeout_duration, "source": "external_api"}
+
+    except Exception as e:
+        print("API-Fehler, verwende Standardwert:", e)
+
+        # Fallback-Wert verwenden, wenn API-Fehler auftreten
+        timeout_duration = 300  # Standard-Timeout Duration
+        return {"timeoutDuration": timeout_duration, "source": "default"}
 
 # -------------------------------
 # WebApp Sync Endpoint
