@@ -29,6 +29,8 @@ UPLOAD_FOLDER = "/app/music"
 
 RASPI_ID = os.getenv("CONFIG_ID")
 
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://localhost:6000/schedule/timed-playback")
+
 
 # -------------------------------
 # Helper Functions
@@ -713,7 +715,37 @@ async def update_status_ecomode(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
+# -------------------------------
+# Timed Playback Management
+# -------------------------------
+@app.get("/set-timed-playback")
+def set_timed_playback(room_id: str, start_time: str, end_time: str):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO timedplaybacks (room_id, start_time, end_time) VALUES (%s, %s, %s);",
+            (room_id, start_time, end_time)
+        )
+        conn.commit()
+        requests.get(f"{SCHEDULE_URL}/{tp['id']}")
+        return {"message": "Timed playback scheduled successfully"}
+    except Exception as e:
+        print(f"Error scheduling timed playback for room_id {room_id}: {e}")
+        raise HTTPException(status_code=500, detail="Error scheduling timed playback")
 
+@app.get("/delte_timed-playback/{timed_playback_id}")
+def delete_timed_playback(timed_playback_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM timedplaybacks WHERE id = %s;", (timed_playback_id,))
+        conn.commit()
+        return {"message": f"Timed playback with ID {timed_playback_id} deleted successfully"}
+    except Exception as e:
+        print(f"Error deleting timed playback with ID {timed_playback_id}: {e}")
+        raise HTTPException(status_code=500, detail="Error deleting timed playback")
+    
 @app.put("/next-timed-playback-times")
 async def update_next_timed_playback_times(request: Request):
     try:
@@ -764,7 +796,7 @@ async def update_next_timed_playback_times(request: Request):
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
 # -------------------------------
-# WebApp Sync Endpoint
+#TO  WebApp Sync Endpoint
 # -------------------------------
 @app.get("/sync")
 def sync_with_webapp():
