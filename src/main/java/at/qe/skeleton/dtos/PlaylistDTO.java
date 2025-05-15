@@ -4,11 +4,11 @@ import at.qe.skeleton.model.State;
 
 import java.util.List;
 
-public record PlaylistResponseDTO (
+public record PlaylistDTO(
         Long id,
         String name,
         String description,
         State state,
-        List<SongResponseDTO> songs
+        List<SongDTO> songs
 )
 {}

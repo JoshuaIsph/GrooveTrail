@@ -19,7 +19,6 @@ public class PlaylistCreateMapper implements DTOMapper<Playlist, PlaylistCreateD
         playlist.setDescription(dto.description());
         playlist.setState(dto.state());
         return playlist;
-        //throw new UnsupportedOperationException("Not supported yet.");
     }
 
 }
