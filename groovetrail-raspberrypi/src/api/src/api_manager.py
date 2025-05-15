@@ -718,23 +718,52 @@ async def update_status_ecomode(request: Request):
 # -------------------------------
 # Timed Playback Management
 # -------------------------------
-@app.get("/set-timed-playback")
-def set_timed_playback(room_id: str, start_time: str, end_time: str):
+from fastapi import Body
+
+@app.post("/timed-playback/set")
+async def set_timed_playback(request: Request):
+    """
+    Receives a timedplayback JSON from the webapp, stores it in the database,
+    and triggers the scheduler service.
+    """
     try:
+        data = await request.json()
+        room_id = data.get("room_id")
+        start_time = data.get("start_time")
+        end_time = data.get("end_time")
+        playlist_id = data.get("playlist_id")
+
+        if not all([room_id, start_time, end_time, playlist_id]):
+            raise HTTPException(status_code=400, detail="Missing required timedplayback fields.")
+
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(
-            "INSERT INTO timedplaybacks (room_id, start_time, end_time) VALUES (%s, %s, %s);",
-            (room_id, start_time, end_time)
+            "INSERT INTO timedplaybacks (room_id, start_time, end_time, playlist_id) VALUES (%s, %s, %s, %s) RETURNING id;",
+            (room_id, start_time, end_time, playlist_id)
         )
+        tp_id = cur.fetchone()[0]
         conn.commit()
-        requests.get(f"{SCHEDULE_URL}/{tp['id']}")
-        return {"message": "Timed playback scheduled successfully"}
+
+        # Notify the scheduler service
+        scheduler_response = requests.post(f"{SCHEDULE_URL}/{tp_id}")
+
+        return {
+            "message": "Timed playback scheduled successfully",
+            "timedplayback_id": tp_id,
+            "scheduler_response": scheduler_response.json() if scheduler_response.ok else scheduler_response.text
+        }
     except Exception as e:
         print(f"Error scheduling timed playback for room_id {room_id}: {e}")
         raise HTTPException(status_code=500, detail="Error scheduling timed playback")
+    finally:
+        if 'cur' in locals():
+            cur.close()
+        if 'conn' in locals():
+            conn.close()
 
-@app.get("/delte_timed-playback/{timed_playback_id}")
+            
+@app.delete("/timed-playback/delete/{timed_playback_id}")
 def delete_timed_playback(timed_playback_id: int):
     try:
         conn = get_db_connection()
