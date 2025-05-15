@@ -17,7 +17,7 @@ from models import (
 
 API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
-SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://localhost:5000/schedule/timed-playback")
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://localhost:6000/schedule/timed-playback")
 # -------------------------------
 # Helper Functions
 # -------------------------------
@@ -111,44 +111,44 @@ def save_cluster_data_to_database(session, data):
         print(f"Error saving cluster data to the database: {e}")
         raise
 
-# Save timed playback if present
-tp = data.get("timedPlayback")
-if tp:
-    room_id = tp["room_id"]
+    # Save timed playback if present
+    tp = data.get("timedPlayback")
+    if tp:
+        room_id = tp["room_id"]
 
-    # Create room if not exists
-    if not session.get(Room, room_id):
-        session.add(Room(id=room_id, name=f"Room {room_id}"))
+        # Create room if not exists
+        if not session.get(Room, room_id):
+            session.add(Room(id=room_id, name=f"Room {room_id}"))
 
-    # Save or update the TimedPlayback
-    session.merge(TimedPlayback(
-        id=tp["id"],
-        start_time=tp["start_time"],
-        end_time=tp["end_time"],
-        room_id=room_id,
-        playlist_id=tp["playlist_id"]
-    ))
+        # Save or update the TimedPlayback
+        session.merge(TimedPlayback(
+            id=tp["id"],
+            start_time=tp["start_time"],
+            end_time=tp["end_time"],
+            room_id=room_id,
+            playlist_id=tp["playlist_id"]
+        ))
 
-    # Commit DB changes before triggering scheduling
-    session.commit()
+        # Commit DB changes before triggering scheduling
+        session.commit()
 
-    # Trigger the /schedule/timed-playback/<id> endpoint
-    try:
-        schedule_url = f"http://localhost:5000/schedule/timed-playback/{tp['id']}"
-        response = requests.post(schedule_url)
-        if response.status_code == 200:
-            print(f"✅ Scheduled TimedPlayback {tp['id']}")
-        else:
-            print(f"⚠️ Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
-    except Exception as e:
-        print(f"❌ Error while scheduling playback: {e}")
+        # Trigger the /schedule/timed-playback/<id> endpoint
+        try:
+            schedule_url = f"{SCHEDULE_URL}/{tp['id']}"
+            response = requests.post(schedule_url)
+            if response.status_code == 200:
+                print(f"Scheduled TimedPlayback {tp['id']}")
+            else:
+                print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+        except Exception as e:
+            print(f"Error while scheduling playback: {e}")
 
-        print("Cluster data successfully saved to the database.")
+            print("Cluster data successfully saved to the database.")
 
-    except Exception as e:
-        session.rollback()
-        print(f"Error saving cluster data to the database: {e}")
-        raise
+        except Exception as e:
+            session.rollback()
+            print(f"Error saving cluster data to the database: {e}")
+            raise
 
 
 
