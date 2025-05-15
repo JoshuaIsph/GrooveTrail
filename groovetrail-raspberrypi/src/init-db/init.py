@@ -17,6 +17,7 @@ from models import (
 
 API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://localhost:5000/schedule/timed-playback")
 # -------------------------------
 # Helper Functions
 # -------------------------------
@@ -41,12 +42,12 @@ def fetch_data_from_webserver():
 
 
 def save_cluster_data_to_database(session, data):
-    #print ("Saving ...",data)
     data = data.get("response")
     try:
         if "clusterId" not in data:
             raise ValueError("Invalid data format. Missing 'clusterId'.")
 
+        # Save cluster info
         cluster = Cluster(
             id=data["clusterId"],
             mode=data.get("clusterMode")
@@ -57,34 +58,31 @@ def save_cluster_data_to_database(session, data):
         # Fetch and save default playlist
         default_playlist = data.get("defaultPlaylist")
         if default_playlist is not None:
-            print("request fetch default playlist...")
             playlist_id = default_playlist["id"]
-            print(f"playlist_id: {playlist_id}")
+            print(f"Fetching default playlist {playlist_id}...")
             requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
-            print("Default Playlist data fetched successfully.")
         else:
             print("Default Playlist not accessible.")
 
         # Fetch and save current playlist
         current_playlist = data.get("currentPlaylist")
         if current_playlist is not None:
-            print("request fetch current playlist...")
             playlist_id = current_playlist["id"]
-            print(f"playlist_id: {playlist_id}")
+            print(f"Fetching current playlist {playlist_id}...")
             requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
-            print("Current Playlist data fetched successfully.")
         else:
             print("Current Playlist not accessible.")
 
-      # Timed Playback
+        # Save timed playback if present
         tp = data.get("timedPlayback")
-        if tp is not None:
-            print("request fetch timed playback...")
-            
+        if tp:
             room_id = tp["room_id"]
+
+            # Ensure room exists
             if not session.get(Room, room_id):
                 session.add(Room(id=room_id, name=f"Room {room_id}"))
 
+            # Save or update TimedPlayback
             session.merge(TimedPlayback(
                 id=tp["id"],
                 start_time=tp["start_time"],
@@ -93,7 +91,58 @@ def save_cluster_data_to_database(session, data):
                 playlist_id=tp["playlist_id"]
             ))
 
+        # Commit all DB changes
         session.commit()
+        print("Cluster data successfully saved to the database.")
+
+        # After commit, trigger timed playback scheduling if applicable
+        if tp:
+            try:
+                response = requests.get(f"{SCHEDULE_URL}/{tp['id']}")
+                if response.status_code == 200:
+                    print(f"Scheduled TimedPlayback {tp['id']}")
+                else:
+                    print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+            except Exception as e:
+                print(f"Error while scheduling playback: {e}")
+
+    except Exception as e:
+        session.rollback()
+        print(f"Error saving cluster data to the database: {e}")
+        raise
+
+# Save timed playback if present
+tp = data.get("timedPlayback")
+if tp:
+    room_id = tp["room_id"]
+
+    # Create room if not exists
+    if not session.get(Room, room_id):
+        session.add(Room(id=room_id, name=f"Room {room_id}"))
+
+    # Save or update the TimedPlayback
+    session.merge(TimedPlayback(
+        id=tp["id"],
+        start_time=tp["start_time"],
+        end_time=tp["end_time"],
+        room_id=room_id,
+        playlist_id=tp["playlist_id"]
+    ))
+
+    # Commit DB changes before triggering scheduling
+    session.commit()
+
+    # Trigger the /schedule/timed-playback/<id> endpoint
+    try:
+        schedule_url = f"http://localhost:5000/schedule/timed-playback/{tp['id']}"
+        response = requests.post(schedule_url)
+        if response.status_code == 200:
+            print(f"✅ Scheduled TimedPlayback {tp['id']}")
+        else:
+            print(f"⚠️ Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+    except Exception as e:
+        print(f"❌ Error while scheduling playback: {e}")
+
         print("Cluster data successfully saved to the database.")
 
     except Exception as e:
