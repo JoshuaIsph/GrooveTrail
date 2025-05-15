@@ -3,9 +3,54 @@ import psycopg2
 import requests
 from fastapi import FastAPI, HTTPException, Request
 from typing import List
+from fastapi.responses import PlainTextResponse
 import time  # Import the time module for sleep function
 
 from token_manager import TokenManager  # Custom module to handle token retrieval/management
+
+import logging
+import sys
+
+LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
+
+# Optional: stdout/stderr auf Logger umleiten – nur wenn LOG_TO_FILE aktiv
+if LOG_TO_FILE:
+    # Basis-Konfiguration für Root-Logger
+    logging.basicConfig(
+        filename="/var/log/groovetrail/groovetrail.log",
+        level=logging.INFO,
+        format='[api] %(asctime)s - %(levelname)s - %(message)s',
+    )
+
+    logger = logging.getLogger()
+
+    # Formatter für manuelle Handler
+    formatter = logging.Formatter('[api] %(asctime)s - %(levelname)s - %(message)s')
+
+    # Uvicorn-spezifische Logger explizit konfigurieren
+    for uvicorn_logger in ["uvicorn", "uvicorn.error", "uvicorn.access"]:
+        handler = logging.FileHandler("/var/log/groovetrail/groovetrail.log")
+        handler.setFormatter(formatter)
+        uv_logger = logging.getLogger(uvicorn_logger)
+        uv_logger.handlers = []
+        uv_logger.addHandler(handler)
+        uv_logger.setLevel(logging.INFO)
+
+    # stdout und stderr umleiten
+    class PrintLogger:
+        def __init__(self, logger):
+            self.logger = logger
+
+        def write(self, message):
+            if message.strip():
+                self.logger.info(message.strip())
+
+        def flush(self):
+            pass
+
+    sys.stdout = PrintLogger(logger)
+    sys.stderr = PrintLogger(logger)
+
 
 app = FastAPI()  # Initialize the FastAPI app instance
 
@@ -18,6 +63,9 @@ PLAYBACK_SERVICE_URL = "http://music_player:5000"
 
 #Define the base URL of the webapp
 WEBAPP_URL = os.getenv("WEBSERVER_URL","NO")
+
+#Define path to the log file
+LOG_FILE_PATH = "/var/log/groovetrail/groovetrail.log"
 
 LOCALHOST_URL = "http://localhost:8000"
 # Initialize the TokenManager class to retrieve/manage access tokens
@@ -43,6 +91,27 @@ def get_db_connection():
     conn = psycopg2.connect(DATABASE_URL)
     return conn
 
+# Endpoint to fetch log file content from today
+@app.get("/logs", response_class=PlainTextResponse)
+def read_log_file():
+    if not os.path.exists(LOG_FILE_PATH):
+        raise HTTPException(status_code=404, detail="Logdatei nicht gefunden.")
+
+    try:
+        with open(LOG_FILE_PATH, "r") as f:
+            return f.read()
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+# Endpoint to fetch all speakers
+@app.get("/speakers")
+def get_speakers():
+    conn = get_db_connection()
+    cur = conn.cursor()
+    cur.execute("SELECT * FROM speaker;")
+    speakers = cur.fetchall()
+    cur.close()
+    conn.close()
 
 # -------------------------------
 # Raspberry Pi - Exposed Endpoints
