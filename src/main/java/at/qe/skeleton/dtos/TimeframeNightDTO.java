@@ -1,0 +1,17 @@
+package at.qe.skeleton.dtos;
+
+import at.qe.skeleton.model.ModeType;
+
+import java.time.LocalTime;
+
+public record TimeframeNightDTO(
+        Long id,
+        String name,
+        LocalTime startTime,
+        LocalTime endTime
+) implements ModeConfigDTO, TimeframeDTO {
+    @Override
+    public ModeType mode() {
+        return ModeType.NIGHT;
+    }
+}

@@ -1,9 +1,10 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.mappers.ModeConfigMapper;
 import at.qe.skeleton.mappers.NetCreateMapper;
-import at.qe.skeleton.mappers.NetResponseMapper;
-import at.qe.skeleton.mappers.NetUpdateMapper;
+import at.qe.skeleton.mappers.NetMapper;
+import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.services.NetService;
 import jakarta.validation.Valid;
@@ -20,54 +21,62 @@ import java.util.List;
 public class NetController {
 
     private final NetService netService;
-    private final NetResponseMapper netResponseMapper;
+    private final NetMapper netMapper;
     private final NetCreateMapper netCreateMapper;
-    private final NetUpdateMapper netUpdateMapper;
+    private final ModeConfigMapper modeConfigMapper;
 
     @Autowired
     public NetController(
             NetService netService,
-            NetResponseMapper netResponseMapper,
+            NetMapper netMapper,
             NetCreateMapper netCreateMapper,
-            NetUpdateMapper netUpdateMapper
-    ) {
+            ModeConfigMapper modeConfigMapper) {
         this.netService = netService;
-        this.netResponseMapper = netResponseMapper;
+        this.netMapper = netMapper;
         this.netCreateMapper = netCreateMapper;
-        this.netUpdateMapper = netUpdateMapper;
+        this.modeConfigMapper = modeConfigMapper;
     }
 
     @GetMapping
-    public ResponseEntity<List<NetResponseDTO>> getAllNets() {
-        List<NetResponseDTO> response = netService.getAllNets().stream()
-                .map(netResponseMapper::mapTo)
+    public ResponseEntity<List<NetDTO>> getAllNets() {
+        List<NetDTO> response = netService.getAllNets().stream()
+                .map(netMapper::mapTo)
                 .toList();
         return ResponseEntity.ok(response);
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<NetResponseDTO> getNetById(@PathVariable Long id) {
+    public ResponseEntity<NetDTO> getNetById(@PathVariable Long id) {
         Net net = netService.getNet(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
-        return ResponseEntity.ok(netResponseMapper.mapTo(net));
+        return ResponseEntity.ok(netMapper.mapTo(net));
     }
 
     @PostMapping
-    public ResponseEntity<NetResponseDTO> createNet(@RequestBody @Valid NetCreateDTO dto) {
+    public ResponseEntity<NetDTO> createNet(@RequestBody @Valid NetCreateDTO dto) {
         Net net = netCreateMapper.mapFrom(dto);
         net = netService.saveNet(net);
-        return ResponseEntity.status(HttpStatus.CREATED).body(netResponseMapper.mapTo(net));
+        return ResponseEntity.status(HttpStatus.CREATED).body(netMapper.mapTo(net));
+    }
+
+    @PutMapping("/{id}/mode")
+    public ResponseEntity<NetDTO> updateModeConfig(@PathVariable Long id, @RequestBody ModeConfigRequestDTO dto) {
+        ModeConfig config = modeConfigMapper.mapFromRequest(dto);
+        Net updated = netService.updateModeConfig(id, config);
+        return ResponseEntity.status(HttpStatus.CREATED).body(netMapper.mapTo(updated));
+    }
+
+    @PatchMapping("/{id}/activeMode")
+    public ResponseEntity<NetDTO> updateActiveMode(@PathVariable Long id, @RequestBody ModeRequestDTO requested) {
+        Net updated = netService.updateActiveMode(id, requested.mode());
+        return ResponseEntity.ok(netMapper.mapTo(updated));
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<NetResponseDTO> updateNet(@PathVariable Long id, @RequestBody @Valid NetCreateDTO dto) {
-        Net existing = netService.getNet(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Net not found"));
-
-        Net updated = netUpdateMapper.update(existing, dto);
-        updated = netService.saveNet(updated);
-
-        return ResponseEntity.ok(netResponseMapper.mapTo(updated));
+    public ResponseEntity<NetDTO> updateNet(@PathVariable Long id, @RequestBody @Valid NetDTO dto) {
+        Net net = netMapper.mapFrom(dto);
+        Net updated = netService.updateNet(id, net);
+        return ResponseEntity.ok(netMapper.mapTo(updated));
     }
 
     @DeleteMapping("/{id}")

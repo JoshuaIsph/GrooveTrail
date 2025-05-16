@@ -1,6 +1,6 @@
 package at.qe.skeleton.tests;
 
-import at.qe.skeleton.dtos.NetDefaultCreateDTO;
+import at.qe.skeleton.dtos.NetCreateDTO;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.services.NetService;
@@ -78,7 +78,7 @@ public class NetControllerTest {
     @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testCreateDefaultNet() throws Exception {
         final String NEW_NAME = "New Name";
-        NetDefaultCreateDTO dto = new NetDefaultCreateDTO(NEW_NAME);
+        NetCreateDTO dto = new NetCreateDTO(NEW_NAME);
 
         mockMvc.perform(post(BASE_URL)
                         .contentType(MediaType.APPLICATION_JSON)

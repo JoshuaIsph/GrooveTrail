@@ -85,7 +85,7 @@ VALUES ('Satie - Gymnopedie No. 1', 1, 'Kevin MacLeod', 'audio/kevin-macleod-eri
         (SELECT id FROM playlist WHERE name = 'test playlist'))
 ON CONFLICT DO NOTHING;
 
-INSERT INTO net (mode_type, name) VALUES ('Net', 'test net')
+INSERT INTO net (name, active_mode) VALUES ('test net', 'DEFAULT')
 ON CONFLICT DO NOTHING;
 
 WITH existing_cluster AS (
