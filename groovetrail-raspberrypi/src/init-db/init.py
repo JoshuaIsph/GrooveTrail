@@ -55,25 +55,35 @@ def save_cluster_data_to_database(session, data):
         session.merge(cluster)
         print("Cluster data merged into the database.")
 
-        # Fetch and save default playlist
+        # Save default playlist
         default_playlist = data.get("defaultPlaylist")
-        if default_playlist is not None:
+        if default_playlist:
             playlist_id = default_playlist["id"]
             print(f"Fetching default playlist {playlist_id}...")
             requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
-        else:
-            print("Default Playlist not accessible.")
 
-        # Fetch and save current playlist
+            # Try fetching again after sync
+            playlist = session.get(Playlist, playlist_id)
+            if playlist:
+                playlist.default = True
+                session.add(playlist)
+                session.commit()
+                print(f"Set playlist {playlist_id} as default in the database.")
+            else:
+                print(f"Default Playlist {playlist_id} not found after sync.")
+        else:
+            print("Default Playlist not provided.")
+
+        # Save current playlist
         current_playlist = data.get("currentPlaylist")
-        if current_playlist is not None:
+        if current_playlist:
             playlist_id = current_playlist["id"]
             print(f"Fetching current playlist {playlist_id}...")
             requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
         else:
-            print("Current Playlist not accessible.")
+            print("Current Playlist not provided.")
 
-        # Save timed playback if present
+        # Save timed playback
         tp = data.get("timedPlayback")
         if tp:
             room_id = tp["room_id"]
@@ -82,7 +92,7 @@ def save_cluster_data_to_database(session, data):
             if not session.get(Room, room_id):
                 session.add(Room(id=room_id, name=f"Room {room_id}"))
 
-            # Save or update TimedPlayback
+            # Save TimedPlayback
             session.merge(TimedPlayback(
                 id=tp["id"],
                 start_time=tp["start_time"],
@@ -91,65 +101,28 @@ def save_cluster_data_to_database(session, data):
                 playlist_id=tp["playlist_id"]
             ))
 
-        # Commit all DB changes
-        session.commit()
-        print("Cluster data successfully saved to the database.")
+            # Commit before scheduling
+            session.commit()
 
-        # After commit, trigger timed playback scheduling if applicable
-        if tp:
+            # Trigger scheduling
             try:
-                response = requests.get(f"{SCHEDULE_URL}/{tp['id']}")
+                response = requests.post(f"{SCHEDULE_URL}/{tp['id']}")
                 if response.status_code == 200:
                     print(f"Scheduled TimedPlayback {tp['id']}")
                 else:
                     print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
             except Exception as e:
                 print(f"Error while scheduling playback: {e}")
+        else:
+            session.commit()
+            print("No timed playback to process.")
+
+        print("Cluster data successfully saved to the database.")
 
     except Exception as e:
         session.rollback()
         print(f"Error saving cluster data to the database: {e}")
         raise
-
-    # Save timed playback if present
-    tp = data.get("timedPlayback")
-    if tp:
-        room_id = tp["room_id"]
-
-        # Create room if not exists
-        if not session.get(Room, room_id):
-            session.add(Room(id=room_id, name=f"Room {room_id}"))
-
-        # Save or update the TimedPlayback
-        session.merge(TimedPlayback(
-            id=tp["id"],
-            start_time=tp["start_time"],
-            end_time=tp["end_time"],
-            room_id=room_id,
-            playlist_id=tp["playlist_id"]
-        ))
-
-        # Commit DB changes before triggering scheduling
-        session.commit()
-
-        # Trigger the /schedule/timed-playback/<id> endpoint
-        try:
-            schedule_url = f"{SCHEDULE_URL}/{tp['id']}"
-            response = requests.post(schedule_url)
-            if response.status_code == 200:
-                print(f"Scheduled TimedPlayback {tp['id']}")
-            else:
-                print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
-        except Exception as e:
-            print(f"Error while scheduling playback: {e}")
-
-            print("Cluster data successfully saved to the database.")
-
-        except Exception as e:
-            session.rollback()
-            print(f"Error saving cluster data to the database: {e}")
-            raise
-
 
 
 # Load MP3s from a folder as a playlist
@@ -183,43 +156,7 @@ def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Fold
         print(f"Error loading songs from folder: {e}")
 
 
-# Mock server response (for testing)
-def mock_server_response():
-    return {
-        "clusterId": 1,
-        "clusterMode": "AUTO",
-        "timedPlayback": {
-            "id": 1,
-            "start_time": "08:00",
-            "end_time": "10:00",
-            "room_id": 1,
-            "playlist_id": 1
-        },
-        "defaultPlaylist": {
-            "id": 1,
-            "name": "Default Playlist",
-            "description": "This is the default playlist.",
-            "state": "PUBLIC",
-            "songs": [
-                {"id": 101, "title": "Song A", "artist": "Artist X", "duration_seconds": 210},
-                {"id": 102, "title": "Song B", "artist": "Artist Y", "duration_seconds": 180}
-            ]
-        },
-        "currentPlaylist": {
-            "id": 2,
-            "name": "Current Playlist",
-            "description": "This is the current playlist.",
-            "state": "PRIVATE",
-            "songs": [
-                {"id": 103, "title": "Song C", "artist": "Artist Z", "duration_seconds": 200},
-                {"id": 104, "title": "Song D", "artist": "Artist W", "duration_seconds": 240}
-            ]
-        }
-    }
-
-
 # App entry point
-
 def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
     try:
         engine = init_db()
@@ -231,7 +168,7 @@ def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
         time.sleep(retry_delay)
         print("sleeping for 10 seconds before fetching data...")
         while retries < max_retries:
-            data = mock_server_response() if use_mock else fetch_data_from_webserver()
+            data = fetch_data_from_webserver()
             if data:
                 break
             else:
