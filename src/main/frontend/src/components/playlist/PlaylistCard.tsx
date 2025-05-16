@@ -1,6 +1,6 @@
-import { PlaylistResponseDTO, PlaylistResponseDTOStateEnum } from '@/generated-skeleton-api';
+import { PlaylistDTO, PlaylistDTOStateEnum } from '@/generated-skeleton-api';
 import { formatDuration } from '@/utilities';
-import { MoreHorizontal, PlayCircle, Trash2 } from 'lucide-react';
+import { MoreHorizontal, PenLine, PlayCircle, Trash2 } from 'lucide-react';
 import {
 	Button,
 	Card,
@@ -18,19 +18,20 @@ import {
 	TooltipTrigger,
 } from '../ui';
 
-const stateColorMap: Record<PlaylistResponseDTOStateEnum, string> = {
+const stateColorMap: Record<PlaylistDTOStateEnum, string> = {
 	DRAFT: 'bg-gray-400',
 	PRIVATE: 'bg-yellow-500',
 	PUBLIC: 'bg-green-500',
 };
 
 type TPlaylistCardProps = {
-	playlist: PlaylistResponseDTO;
-	onPlay: (playlist: PlaylistResponseDTO) => void;
-	onDelete: (playlist: PlaylistResponseDTO) => void;
+	playlist: PlaylistDTO;
+	onPlay: (playlist: PlaylistDTO) => void;
+	onEdit: (playlist: PlaylistDTO) => void;
+	onDelete: (playlist: PlaylistDTO) => void;
 };
 
-export function PlaylistCard({ playlist, onPlay, onDelete }: TPlaylistCardProps) {
+export function PlaylistCard({ playlist, onPlay, onEdit, onDelete }: TPlaylistCardProps) {
 	return (
 		<Card className="overflow-hidden">
 			<CardHeader className="pb-2">
@@ -65,10 +66,21 @@ export function PlaylistCard({ playlist, onPlay, onDelete }: TPlaylistCardProps)
 								<PlayCircle className="mr-2 h-4 w-4" />
 								Play
 							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => onDelete(playlist)}>
-								<Trash2 className="mr-2 h-4 w-4" />
-								Delete
-							</DropdownMenuItem>
+							{playlist.isOwnedByUser && (
+								<>
+									<DropdownMenuItem onClick={() => onEdit(playlist)}>
+										<PenLine className="mr-2 h-4 w-4" />
+										Edit
+									</DropdownMenuItem>
+									<DropdownMenuItem
+										className="text-destructive"
+										onClick={() => onDelete(playlist)}
+									>
+										<Trash2 className="mr-2 h-4 w-4 text-destructive" />
+										Delete
+									</DropdownMenuItem>
+								</>
+							)}
 						</DropdownMenuContent>
 					</DropdownMenu>
 				</div>

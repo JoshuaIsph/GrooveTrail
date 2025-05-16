@@ -1,4 +1,4 @@
-import { PlaylistResponseDTO } from '@/generated-skeleton-api';
+import { PlaylistDTO } from '@/generated-skeleton-api';
 import { useState } from 'react';
 import {
 	Button,
@@ -22,7 +22,7 @@ type TCluster = {
 type TClusterSelectionModalProps = {
 	isOpen: boolean;
 	onClose: () => void;
-	playlist: PlaylistResponseDTO;
+	playlist: PlaylistDTO;
 };
 
 export default function ClusterSelectionModal({ isOpen, onClose, playlist }: TClusterSelectionModalProps) {
