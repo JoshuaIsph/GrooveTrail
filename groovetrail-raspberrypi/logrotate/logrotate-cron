@@ -1,0 +1,2 @@
+# Logrotate täglich um Mitternacht ausführen
+0 0 * * * root /usr/sbin/logrotate -f /etc/logrotate.conf

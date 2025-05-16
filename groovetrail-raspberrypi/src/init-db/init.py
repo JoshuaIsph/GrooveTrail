@@ -13,9 +13,37 @@ from models import (
     Room,
 )
 
-# -------------------------------
-# Configuration
-# -------------------------------
+import logging
+import sys
+
+LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
+
+# Optional: stdout/stderr auf Logger umleiten – nur wenn LOG_TO_FILE aktiv
+if LOG_TO_FILE:
+    logging.basicConfig(
+        filename="/var/log/groovetrail/groovetrail.log",
+        level=logging.INFO,
+        format='[db_init] %(asctime)s - %(levelname)s - %(message)s',
+    )
+
+    class PrintLogger:
+        def __init__(self, logger):
+            self.logger = logger
+
+        def write(self, message):
+            if message.strip():
+                self.logger.info(message.strip())
+
+        def flush(self):
+            pass
+
+    sys.stdout = PrintLogger(logging.getLogger())
+    sys.stderr = PrintLogger(logging.getLogger())
+
+# Load configuration from conf.yml
+def load_config():
+    # Get the path to the conf.yml file located in /app/conf/
+    config_path = os.path.join(os.path.dirname(__file__), 'conf', 'conf.yml')
 
 API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
