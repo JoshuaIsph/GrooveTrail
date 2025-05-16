@@ -13,26 +13,38 @@ from models import (
     Room,
 )
 
+# -------------------------------
 # Configuration
+# -------------------------------
 
 API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
 SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://localhost:6000/schedule/timed-playback")
+
 # -------------------------------
-# Helper Functions
+# Database Initialization
 # -------------------------------
 
-# Database initialization
 def init_db():
+    """
+    Initializes the database and creates all tables.
+    """
     engine = create_engine(DATABASE_URL)
     Base.metadata.create_all(bind=engine)
     return engine
 
+# -------------------------------
+# Data Fetching
+# -------------------------------
 
 def fetch_data_from_webserver():
+    """
+    Fetches cluster data from the web server's sync endpoint.
+    Returns the JSON response or None if an error occurs.
+    """
     try:
         print(f"Fetching data from {API_SYNC_ENDPOINT}...")
-        response = requests.get(API_SYNC_ENDPOINT+"/sync", timeout=10)
+        response = requests.get(API_SYNC_ENDPOINT + "/sync", timeout=10)
         response.raise_for_status()
         print("Data successfully fetched from the web server.")
         return response.json()
@@ -40,8 +52,15 @@ def fetch_data_from_webserver():
         print(f"Error connecting to the web server: {e}")
         return None
 
+# -------------------------------
+# Data Persistence
+# -------------------------------
 
 def save_cluster_data_to_database(session, data):
+    """
+    Saves the fetched cluster data to the database.
+    Handles cluster, playlists, timed playback, and scheduling.
+    """
     data = data.get("response")
     try:
         if "clusterId" not in data:
@@ -63,7 +82,12 @@ def save_cluster_data_to_database(session, data):
             requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
 
             # Try fetching again after sync
-            playlist = session.get(Playlist, playlist_id)
+            for attempt in range(5):
+                playlist = session.get(Playlist, playlist_id)
+                if playlist:
+                    break
+                time.sleep(1)
+                
             if playlist:
                 playlist.default = True
                 session.add(playlist)
@@ -106,7 +130,7 @@ def save_cluster_data_to_database(session, data):
 
             # Trigger scheduling
             try:
-                response = requests.post(f"{SCHEDULE_URL}/{tp['id']}")
+                response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
                 if response.status_code == 200:
                     print(f"Scheduled TimedPlayback {tp['id']}")
                 else:
@@ -124,45 +148,22 @@ def save_cluster_data_to_database(session, data):
         print(f"Error saving cluster data to the database: {e}")
         raise
 
+# -------------------------------
+# Application Entry Point
+# -------------------------------
 
-# Load MP3s from a folder as a playlist
-def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Folder Playlist"):
-    try:
-        if not os.path.exists(folder_path):
-            print(f"Folder '{folder_path}' does not exist.")
-            return
-
-        playlist = Playlist(name=playlist_name, description="Auto-generated playlist")
-        session.add(playlist)
-
-        for filename in os.listdir(folder_path):
-            if filename.endswith(".mp3"):
-                title = os.path.splitext(filename)[0]
-                file_path = os.path.join(folder_path, filename)
-                song = Song(
-                    title=title,
-                    artist="Unknown Artist",
-                    duration_seconds=0,  # could extract real duration later
-                    file_path=file_path  # Save the file path
-                )
-                session.add(song)
-                playlist.songs.append(song)
-
-        session.commit()
-        print(f"Playlist '{playlist_name}' created successfully from '{folder_path}'.")
-
-    except Exception as e:
-        session.rollback()
-        print(f"Error loading songs from folder: {e}")
-
-
-# App entry point
 def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
+    """
+    Main initialization routine.
+    Connects to the database, fetches data from the web server, and saves it.
+    Retries fetching data if necessary.
+    """
     try:
         engine = init_db()
         Session = sessionmaker(bind=engine)
         session = Session()
-        #load_songs_from_folder_as_playlist(session, "/app/music", "Folder Playlist")
+        # Optionally load songs from folder as playlist
+        # load_songs_from_folder_as_playlist(session, "/app/music", "Folder Playlist")
         retries = 0
         data = None
         time.sleep(retry_delay)
@@ -184,7 +185,9 @@ def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
     except Exception as e:
         print(f"Error during initialization: {e}")
 
+# -------------------------------
+# Script Execution
+# -------------------------------
 
 if __name__ == "__main__":
-    
     initialize_app(use_mock=False)
