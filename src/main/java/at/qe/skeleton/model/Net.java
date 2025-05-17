@@ -5,11 +5,9 @@ import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Set;
 
 @Entity
-@Inheritance(strategy = InheritanceType.JOINED)
-@DiscriminatorColumn(name = "mode_type")
-@DiscriminatorValue("Net")
 public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     @Id
@@ -22,9 +20,24 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Cluster> clusters;
 
-    /*@OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Userx> users;*/
+    private ModeConfig modeConfig;
 
+    @ManyToMany
+    @JoinTable(
+            name = "net_user_roles",
+            joinColumns = @JoinColumn(name = "net_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private Set<Userx> members;
+
+    @PrePersist
+    public void ensureModeConfig() {
+        if (this.modeConfig == null) {
+            ModeConfig defaultConfig = new ModeConfig();
+            defaultConfig.setActiveMode(ModeType.DEFAULT);
+            this.modeConfig = defaultConfig;
+        }
+    }
 
     @Override
     public int compareTo(Net o) {
@@ -59,6 +72,22 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     public void setClusters(List<Cluster> clusters) {
         this.clusters = clusters;
+    }
+
+    public ModeConfig getModeConfig() {
+        return modeConfig;
+    }
+
+    public void setModeConfig(ModeConfig modeConfig) {
+        this.modeConfig = modeConfig;
+    }
+
+    public Set<Userx> getMembers() {
+        return members;
+    }
+
+    public void setMembers(Set<Userx> members) {
+        this.members = members;
     }
 
     @Override

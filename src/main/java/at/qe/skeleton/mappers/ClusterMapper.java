@@ -87,8 +87,7 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
         Cluster cluster = clusterService.getCluster(dto.id())
                 .orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + dto.id() + " not found"));
 
-        cluster.setNet(netService.getNet(dto.netId())
-                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + dto.netId() + " not found")));
+        cluster.setNet(netService.getNet(dto.netId()));
 
         cluster.setDefaultPlaylist(playlistService.getPlaylist(dto.playlistId())
                 .orElseThrow(() -> new EntityNotFoundException("Playlist with ID " + dto.playlistId() + " not found")));

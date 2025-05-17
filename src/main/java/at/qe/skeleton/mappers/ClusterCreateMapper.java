@@ -27,8 +27,7 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
 
     @Override
     public Cluster mapFrom(ClusterCreateDTO dto) {
-        Net net = netService.getNet(dto.netId())
-                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + dto.netId() + " not found"));
+        Net net = netService.getNet(dto.netId());
 
         Playlist playlist = playlistService.getPlaylist(dto.playlistId())
                 .orElseThrow(() -> new EntityNotFoundException("Playlist with ID " + dto.playlistId() + " not found"));

@@ -85,8 +85,16 @@ VALUES ('Satie - Gymnopedie No. 1', 1, 'Kevin MacLeod', 'audio/kevin-macleod-eri
         (SELECT id FROM playlist WHERE name = 'test playlist'))
 ON CONFLICT DO NOTHING;
 
-INSERT INTO net (mode_type, name) VALUES ('Net', 'test net')
+INSERT INTO timeframe (name, mode, start_time, end_time)
+VALUES ('Predefined Night Mode', 'NIGHT', '22:00:00', '08:00:00'),
+       ('Predefined Timed Playback', 'TIMED', '12:00:00', '13:00:00')
 ON CONFLICT DO NOTHING;
+
+WITH nightmode AS (SELECT id AS night_id FROM timeframe WHERE name = 'Predefined Night Mode'),
+     timedplayback AS (SELECT id AS timed_id FROM timeframe WHERE name = 'Predefined Timed Playback')
+INSERT INTO net (name, active_mode, eco_timeout, night_timeframe_id, selected_timed_timeframe_id)
+SELECT'test net','DEFAULT',300,nightmode.night_id,timedplayback.timed_id
+FROM nightmode, timedplayback ON CONFLICT DO NOTHING;
 
 WITH existing_cluster AS (
     SELECT id FROM cluster WHERE name = 'Test EcoCluster'
