@@ -60,8 +60,7 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "No net found.")
     @GetMapping("/{id}")
     public ResponseEntity<NetDTO> getNetById(@PathVariable Long id) {
-        Net net = netService.getNet(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Net net = netService.getNet(id);
         return ResponseEntity.ok(netMapper.mapTo(net));
     }
 

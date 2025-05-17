@@ -1,13 +1,19 @@
 package at.qe.skeleton.tests;
 
+import at.qe.skeleton.exceptions.AccessDeniedException;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.UserxService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authorization.AuthorizationDeniedException;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 
 import java.util.*;
@@ -22,15 +28,32 @@ public class NetServiceTest {
     private NetService netService;
     @Autowired
     private NetRepository netRepository;
+    @Autowired
+    private UserxService userxService;
 
     private static final String NAME = "Test Net";
     private Net testNet;
+    private Long testNetId;
 
     Net createNet(String name, ModeConfig modeConfig) {
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
         Net net = new Net();
         net.setName(name);
         net.setModeConfig(modeConfig);
+        net.setMembers(Set.of(user1, user2));
         return netService.saveNet(net);
+    }
+
+    private void authenticateAs(String username, String... authorities) {
+        List<org.springframework.security.core.GrantedAuthority> auths =
+                Arrays.stream(authorities)
+                        .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
+                        .toList();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(username, "password", auths)
+        );
     }
 
     @BeforeEach
@@ -38,6 +61,10 @@ public class NetServiceTest {
         netRepository.findAll().forEach(net -> netRepository.delete(net));
 
         testNet = createNet("Test Net", new ModeConfig());
+        this.testNetId = testNet.getId();
+        Net otherNet = createNet("Other Net", new ModeConfig());
+        otherNet.setMembers(Set.of());
+        netRepository.save(otherNet);
     }
 
     @Test
@@ -70,38 +97,89 @@ public class NetServiceTest {
     }
 
     @Test
-    void testGetNetById() {
-        Optional<Net> result = netService.getNet(testNet.getId());
+    void testGetNetByIdAsSystemAdmin() {
+        Net result = netService.getNet(testNetId);
 
-        assertTrue(result.isPresent());
-        assertEquals(testNet.getId(), result.get().getId());
-        assertEquals(testNet.getName(), result.get().getName());
+        assertEquals(testNetId, result.getId());
+        assertEquals(testNet.getName(), result.getName());
 
-        Optional<Net> notFound = netService.getNet(9999L);
-        assertFalse(notFound.isPresent(), "Non-existent net should not be found");
+        assertThrows(EntityNotFoundException.class, () -> netService.getNet(9999L),
+                "Expected exception for non-existent net");
     }
 
     @Test
-    void testGetAllNets() {
+    void testGetNetByIdAsMember() {
+        authenticateAs("user1", "NET_ADMIN");
+        Net result = netService.getNet(testNetId);
+        assertEquals(testNetId, result.getId());
+        assertEquals(testNet.getName(), result.getName());
+
+        authenticateAs("user2", "NET_USER");
+        Net result2 = netService.getNet(testNetId);
+        assertEquals(testNetId, result2.getId());
+        assertEquals(testNet.getName(), result2.getName());
+    }
+
+    @Test
+    void testGetNetByIdNoMemberThrows() {
+        authenticateAs("elvis", "NET_USER");
+        assertThrows(AccessDeniedException.class, () -> netService.getNet(testNetId),
+                "Expected exception for non-existent net");
+    }
+
+    @Test
+    void testGetAllNetsAsSystemAdmin() {
+        assertEquals(2, netService.getAllNets().size());
+        assertEquals(testNet.getId(), netService.getAllNets().contains(testNet) ? testNetId : null);
+        assertEquals(testNet.getName(), netService.getAllNets().contains(testNet) ? testNet.getName() : null);
+    }
+
+    @Test
+    void testGetAllNetsAsMember() {
+        authenticateAs("user1", "NET_ADMIN");
         assertEquals(1, netService.getAllNets().size());
-        assertEquals(testNet.getId(), netService.getAllNets().get(0).getId());
-        assertEquals(testNet.getName(), netService.getAllNets().get(0).getName());
+        assertEquals(testNet.getId(), netService.getAllNets().contains(testNet) ? testNetId : null);
+        assertEquals(testNet.getName(), netService.getAllNets().contains(testNet) ? testNet.getName() : null);
     }
 
     @Test
-    void testUpdateNet() {
+    void testGetAllNetsNoMember() {
+        authenticateAs("elvis", "NET_USER");
+        assertEquals(0, netService.getAllNets().size(), "Non-member should not have access to nets");
+    }
+
+    @Test
+    void testUpdateNetAsSystemAdmin() {
         final String NAME_NEW = "Updated Net Name";
-        Net existing = netService.getNet(testNet.getId())
-                .orElseThrow();
+        Net existing = netService.getNet(testNetId);
         Net newNet = createNet(NAME_NEW, new ModeConfig());
         Net updated = netService.updateNet(existing.getId(), newNet);
+        assertEquals(NAME_NEW, updated.getName());
     }
+
+    @Test
+    void testUpdateNetAsMember() {
+        final String NAME_NEW = "Updated Net Name";
+        Net newNet = createNet(NAME_NEW, new ModeConfig());
+        authenticateAs("user1", "NET_ADMIN");
+        Net updated = netService.updateNet(testNetId, newNet);
+        assertEquals(NAME_NEW, updated.getName());
+    }
+
+    @Test
+    void testUpdateNetNoMemberThrows() {
+        final String NAME_NEW = "Updated Net Name";
+        Net newNet = createNet(NAME_NEW, new ModeConfig());
+        authenticateAs("elvis", "NET_USER");
+        assertThrows(AuthorizationDeniedException.class, () -> netService.updateNet(testNetId, newNet),
+                "Expected exception for non-member update of net");
+    }
+
 
     @Test
     public void testDeleteNet() {
-        Long id = testNet.getId();
-        netService.deleteNet(id);
-        Optional<Net> loaded = netService.getNet(id);
-        assertTrue(loaded.isEmpty());
+        netService.deleteNet(testNetId);
+        assertThrows(EntityNotFoundException.class, () -> netService.getNet(testNetId),
+                "Expected exception for deleted net");
     }
 }

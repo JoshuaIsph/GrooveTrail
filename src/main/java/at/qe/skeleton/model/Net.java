@@ -5,6 +5,7 @@ import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Set;
 
 @Entity
 public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
@@ -21,8 +22,13 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     private ModeConfig modeConfig;
 
-    /*@OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Userx> users;*/
+    @ManyToMany
+    @JoinTable(
+            name = "net_user_roles",
+            joinColumns = @JoinColumn(name = "net_id"),
+            inverseJoinColumns = @JoinColumn(name = "user_id")
+    )
+    private Set<Userx> members;
 
     @PrePersist
     public void ensureModeConfig() {
@@ -74,6 +80,14 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     public void setModeConfig(ModeConfig modeConfig) {
         this.modeConfig = modeConfig;
+    }
+
+    public Set<Userx> getMembers() {
+        return members;
+    }
+
+    public void setMembers(Set<Userx> members) {
+        this.members = members;
     }
 
     @Override

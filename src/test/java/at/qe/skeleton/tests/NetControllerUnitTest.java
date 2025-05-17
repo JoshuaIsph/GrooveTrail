@@ -1,6 +1,7 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.services.NetService;
@@ -105,7 +106,7 @@ public class NetControllerUnitTest {
 
     @Test
     void testGetNetById() throws Exception {
-        Mockito.when(netService.getNet(ID)).thenReturn(Optional.of(testNet));
+        Mockito.when(netService.getNet(ID)).thenReturn(testNet);
         Mockito.when(netMapper.mapTo(testNet)).thenReturn(testNetDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.get(BASE_URL + "/" + ID))
@@ -116,7 +117,7 @@ public class NetControllerUnitTest {
 
     @Test
     void testGetNetByIdNotFound() throws Exception {
-        Mockito.when(netService.getNet(999L)).thenReturn(Optional.empty());
+        Mockito.when(netService.getNet(999L)).thenThrow(new EntityNotFoundException("Net not found"));
 
         mockMvc.perform(MockMvcRequestBuilders.get(BASE_URL + "/" + 999L))
                 .andExpect(status().isNotFound());

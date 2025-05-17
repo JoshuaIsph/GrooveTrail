@@ -3,20 +3,23 @@ package at.qe.skeleton.services;
 import at.qe.skeleton.exceptions.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NetRepository;
+import at.qe.skeleton.security.NetSecurity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
 
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 @Service
 public class  NetService {
     private final NetRepository netRepository;
     private final ModeConfigService modeConfigService;
+    private final NetSecurity netSecurity;
 
-    public NetService(NetRepository netRepository, ModeConfigService modeConfigService) {
+    public NetService(NetRepository netRepository, ModeConfigService modeConfigService, NetSecurity netSecurity) {
         this.netRepository = netRepository;
         this.modeConfigService = modeConfigService;
+        this.netSecurity = netSecurity;
     }
 
     /**
@@ -25,19 +28,24 @@ public class  NetService {
      * @param id the net ID
      * @return the net if found
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-    public Optional<Net> getNet(long id) {
-        return netRepository.findById(id);
+    public Net getNet(long id) {
+        Net net = netRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + id + " not found"));
+        if (!netSecurity.hasAccessToNet(id)) {
+            throw new AccessDeniedException("You are not allowed to access this net");
+        }
+        return net;
     }
 
     /**
      * Get all nets
      *
-     * @return list of all nets
+     * @return list of all nets accessible by the current user
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
     public List<Net> getAllNets() {
-        return netRepository.findAll();
+        return netRepository.findAll().stream()
+                .filter(net -> netSecurity.hasAccessToNet(net.getId()))
+                .toList();
     }
 
     /**
@@ -59,11 +67,14 @@ public class  NetService {
      * @param updated the new net data to save
      * @return the saved net
      */
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     public Net updateNet(Long id, Net updated) {
         validateNet(updated);
-        Net existing = getNet(id)
-                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + id + " not found"));
+        Net existing = getNet(id);
+        /* should already throw at getNet if user is not allowed to access net
+        if (!netSecurity.hasAccessToNet(id)) {
+            throw new AccessDeniedException("You are not allowed to access this net");
+        } */
         existing.setName(updated.getName());
         existing.setModeConfig(updated.getModeConfig());
         validateNet(existing);
@@ -77,10 +88,8 @@ public class  NetService {
      * @param modeType the new active mode to set must be ModeType enum value
      * @return the updated net
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Net updateActiveMode(Long id, String modeType) {
-        Net net = netRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + id + " not found"));
+        Net net = getNet(id);
         ModeConfig updated = modeConfigService.updateActiveMode(net.getModeConfig(), modeType);
         net.setModeConfig(updated);
         return netRepository.save(net);
@@ -93,10 +102,11 @@ public class  NetService {
      * @param updated the new mode configuration to set
      * @return the updated net
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Net updateModeConfig(Long id, ModeConfig updated) {
-        Net net = netRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + id + " not found"));
+        Net net = getNet(id);
+        if (!netSecurity.hasAccessToNet(id)) {
+            throw new AccessDeniedException("You are not allowed to access this net");
+        }
         ModeConfig updatedModeConfig = modeConfigService.updateModeConfig(net.getModeConfig(), updated);
         net.setModeConfig(updatedModeConfig);
         return netRepository.save(net);
@@ -109,8 +119,7 @@ public class  NetService {
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteNet(Long id) {
-        Net net = netRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + id + " not found"));
+        Net net = getNet(id);
         netRepository.delete(net);
     }
 
