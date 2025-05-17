@@ -1,169 +1,107 @@
 package at.qe.skeleton.tests;
 
-/*
+import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.model.*;
+import at.qe.skeleton.repositories.*;
+import at.qe.skeleton.services.NetService;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
+
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
 @SpringBootTest
+@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
 public class NetServiceTest {
 
     @Autowired
     private NetService netService;
-
-    @Autowired
-    private NetCreateMapper netCreateMapper;
-
     @Autowired
     private NetRepository netRepository;
 
-    private static final String DEFAULT_NAME = "TestNet";
-    private static final String ECO_NAME = "TestEcoNet";
-    private static final String TIMED_NAME = "TestTimedPlaybackNet";
-    Net defaultNet;
-    EcoNet ecoNet;
-    TimedPlaybackNet timedNet;
+    private static final String NAME = "Test Net";
+    private Net testNet;
+
+    Net createNet(String name, ModeConfig modeConfig) {
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        return netService.saveNet(net);
+    }
 
     @BeforeEach
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void setup() {
-        for (Net net : netRepository.findAll()) {
-            netRepository.delete(net);
-        }
+        netRepository.findAll().forEach(net -> netRepository.delete(net));
 
-        defaultNet = new Net();
-        defaultNet.setName(DEFAULT_NAME);
-
-        ecoNet = new EcoNet();
-        ecoNet.setName(ECO_NAME);
-        ecoNet.setTimeoutDuration(Duration.ofSeconds(30));
-
-        timedNet = new TimedPlaybackNet();
-        timedNet.setName(TIMED_NAME);
-        timedNet.setStartTime(Timestamp.from(Instant.now()));
-        timedNet.setEndTime(Timestamp.from(Instant.now().plusSeconds(3600)));
-
-        defaultNet = netRepository.save(defaultNet);
-        ecoNet = netRepository.save(ecoNet);
-        timedNet = netRepository.save(timedNet);
+        testNet = createNet("Test Net", new ModeConfig());
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    public void testCreateDefaultNet() {
-        NetDefaultCreateDTO dto = new NetDefaultCreateDTO(DEFAULT_NAME);
-        Net net = netCreateMapper.mapFrom(dto);
-        Net saved = netService.saveNet(net);
-
-        assertNotNull(saved.getId());
-        assertEquals(DEFAULT_NAME, saved.getName());
-    }
-
-    @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    public void testCreateEcoNet() {
-        NetCreateDTO dto = new NetCreateDTO(DEFAULT_NAME);
-        EcoNet ecoNet = (EcoNet) netService.saveNet(netCreateMapper.mapFrom(dto));
-
-        assertNotNull(ecoNet.getId());
-        assertEquals(Duration.ofMillis(5000), ecoNet.getTimeoutDuration());
-    }
-
-    @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    public void testCreateTimedPlaybackNet() {
-        Timestamp start = Timestamp.from(Instant.now());
-        Timestamp end = Timestamp.from(Instant.now().plusSeconds(3600));
-        NetCreateDTO dto = new NetTimedCreateDTO(DEFAULT_NAME, start, end, null);
-        TimedPlaybackNet net = (TimedPlaybackNet) netService.saveNet(netCreateMapper.mapFrom(dto));
+    public void testSaveNet() {
+        Net net = createNet(NAME, new ModeConfig());
 
         assertNotNull(net.getId());
-        assertEquals(start, net.getStartTime());
-        assertEquals(end, net.getEndTime());
+        assertEquals(NAME, net.getName());
+
+        Optional<Net> fromDb = netRepository.findById(net.getId());
+        assertTrue(fromDb.isPresent(), "Net should exist in database");
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+    public void testSaveNetEmptyName() {
+        assertThrows(InvalidEntityException.class, () -> createNet("", new ModeConfig()),
+                "Expected exception for empty name");
+    }
+
+    @Test
+    public void testSaveNetNoName() {
+        assertThrows(InvalidEntityException.class, () -> createNet(null, new ModeConfig()),
+                "Expected exception for null name");
+    }
+
+    @Test
+    public void testSaveNetNoModeConfig() {
+         assertThrows(InvalidEntityException.class, () -> createNet(NAME, null),
+                "Expected exception for null modeConfig");
+    }
+
+    @Test
     void testGetNetById() {
-        Optional<Net> result = netService.getNet(ecoNet.getId());
+        Optional<Net> result = netService.getNet(testNet.getId());
 
         assertTrue(result.isPresent());
-        assertEquals(ECO_NAME, result.get().getName());
+        assertEquals(testNet.getId(), result.get().getId());
+        assertEquals(testNet.getName(), result.get().getName());
+
+        Optional<Net> notFound = netService.getNet(9999L);
+        assertFalse(notFound.isPresent(), "Non-existent net should not be found");
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    void testGetNetByIdNotFound() {
-        Optional<Net> result = netService.getNet(99999L);
-
-        assertTrue(result.isEmpty());
-    }
-
-    @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     void testGetAllNets() {
-        List<Net> nets = netService.getAllNets();
-
-        assertEquals(3, nets.size());
-        assertTrue(nets.stream().anyMatch(n -> n.getName().equals(ECO_NAME)));
-        assertTrue(nets.stream().anyMatch(n -> n.getName().equals(DEFAULT_NAME)));
-        assertTrue(nets.stream().anyMatch(n -> n.getName().equals(TIMED_NAME)));
+        assertEquals(1, netService.getAllNets().size());
+        assertEquals(testNet.getId(), netService.getAllNets().get(0).getId());
+        assertEquals(testNet.getName(), netService.getAllNets().get(0).getName());
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    void testUpdateDefaultNet() {
-        final String NEW_NAME = "Updated Default";
-        NetDefaultCreateDTO dto = new NetDefaultCreateDTO(NEW_NAME);
-        Net existing = netService.getNet(defaultNet.getId())
+    void testUpdateNet() {
+        final String NAME_NEW = "Updated Net Name";
+        Net existing = netService.getNet(testNet.getId())
                 .orElseThrow();
-        Net updated = netService.saveNet(netUpdateMapper.update(existing, dto));
-
-        assertEquals(NEW_NAME, updated.getName());
+        Net newNet = createNet(NAME_NEW, new ModeConfig());
+        Net updated = netService.updateNet(existing.getId(), newNet);
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    void testUpdateEcoNet() {
-        final String NEW_NAME = "Updated Eco";
-        NetEcoCreateDTO dto = new NetEcoCreateDTO(NEW_NAME, 45000);
-
-        EcoNet existing = (EcoNet) netService.getNet(ecoNet.getId())
-                .orElseThrow();
-
-        EcoNet updated = (EcoNet) netUpdateMapper.update(existing, dto);
-        updated = (EcoNet) netService.saveNet(updated);
-
-        assertEquals(NEW_NAME, updated.getName());
-        assertEquals(45000, updated.getTimeoutDuration().toMillis());
-    }
-
-    @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
-    void testUpdateTimedNet() {
-        final String NEW_NAME = "Updated Timed";
-        Timestamp newStart = Timestamp.from(Instant.now().plusSeconds(600));
-        Timestamp newEnd = Timestamp.from(Instant.now().plusSeconds(7200));
-        NetTimedCreateDTO dto = new NetTimedCreateDTO(NEW_NAME, newStart, newEnd, null);
-
-        TimedPlaybackNet existing = (TimedPlaybackNet) netService.getNet(timedNet.getId())
-                .orElseThrow();
-
-        TimedPlaybackNet updated = (TimedPlaybackNet) netUpdateMapper.update(existing, dto);
-        updated = (TimedPlaybackNet) netService.saveNet(updated);
-
-        assertEquals(NEW_NAME, updated.getName());
-        assertEquals(newStart, updated.getStartTime());
-        assertEquals(newEnd, updated.getEndTime());
-    }
-
-    @Test
-    @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
     public void testDeleteNet() {
-        Net net = netService.saveNet(netCreateMapper.mapFrom(new NetDefaultCreateDTO(DEFAULT_NAME)));
-        Long id = net.getId();
-
+        Long id = testNet.getId();
         netService.deleteNet(id);
-
         Optional<Net> loaded = netService.getNet(id);
         assertTrue(loaded.isEmpty());
     }
 }
-
- */
