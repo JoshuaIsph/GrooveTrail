@@ -19,22 +19,46 @@ public class  NetService {
         this.modeConfigService = modeConfigService;
     }
 
+    /**
+     * Get a specific net by its ID
+     *
+     * @param id the net ID
+     * @return the net if found
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
     public Optional<Net> getNet(long id) {
         return netRepository.findById(id);
     }
 
+    /**
+     * Get all nets
+     *
+     * @return list of all nets
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
     public List<Net> getAllNets() {
         return netRepository.findAll();
     }
 
+    /**
+     * Save a new net
+     *
+     * @param net the net to save
+     * @return the saved net
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Net saveNet(Net net) {
         validateNet(net);
         return netRepository.save(net);
     }
 
+    /**
+     * Update a net
+     *
+     * @param id the net id to update
+     * @param updated the new net data to save
+     * @return the saved net
+     */
     @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN')")
     public Net updateNet(Long id, Net updated) {
         validateNet(updated);
@@ -46,6 +70,13 @@ public class  NetService {
         return netRepository.save(existing);
     }
 
+    /**
+     * Update the active mode of a net
+     *
+     * @param id the net ID to update the active mode of
+     * @param modeType the new active mode to set must be ModeType enum value
+     * @return the updated net
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Net updateActiveMode(Long id, String modeType) {
         Net net = netRepository.findById(id)
@@ -55,6 +86,13 @@ public class  NetService {
         return netRepository.save(net);
     }
 
+    /**
+     * Update the mode configuration of a net
+     *
+     * @param id the net ID to update the mode configuration of
+     * @param updated the new mode configuration to set
+     * @return the updated net
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Net updateModeConfig(Long id, ModeConfig updated) {
         Net net = netRepository.findById(id)
@@ -64,7 +102,11 @@ public class  NetService {
         return netRepository.save(net);
     }
 
-
+    /**
+     * Delete a net
+     *
+     * @param id the net ID to delete
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteNet(Long id) {
         Net net = netRepository.findById(id)
@@ -72,6 +114,11 @@ public class  NetService {
         netRepository.delete(net);
     }
 
+    /**
+     * Validate a net
+     *
+     * @param net the net to validate
+     */
     private void validateNet(Net net) {
         validateCondition(net != null, "Net must not be null");
         validateCondition(net.getName() != null, "Net name must not be null");
@@ -79,6 +126,12 @@ public class  NetService {
         validateCondition(net.getModeConfig() != null, "ModeConfig must not be null");
     }
 
+    /**
+     * Validate a condition
+     *
+     * @param condition the condition to validate
+     * @param message the error message to throw if the condition is not met
+     */
     private void validateCondition(boolean condition, String message) {
         if (!condition) {
             throw new InvalidEntityException(message);

@@ -11,6 +11,13 @@ public class  ModeConfigService {
 
     public ModeConfigService() {}
 
+    /**
+     * update a ModeConfig
+     *
+     * @param existing ModeConfig to update
+     * @param updated new ModeConfig data to save
+     * @return the updated ModeConfig
+     */
     @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN')")
     public ModeConfig updateModeConfig(ModeConfig existing, ModeConfig updated) {
         validateModeConfig(updated);
@@ -23,6 +30,13 @@ public class  ModeConfigService {
         return existing;
     }
 
+    /**
+     * update the active mode of a ModeConfig
+     *
+     * @param config the ModeConfig to update the active mode of
+     * @param modeType the new active mode to set
+     * @return the updated ModeConfig
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public ModeConfig updateActiveMode(ModeConfig config, String modeType) {
         if (config == null) {
@@ -34,6 +48,11 @@ public class  ModeConfigService {
         return config;
     }
 
+    /**
+     * Validate a ModeConfig
+     *
+     * @param config the ModeConfig to validate
+     */
     private void validateModeConfig(ModeConfig config) {
         validateCondition(config != null, "ModeConfig must not be null");
         validateCondition(config.getActiveMode() != null, "ActiveMode must not be null");
@@ -42,6 +61,12 @@ public class  ModeConfigService {
         validateCondition(config.getSelectedTimedTimeframe() != null, "SelectedTimedTimeframe must not be null");
     }
 
+    /**
+     * Validate a condition
+     *
+     * @param condition the condition to validate
+     * @param message the error message to throw if the condition is not met
+     */
     private void validateCondition(boolean condition, String message) {
         if (!condition) {
             throw new InvalidEntityException(message);

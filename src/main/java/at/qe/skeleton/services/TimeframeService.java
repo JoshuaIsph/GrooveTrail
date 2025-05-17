@@ -17,22 +17,46 @@ public class  TimeframeService {
         this.timeframeRepository = timeframeRepository;
     }
 
+    /**
+     * Get a specific timeframe by its ID
+     *
+     * @param id the timeframe ID
+     * @return the timeframe if found
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
     public Optional<Timeframe> getTimeframe(long id) {
         return timeframeRepository.findById(id);
     }
 
+    /**
+     * Get all timeframes
+     *
+     * @return list of all timeframes
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
     public List<Timeframe> getAllTimeframes() {
         return timeframeRepository.findAll();
     }
 
+    /**
+     * save a new timeframe
+     *
+     * @param timeframe the timeframe to save
+     * @return the saved timeframe
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Timeframe saveTimeframe(Timeframe timeframe) {
         validateTimeframe(timeframe);
         return timeframeRepository.save(timeframe);
     }
 
+    /**
+     * update a timeframe
+     *
+     * @param id the timeframe id to update
+     * @param newTimeframe the new timeframe data to save
+     * @return the saved timeframe
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Timeframe updateTimeframe(Long id, Timeframe newTimeframe) {
         Timeframe current = timeframeRepository.findById(id)
@@ -44,7 +68,11 @@ public class  TimeframeService {
         return timeframeRepository.save(current);
     }
 
-
+    /**
+     * delete a timeframe
+     *
+     * @param id the timeframe ID to delete
+     */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteTimeframe(Long id) {
         Timeframe timeframe = timeframeRepository.findById(id)
@@ -52,6 +80,11 @@ public class  TimeframeService {
         timeframeRepository.delete(timeframe);
     }
 
+    /**
+     * Validate a timeframe.
+     *
+     * @param timeframe the timeframe to validate
+     */
     private void validateTimeframe(Timeframe timeframe) {
         validateCondition(timeframe != null, "Timeframe must not be null");
         validateCondition(timeframe.getName() != null, "Timeframe must have a name");
@@ -61,6 +94,12 @@ public class  TimeframeService {
         validateCondition(timeframe.getStartTime().isBefore(timeframe.getEndTime()), "Start time must be before end time");
     }
 
+    /**
+     * Validate a condition
+     *
+     * @param condition the condition to validate
+     * @param message the error message to throw if the condition is not met
+     */
     private void validateCondition(boolean condition, String message) {
         if (!condition) {
             throw new InvalidEntityException(message);
