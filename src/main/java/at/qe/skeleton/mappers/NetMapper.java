@@ -1,7 +1,5 @@
 package at.qe.skeleton.mappers;
 
-import at.qe.skeleton.model.ModeConfig;
-import at.qe.skeleton.model.ModeType;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.dtos.*;
 
@@ -31,15 +29,6 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
         Net net = new Net();
         net.setName(dto.name());
         net.setModeConfig(currentModeConfigMapper.mapFrom(dto.currentModeConfig()));
-        return net;
-    }
-
-    public Net mapFromCreate(NetCreateDTO dto) {
-        ModeConfig config = new ModeConfig();
-        config.setActiveMode(ModeType.DEFAULT);
-        Net net = new Net();
-        net.setName(dto.name());
-        net.setModeConfig(config);
         return net;
     }
 }

@@ -1,6 +1,7 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.ModeType;
 import at.qe.skeleton.model.Timeframe;
 import at.qe.skeleton.repositories.TimeframeRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -46,6 +47,9 @@ public class  TimeframeService {
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Timeframe saveTimeframe(Timeframe timeframe) {
+        if (timeframe.getMode() == null) {
+            timeframe.setMode(ModeType.TIMED);
+        }
         validateTimeframe(timeframe);
         return timeframeRepository.save(timeframe);
     }
@@ -90,6 +94,7 @@ public class  TimeframeService {
         validateCondition(timeframe != null, "Timeframe must not be null");
         validateCondition(timeframe.getName() != null, "Timeframe must have a name");
         validateCondition(!timeframe.getName().isEmpty(), "Timeframe name must not be empty");
+        validateCondition(timeframe.getMode() != null, "Timeframe must have a mode");
         validateCondition(timeframe.getStartTime() != null, "Timeframe must have start time");
         validateCondition(timeframe.getEndTime() != null, "Timeframe must have end time");
     }

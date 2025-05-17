@@ -21,8 +21,8 @@ public class ModeConfigMapper implements DTOMapper<ModeConfig, ModeConfigDTO> {
         return new ModeConfigDTO(
                 entity.getActiveMode(),
                 entity.getEcoTimeout(),
-                entity.getSelectedTimedTimeframe().getId(),
-                entity.getNightTimeframe().getId()
+                entity.getSelectedTimedTimeframe() != null ? entity.getSelectedTimedTimeframe().getId() : null,
+                entity.getNightTimeframe() != null ? entity.getNightTimeframe().getId() : null
         );
     }
     @Override

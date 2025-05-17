@@ -1,6 +1,7 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.dtos.NetCreateDTO;
+import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.services.NetService;
@@ -45,6 +46,7 @@ public class NetControllerTest {
 
         Net net = new Net();
         net.setName(NAME);
+        net.setModeConfig(new ModeConfig());
         Net saved = netRepository.save(net);
         testNetId = saved.getId();
     }

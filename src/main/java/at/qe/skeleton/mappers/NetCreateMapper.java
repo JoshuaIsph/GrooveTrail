@@ -21,5 +21,4 @@ public class NetCreateMapper implements DTOMapper<Net, NetCreateDTO> {
         net.setModeConfig(config);
         return net;
     }
-
 }
