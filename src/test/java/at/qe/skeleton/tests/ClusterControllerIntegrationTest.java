@@ -58,6 +58,13 @@ public class ClusterControllerIntegrationTest {
 
         private ObjectMapper objectMapper;
 
+        public Net createNet(String name) {
+                Net net = new Net();
+                net.setName(name);
+                net.setModeConfig(new ModeConfig());
+                return netService.saveNet(net);
+        }
+
         @BeforeEach
         public void setUp() {
                 objectMapper = new ObjectMapper();
@@ -75,9 +82,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -108,9 +113,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -142,9 +145,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
                 Playlist testPlaylist = new Playlist();
                 testPlaylist.setName("Test Playlist");
@@ -188,9 +189,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
                 Playlist testPlaylist = new Playlist();
                 testPlaylist.setName("Test Playlist");
@@ -273,9 +272,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -311,9 +308,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -346,9 +341,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -386,9 +379,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -421,9 +412,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -476,9 +465,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();
@@ -547,9 +534,7 @@ public class ClusterControllerIntegrationTest {
                 Userx admin = userService.getUserByUsername("admin");
                 assertNotNull(admin, "Admin user should not be null");
 
-                Net testNet = new Net();
-                testNet.setName("Test Net");
-                testNet = netService.saveNet(testNet);
+                Net testNet = createNet("Test Net");
                 assertNotNull(testNet, "Test net should not be null");
 
                 Playlist testPlaylist = new Playlist();

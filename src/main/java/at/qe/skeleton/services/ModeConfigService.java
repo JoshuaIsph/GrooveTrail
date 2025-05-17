@@ -9,9 +9,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class  ModeConfigService {
 
-    public ModeConfigService() {
-    }
-
+    public ModeConfigService() {}
 
     @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN')")
     public ModeConfig updateModeConfig(ModeConfig existing, ModeConfig updated) {
