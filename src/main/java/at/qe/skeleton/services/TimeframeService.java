@@ -61,6 +61,7 @@ public class  TimeframeService {
     public Timeframe updateTimeframe(Long id, Timeframe newTimeframe) {
         Timeframe current = timeframeRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Timeframe not found with id: " + id));
+        current.setMode(newTimeframe.getMode());
         current.setName(newTimeframe.getName());
         current.setStartTime(newTimeframe.getStartTime());
         current.setEndTime(newTimeframe.getEndTime());
@@ -91,7 +92,6 @@ public class  TimeframeService {
         validateCondition(!timeframe.getName().isEmpty(), "Timeframe name must not be empty");
         validateCondition(timeframe.getStartTime() != null, "Timeframe must have start time");
         validateCondition(timeframe.getEndTime() != null, "Timeframe must have end time");
-        validateCondition(timeframe.getStartTime().isBefore(timeframe.getEndTime()), "Start time must be before end time");
     }
 
     /**

@@ -3,6 +3,7 @@ package at.qe.skeleton.controllers;
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.mappers.CurrentModeConfigMapper;
 import at.qe.skeleton.mappers.ModeConfigMapper;
 import at.qe.skeleton.mappers.NetCreateMapper;
 import at.qe.skeleton.mappers.NetMapper;
@@ -36,7 +37,8 @@ public class NetController {
             NetService netService,
             NetMapper netMapper,
             NetCreateMapper netCreateMapper,
-            ModeConfigMapper modeConfigMapper) {
+            ModeConfigMapper modeConfigMapper
+    ) {
         this.netService = netService;
         this.netMapper = netMapper;
         this.netCreateMapper = netCreateMapper;
@@ -79,8 +81,8 @@ public class NetController {
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @PutMapping("/{id}/mode")
-    public ResponseEntity<NetDTO> updateModeConfig(@PathVariable Long id, @RequestBody ModeConfigRequestDTO dto) {
-        ModeConfig config = modeConfigMapper.mapFromRequest(dto);
+    public ResponseEntity<NetDTO> updateModeConfig(@PathVariable Long id, @RequestBody ModeConfigDTO dto) {
+        ModeConfig config = modeConfigMapper.mapFrom(dto);
         Net updated = netService.updateModeConfig(id, config);
         return ResponseEntity.status(HttpStatus.CREATED).body(netMapper.mapTo(updated));
     }

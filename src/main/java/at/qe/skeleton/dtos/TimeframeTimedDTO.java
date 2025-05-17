@@ -9,7 +9,7 @@ public record TimeframeTimedDTO(
         String name,
         LocalTime startTime,
         LocalTime endTime
-) implements ModeConfigDTO, TimeframeDTO {
+) implements CurrentModeConfigDTO, TimeframeDTO {
     @Override
     public ModeType mode() {
         return ModeType.TIMED;
