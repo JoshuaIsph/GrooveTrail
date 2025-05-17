@@ -13,14 +13,12 @@ public class  ModeConfigService {
 
     @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN')")
     public ModeConfig updateModeConfig(ModeConfig existing, ModeConfig updated) {
-        if (updated == null || existing == null) {
-            throw new InvalidEntityException("ModeConfig must not be null");
-        }
-
+        validateModeConfig(updated);
         existing.setEcoTimeout(updated.getEcoTimeout());
         existing.setNightTimeframe(updated.getNightTimeframe());
         existing.setSelectedTimedTimeframe(updated.getSelectedTimedTimeframe());
         existing.setActiveMode(updated.getActiveMode());
+        validateModeConfig(existing);
 
         return existing;
     }
@@ -32,6 +30,21 @@ public class  ModeConfigService {
         }
         ModeType mode = ModeType.valueOf(modeType);
         config.setActiveMode(mode);
+        validateModeConfig(config);
         return config;
+    }
+
+    private void validateModeConfig(ModeConfig config) {
+        validateCondition(config != null, "ModeConfig must not be null");
+        validateCondition(config.getActiveMode() != null, "ActiveMode must not be null");
+        validateCondition(config.getEcoTimeout() != null, "EcoTimeout must not be null");
+        validateCondition(config.getNightTimeframe() != null, "NightTimeframe must not be null");
+        validateCondition(config.getSelectedTimedTimeframe() != null, "SelectedTimedTimeframe must not be null");
+    }
+
+    private void validateCondition(boolean condition, String message) {
+        if (!condition) {
+            throw new InvalidEntityException(message);
+        }
     }
 }
