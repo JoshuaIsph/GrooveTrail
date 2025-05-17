@@ -17,9 +17,6 @@ public class ModeConfig {
     @ManyToOne
     @JoinColumn(name = "selected_timed_timeframe_id")
     private Timeframe selectedTimedTimeframe;
-    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
-    @JoinColumn(name = "parent_id")
-    private List<Timeframe> timedTimeframes;
 
     public Timeframe getSelectedTimedTimeframe() {
         return selectedTimedTimeframe;
@@ -44,11 +41,5 @@ public class ModeConfig {
     }
     public void setNightTimeframe(Timeframe nightTimeframe) {
         this.nightTimeframe = nightTimeframe;
-    }
-    public List<Timeframe> getTimedTimeframes() {
-        return timedTimeframes;
-    }
-    public void setTimedTimeframes(List<Timeframe> timedTimeframes) {
-        this.timedTimeframes = timedTimeframes;
     }
 }
