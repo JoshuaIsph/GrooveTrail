@@ -7,6 +7,7 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.UserxService;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,7 +42,7 @@ public class NetServiceTest {
         Net net = new Net();
         net.setName(name);
         net.setModeConfig(modeConfig);
-        net.setMembers(Set.of(user1, user2));
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
         return netService.saveNet(net);
     }
 
@@ -63,7 +64,7 @@ public class NetServiceTest {
         testNet = createNet("Test Net", new ModeConfig());
         this.testNetId = testNet.getId();
         Net otherNet = createNet("Other Net", new ModeConfig());
-        otherNet.setMembers(Set.of());
+        otherNet.setMembers(new HashSet<>());
         netRepository.save(otherNet);
     }
 
@@ -173,6 +174,46 @@ public class NetServiceTest {
         authenticateAs("elvis", "NET_USER");
         assertThrows(AuthorizationDeniedException.class, () -> netService.updateNet(testNetId, newNet),
                 "Expected exception for non-member update of net");
+    }
+
+    @Test
+    void addMemberToNet() {
+        Userx newUser = userxService.getUserByUsername("elvis");
+        Net updated = netService.addMemberToNet(testNetId, newUser.getId());
+        assertEquals(3, updated.getMembers().size());
+        assertTrue(updated.getMembers().contains(newUser));
+        assertThrows(EntityNotFoundException.class, () -> netService.addMemberToNet(9999L, newUser.getId()),
+                "Expected exception for non-existent net");
+        assertThrows(EntityNotFoundException.class, () -> netService.addMemberToNet(testNetId, 9999L),
+                "Expected exception for non-existent user");
+    }
+
+    @Test
+    void addMemberToNetNoSystemAdminThrows() {
+        Userx newUser = userxService.getUserByUsername("elvis");
+        authenticateAs("user1", "NET_USER");
+        assertThrows(AuthorizationDeniedException.class, () -> netService.addMemberToNet(testNetId, newUser.getId()),
+                "Expected exception for non-system admin trying to add member to net");
+    }
+
+    @Test
+    @Transactional
+    void removeMemberFromNet() {
+        Userx existing = userxService.getUserByUsername("user1");
+        assertTrue(netService.getNet(testNetId).getMembers().contains(existing));
+        Net updated = netService.removeMemberFromNet(testNetId, existing.getId());
+        assertEquals(1, updated.getMembers().size());
+        assertFalse(updated.getMembers().contains(existing));
+    }
+
+    @Test
+    @Transactional
+    void removeMemberFromNetNoSystemAdminThrows() {
+        Userx existing = userxService.getUserByUsername("user1");
+        assertTrue(netService.getNet(testNetId).getMembers().contains(existing));
+        authenticateAs("user2", "NET_USER");
+        assertThrows(AuthorizationDeniedException.class, () -> netService.removeMemberFromNet(testNetId, existing.getId()),
+                "Expected exception for non-system admin trying to remove member from net");
     }
 
 

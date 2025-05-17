@@ -4,10 +4,12 @@ import at.qe.skeleton.exceptions.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.security.NetSecurity;
+import jakarta.transaction.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Set;
 
 @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 @Service
@@ -15,11 +17,13 @@ public class  NetService {
     private final NetRepository netRepository;
     private final ModeConfigService modeConfigService;
     private final NetSecurity netSecurity;
+    private final UserxService userxService;
 
-    public NetService(NetRepository netRepository, ModeConfigService modeConfigService, NetSecurity netSecurity) {
+    public NetService(NetRepository netRepository, ModeConfigService modeConfigService, NetSecurity netSecurity, UserxService userxService) {
         this.netRepository = netRepository;
         this.modeConfigService = modeConfigService;
         this.netSecurity = netSecurity;
+        this.userxService = userxService;
     }
 
     /**
@@ -109,6 +113,44 @@ public class  NetService {
         }
         ModeConfig updatedModeConfig = modeConfigService.updateModeConfig(net.getModeConfig(), updated);
         net.setModeConfig(updatedModeConfig);
+        return netRepository.save(net);
+    }
+
+    /**
+     * Add a member to a net
+     *
+     * @param netId the net ID to add the member to. The net must exist.
+     * @param userId the user ID to add as a member. The user must exist.
+     * @return the saved net
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @Transactional
+    public Net addMemberToNet(Long netId, Long userId) {
+        Net net = getNet(netId);
+        Userx newMember = userxService.loadUser(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User with ID " + userId + " not found"));
+        Set<Userx> members = net.getMembers();
+        members.add(newMember);
+        net.setMembers(members);
+        return netRepository.save(net);
+    }
+
+    /**
+     * Remove a member from a net
+     *
+     * @param netId the net ID to remove the member from. The net must exist.
+     * @param userId the user ID to remove as a member. The user must exist.
+     * @return the saved net
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @Transactional
+    public Net removeMemberFromNet(Long netId, Long userId) {
+        Net net = getNet(netId);
+        Userx memberToRemove = userxService.loadUser(userId)
+                .orElseThrow(() -> new EntityNotFoundException("User with ID " + userId + " not found"));
+        Set<Userx> members = net.getMembers();
+        members.remove(memberToRemove);
+        net.setMembers(members);
         return netRepository.save(net);
     }
 

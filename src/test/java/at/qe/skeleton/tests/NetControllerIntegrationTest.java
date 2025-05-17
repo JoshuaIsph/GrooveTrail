@@ -3,8 +3,10 @@ package at.qe.skeleton.tests;
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NetRepository;
+import at.qe.skeleton.repositories.UserxRepository;
 import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.TimeframeService;
+import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -16,7 +18,9 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalTime;
+import java.util.Set;
 
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
@@ -41,6 +45,9 @@ public class NetControllerIntegrationTest {
     @Autowired
     private TimeframeService timeframeService;
 
+    @Autowired
+    private UserxRepository userxRepository;
+
     private static final String BASE_URL = "/api/nets";
     private static final String NAME = "Test Net";
     private static final String START_TIME = "10:00:00";
@@ -51,6 +58,18 @@ public class NetControllerIntegrationTest {
     private Long testNetId;
     private Long timedId;
     private Long nightId;
+    @Autowired
+    private UserxService userxService;
+
+    Userx createUser(String username) {
+        Userx user = new Userx();
+        user.setUsername(username);
+        user.setEnabled(true);
+        user.setEmail(username + "@example.com");
+        user.setPassword("<PASSWORD>");
+        user.setRoles(Set.of(UserxRole.NET_USER));
+        return userxService.saveUser(user);
+    }
 
     ModeConfig createModeConfig(ModeType mode, int timeout, Timeframe timed, Timeframe night) {
         ModeConfig config = new ModeConfig();
@@ -112,6 +131,18 @@ public class NetControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
+
+    @Test
+    void testGetMembersOfNetById() throws Exception {
+        Userx member = createUser("memberx");
+        netService.addMemberToNet(testNetId, member.getId());
+
+        mockMvc.perform(get(BASE_URL + "/" + testNetId + "/members"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members[0].username").value("memberx"))
+                .andExpect(jsonPath("$.members[0].id").value(member.getId()));
+    }
+
     @Test
     void testCreateNet() throws Exception {
         final String NAME_NEW = "New Net";
@@ -143,6 +174,35 @@ public class NetControllerIntegrationTest {
                 .andExpect(jsonPath("$.modeConfig.timeout").value(0))
                 .andExpect(jsonPath("$.modeConfig.nightTimeframeId").value(nightId))
                 .andExpect(jsonPath("$.modeConfig.timedTimeframeId").value(timedId));
+    }
+
+    @Test
+    void testAddMemberToNet() throws Exception {
+        String USERNAME = "newuser";
+        Userx newUser = createUser( USERNAME);
+
+        mockMvc.perform(post(BASE_URL + "/" + testNetId + "/members/" + newUser.getId())
+                        .with(csrf()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(BASE_URL + "/" + testNetId + "/members"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members[0].username").value(USERNAME));
+    }
+
+    @Test
+    void testRemoveMemberFromNet() throws Exception {
+        Userx existing = createUser( "removable");
+        netService.addMemberToNet(testNetId, existing.getId());
+
+        mockMvc.perform(delete(BASE_URL + "/" + testNetId + "/members/" + existing.getId())
+                        .with(csrf()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(BASE_URL + "/" + testNetId + "/members"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.members").isArray())
+                .andExpect(jsonPath("$.members").isEmpty());
     }
 
     @Test

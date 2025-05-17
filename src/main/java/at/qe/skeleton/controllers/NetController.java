@@ -9,6 +9,7 @@ import at.qe.skeleton.mappers.NetCreateMapper;
 import at.qe.skeleton.mappers.NetMapper;
 import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Net;
+import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.NetService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
+import java.util.Set;
 
 @Tag(name = "Net Controller")
 @RestController
@@ -64,6 +66,15 @@ public class NetController {
         return ResponseEntity.ok(netMapper.mapTo(net));
     }
 
+    @Operation(summary = "Get net members by id", description = "Get net members by ID.")
+    @ApiResponse(responseCode = "200", description = "The net members found.")
+    @ApiResponse(responseCode = "404", description = "No net found.")
+    @GetMapping("/{id}/members")
+    public ResponseEntity<NetWithMembersDTO> getMembersOfNetById(@PathVariable Long id) {
+        Net net = netService.getNet(id);
+        return ResponseEntity.ok(netMapper.mapToWithMembers(net));
+    }
+
     @Operation(summary = "Create a net", description = "Create a new net.")
     @ApiResponse(responseCode = "201", description = "Net created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -105,6 +116,26 @@ public class NetController {
         Net net = netMapper.mapFrom(dto);
         Net updated = netService.updateNet(id, net);
         return ResponseEntity.ok(netMapper.mapTo(updated));
+    }
+
+    @Operation(summary = "Add a member to a net", description = "Add a member to a net.")
+    @ApiResponse(responseCode = "200", description = "Net updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @PostMapping("/{netId}/members/{userId}")
+    public ResponseEntity<NetWithMembersDTO> addMemberToNet(@PathVariable Long netId, @PathVariable Long userId) {
+        Net updated = netService.addMemberToNet(netId, userId);
+        return ResponseEntity.ok(netMapper.mapToWithMembers(updated));
+    }
+
+    @Operation(summary = "Remove a member from a net", description = "Remove a member from a net.")
+    @ApiResponse(responseCode = "200", description = "Net updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @DeleteMapping("/{netId}/members/{userId}")
+    public ResponseEntity<NetWithMembersDTO> removeMemberFromNet(@PathVariable Long netId, @PathVariable Long userId) {
+        Net updated = netService.removeMemberFromNet(netId, userId);
+        return ResponseEntity.ok(netMapper.mapToWithMembers(updated));
     }
 
     @Operation(summary = "Delete a net", description = "Delete a net by ID.")
