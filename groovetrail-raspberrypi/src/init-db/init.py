@@ -83,11 +83,10 @@ def fetch_data_from_webserver():
 # -------------------------------
 # Data Persistence
 # -------------------------------
-
 def save_cluster_data_to_database(session, data):
     """
     Saves the fetched cluster data to the database.
-    Handles cluster, playlists, timed playback, and scheduling.
+    Handles cluster, playlists, multiple timed playbacks, and scheduling.
     """
     data = data.get("response")
     try:
@@ -115,7 +114,7 @@ def save_cluster_data_to_database(session, data):
                 if playlist:
                     break
                 time.sleep(1)
-                
+
             if playlist:
                 playlist.default = True
                 session.add(playlist)
@@ -135,39 +134,40 @@ def save_cluster_data_to_database(session, data):
         else:
             print("Current Playlist not provided.")
 
-        # Save timed playback
-        tp = data.get("timedPlayback")
-        if tp:
-            room_id = tp["room_id"]
+        # Save multiple timed playbacks
+        timed_playbacks = data.get("timedPlayback")
+        if timed_playbacks and isinstance(timed_playbacks, list):
+            for tp in timed_playbacks:
+                room_id = tp["room_id"]
 
-            # Ensure room exists
-            if not session.get(Room, room_id):
-                session.add(Room(id=room_id, name=f"Room {room_id}"))
+                # Ensure room exists
+                if not session.get(Room, room_id):
+                    session.add(Room(id=room_id, name=f"Room {room_id}"))
 
-            # Save TimedPlayback
-            session.merge(TimedPlayback(
-                id=tp["id"],
-                start_time=tp["start_time"],
-                end_time=tp["end_time"],
-                room_id=room_id,
-                playlist_id=tp["playlist_id"]
-            ))
+                # Save TimedPlayback
+                session.merge(TimedPlayback(
+                    id=tp["id"],
+                    start_time=tp["start_time"],
+                    end_time=tp["end_time"],
+                    room_id=room_id,
+                    playlist_id=tp["playlist_id"]
+                ))
 
-            # Commit before scheduling
-            session.commit()
+                # Commit before scheduling
+                session.commit()
 
-            # Trigger scheduling
-            try:
-                response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
-                if response.status_code == 200:
-                    print(f"Scheduled TimedPlayback {tp['id']}")
-                else:
-                    print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
-            except Exception as e:
-                print(f"Error while scheduling playback: {e}")
+                # Trigger scheduling
+                try:
+                    response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
+                    if response.status_code == 200:
+                        print(f"Scheduled TimedPlayback {tp['id']}")
+                    else:
+                        print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+                except Exception as e:
+                    print(f"Error while scheduling playback {tp['id']}: {e}")
         else:
             session.commit()
-            print("No timed playback to process.")
+            print("No timed playbacks to process.")
 
         print("Cluster data successfully saved to the database.")
 
