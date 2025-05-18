@@ -628,6 +628,38 @@ def stop_playlist(playlist_id: int):
     if response.status_code == 200:
         return {"message": f"Playback stopped for playlist {playlist_id}"}
     return {"message": f"Failed to stop playback for playlist {playlist_id}"}, 400
+
+@app.put("/playlists/{playlist_id}/set-default")
+def set_default_playlist(playlist_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Check if playlist exists
+        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+        exists = cur.fetchone() is not None
+
+        if not exists:
+            # Fetch and save the playlist if it doesn't exist
+            fetch_and_save_playlist(playlist_id)
+            # After fetching, check again (should exist now)
+            cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+            if cur.fetchone() is None:
+                raise HTTPException(status_code=500, detail="Playlist could not be fetched and saved.")
+
+        # Set default = false for all playlists
+        cur.execute("UPDATE playlists SET default = false;")
+        # Set default = true for the selected playlist
+        cur.execute("UPDATE playlists SET default = true WHERE id = %s;", (playlist_id,))
+        conn.commit()
+
+        return {"message": f"Playlist {playlist_id} is now the default playlist."}
+    except Exception as e:
+        print(f"Error setting default playlist: {e}")
+        raise HTTPException(status_code=500, detail="Failed to set default playlist")
+    finally:
+        cur.close()
+        conn.close()
 # -------------------------------
 # WebApp Connection Endpoints
 # -------------------------------
