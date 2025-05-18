@@ -12,16 +12,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
-//TODO NO ENPOINT FOR CLUSTER MODE CHANGING YET
 @Service
 public class ClusterService {
 
 	private final ClusterRepository clusterRepository;
 	private final NetService netService;
 	private final PlaylistLookupService playlistLookupService;
+	private final ModeConfigService modeConfigService;
 
 	@Autowired
-	public ClusterService(ClusterRepository clusterRepository, NetService netService, PlaylistLookupService playlistLookupService) {
+	public ClusterService(ClusterRepository clusterRepository, NetService netService,
+			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService) {
+		this.modeConfigService = modeConfigService;
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
 		this.playlistLookupService = playlistLookupService;
@@ -61,7 +63,8 @@ public class ClusterService {
 	}
 
 	/**
-	 * Get all clusters with a specific playlist either as the default playlist or current playlist.
+	 * Get all clusters with a specific playlist either as the default playlist or
+	 * current playlist.
 	 *
 	 * @param playlistId the playlist ID
 	 * @return list of clusters having that playlist
@@ -95,33 +98,47 @@ public class ClusterService {
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	@Transactional
 	public Cluster updateCluster(Long id, Cluster clusterDetails) {
+
+		validateCluster(clusterDetails);
 		Cluster existingCluster = clusterRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
 
+		existingCluster.setModeConfig(clusterDetails.getModeConfig());
 		existingCluster.setName(clusterDetails.getName());
 		existingCluster.setNet(clusterDetails.getNet());
 		existingCluster.setDefaultPlaylist(clusterDetails.getDefaultPlaylist());
 		existingCluster.setRaspberries(clusterDetails.getRaspberries());
-
-		if (existingCluster instanceof EcoCluster && clusterDetails instanceof EcoCluster) {
-			((EcoCluster) existingCluster).setTimeoutDuration(((EcoCluster) clusterDetails).getTimeoutDuration());
-		} else if (existingCluster instanceof TimedPlaybackCluster existingTimedCluster
-				&& clusterDetails instanceof TimedPlaybackCluster detailsTimedCluster) {
-			existingTimedCluster.setStartTime(detailsTimedCluster.getStartTime());
-			existingTimedCluster.setEndTime(detailsTimedCluster.getEndTime());
-			if (detailsTimedCluster.getTimedPlaylist() != null) { // TODO if we migrate to NULLABLE = false for
-																	// timedPlaylist
-				Playlist timedPlaylist = playlistLookupService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
-						.orElseThrow(() -> new EntityNotFoundException(
-								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId()
-										+ " not found"));
-				existingTimedCluster.setTimedPlaylist(timedPlaylist);
-			}
-		} else if (!existingCluster.getClass().equals(clusterDetails.getClass())) {
-			throw new InvalidEntityException("Cannot change cluster type when updating");
-		}
-
 		return clusterRepository.save(existingCluster);
+	}
+
+	/**
+	 * Update cluster mode/type
+	 *
+	 * @param clusterId the ID of the cluster to update
+	 * @param modeType  the new mode/type
+	 * @return the updated cluster
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public Cluster updateActiveMode(Long clusterId, String modeType) {
+		Cluster cluster = clusterRepository.findById(clusterId)
+				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + clusterId + " not found"));
+		cluster.setModeConfig(modeConfigService.updateActiveMode(cluster.getModeConfig(), modeType));
+		return clusterRepository.save(cluster);
+	}
+
+	/**
+	 * Update the mode configuration of a net
+	 *
+	 * @param id      the net ID to update the mode configuration of
+	 * @param updated the new mode configuration to set
+	 * @return the updated net
+	 */
+	public Cluster updateModeConfig(Long id, ModeConfig updated) {
+		Cluster cluster = clusterRepository.findById(id)
+				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
+		ModeConfig updatedModeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
+		cluster.setModeConfig(updatedModeConfig);
+		return clusterRepository.save(cluster);
 	}
 
 	/**
@@ -216,13 +233,18 @@ public class ClusterService {
 			throw new InvalidEntityException("Cluster must be assigned a playlist");
 		}
 
+		if (cluster.getModeConfig() == null) {
+			throw new InvalidEntityException("Cluster must have a mode configuration");
+		}
+
 		try {
 			netService.getNet(cluster.getNet().getId());
 		} catch (EntityNotFoundException e) {
 			throw new InvalidEntityException("Net with ID " + cluster.getNet().getId() + " not found");
 		}
 
-		// Validation check extracted to a separate service to remove circular dependency
+		// Validation check extracted to a separate service to remove circular
+		// dependency
 		playlistLookupService.getPlaylist(cluster.getDefaultPlaylist().getId()).orElseThrow(
 				() -> new InvalidEntityException("Referenced playlist does not exist"));
 	}

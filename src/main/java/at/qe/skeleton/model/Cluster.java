@@ -8,10 +8,7 @@ import java.io.Serializable;
 import java.util.Set;
 
 @Entity
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
-@DiscriminatorColumn(name = "cluster_type")
-@DiscriminatorValue("BASE")
-public class  Cluster implements Comparable<Cluster>, Persistable<Long>, Serializable {
+public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializable {
 
     public Cluster() {
 
@@ -35,9 +32,29 @@ public class  Cluster implements Comparable<Cluster>, Persistable<Long>, Seriali
     @JoinColumn(name = "default_playlist_id", nullable = false)
     private Playlist defaultPlaylist;
 
+    @Embedded
+    private ModeConfig modeConfig;
+
     @ManyToOne
     @JoinColumn(name = "current_playlist_id", nullable = true)
     private Playlist currentPlaylist;
+
+    @PrePersist
+    public void ensureModeConfig() {
+        if (this.modeConfig == null) {
+            ModeConfig defaultConfig = new ModeConfig();
+            defaultConfig.setActiveMode(ModeType.DEFAULT);
+            this.modeConfig = defaultConfig;
+        }
+    }
+
+    public ModeConfig getModeConfig() {
+        return modeConfig;
+    }
+
+    public void setModeConfig(ModeConfig modeConfig) {
+        this.modeConfig = modeConfig;
+    }
 
     @Override
     public int compareTo(Cluster o) {

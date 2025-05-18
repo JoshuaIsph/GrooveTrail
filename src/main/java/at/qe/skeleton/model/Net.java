@@ -20,14 +20,11 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Cluster> clusters;
 
+    @Embedded
     private ModeConfig modeConfig;
 
     @ManyToMany
-    @JoinTable(
-            name = "net_user_roles",
-            joinColumns = @JoinColumn(name = "net_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
+    @JoinTable(name = "net_user_roles", joinColumns = @JoinColumn(name = "net_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<Userx> members;
 
     @PrePersist
@@ -92,8 +89,10 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Net)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Net))
+            return false;
         Net net = (Net) o;
         return id.equals(net.id) && name.equals(net.name);
     }
