@@ -4,11 +4,10 @@ services:
   ble:
     build: ./src/ble
     container_name: groovetrail-ble
-    #network_mode: host  # Needed for BLE access
-    privileged: true    # Full hardware access
+    privileged: true
     volumes:
       - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
-      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - logs:/var/log/groovetrail
     environment:
       - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
       - PYTHONUNBUFFERED=1
@@ -16,7 +15,6 @@ services:
       - LOG_TO_FILE=${LOG_TO_FILE}
     networks:
       - music-network
-
 
   api:
     build: ./src/api
@@ -34,10 +32,15 @@ services:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - LOG_TO_FILE=${LOG_TO_FILE}
     volumes:
-      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - logs:/var/log/groovetrail
       - WEBSERVER_URL=${WEBSERVER_URL}
       - CONFIG_ID=${CONFIG_ID}
       - ./media/music:/app/music
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   playback:
     container_name: music_player
@@ -50,7 +53,7 @@ services:
     volumes:
       - /run/user/1000/pulse:/run/user/1000/pulse
       - /home/pi/g3t2/groovetrail-raspberrypi/media/music:/app/music
-      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - logs:/var/log/groovetrail
       - ./media/music:/app/music
     devices:
       - /dev/snd
@@ -70,15 +73,23 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - logs:/var/log/groovetrail
     networks:
       - music-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U groovetrail -d groovetrail_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
 
   init-db:
     build: ./src/init-db
     container_name: groovetrail-init-db
     depends_on:
-      - postgres-db
+      postgres-db:
+        condition: service_healthy
+      # api:
+      #   condition: service_healthy  # Optional, only if /health endpoint exists
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - LOG_TO_FILE=${LOG_TO_FILE}
@@ -87,8 +98,9 @@ services:
       - music-network
     volumes:
       - ./conf:/app/conf
-      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+      - logs:/var/log/groovetrail
       - ./media/music:/app/music
+
   scheduler:
     build: ./src/scheduler
     container_name: groovetrail-scheduler
@@ -100,24 +112,20 @@ services:
     networks:
       - music-network
 
-  # Logrotate-Container
   logrotate:
-    build: ./logrotate  # Verzeichnis, wo dein Dockerfile liegt
+    build: ./logrotate
     container_name: logrotate-container
     volumes:
-      - logs:/var/log/groovetrail  # Zentrales Log-Verzeichnis
+      - logs:/var/log/groovetrail
     networks:
       - music-network
     environment:
       - LOG_TO_FILE=${LOG_TO_FILE}
 
-
-
 volumes:
-  logs:  # Gemeinsames Volume für Logs
+  logs:
   pgdata:
 
 networks:
   music-network:
     driver: bridge
-
