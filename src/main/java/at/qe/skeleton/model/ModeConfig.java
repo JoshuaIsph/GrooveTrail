@@ -2,44 +2,68 @@ package at.qe.skeleton.model;
 
 import jakarta.persistence.*;
 
-import java.util.List;
+import java.time.LocalTime;
 
 @Embeddable
 public class ModeConfig {
-    @Enumerated(EnumType.STRING)
-    private ModeType activeMode = ModeType.DEFAULT;
 
     private Integer ecoTimeout;
 
-    @ManyToOne
-    @JoinColumn(name = "night_timeframe_id")
-    private Timeframe nightTimeframe;
-    @ManyToOne
-    @JoinColumn(name = "selected_timed_timeframe_id")
-    private Timeframe selectedTimedTimeframe;
+    private LocalTime nightStartTime;
 
-    public Timeframe getSelectedTimedTimeframe() {
-        return selectedTimedTimeframe;
-    }
-    public void setSelectedTimedTimeframe(Timeframe selectedTimedTimeframe) {
-        this.selectedTimedTimeframe = selectedTimedTimeframe;
-    }
-    public ModeType getActiveMode() {
-        return activeMode;
-    }
-    public void setActiveMode(ModeType activeMode) {
-        this.activeMode = activeMode;
-    }
+    private LocalTime nightEndTime;
+
+    private boolean isEco;
+
+    private boolean isNightMode;
+
+    private boolean isTimedPlayback;
+
     public Integer getEcoTimeout() {
         return ecoTimeout;
     }
+
     public void setEcoTimeout(Integer ecoTimeout) {
         this.ecoTimeout = ecoTimeout;
     }
-    public Timeframe getNightTimeframe() {
-        return nightTimeframe;
+
+    public boolean isEco() {
+        return isEco;
     }
-    public void setNightTimeframe(Timeframe nightTimeframe) {
-        this.nightTimeframe = nightTimeframe;
+
+    public void setEco(boolean eco) {
+        isEco = eco;
+    }
+
+    public boolean isNightMode() {
+        return isNightMode;
+    }
+
+    public void setNightMode(boolean nightMode) {
+        isNightMode = nightMode;
+    }
+
+    public boolean isTimedPlayback() {
+        return isTimedPlayback;
+    }
+
+    public void setTimedPlayback(boolean timedPlayback) {
+        isTimedPlayback = timedPlayback;
+    }
+
+    public LocalTime getNightStartTime() {
+        return nightStartTime;
+    }
+
+    public void setNightStartTime(LocalTime nightStarTime) {
+        this.nightStartTime = nightStarTime;
+    }
+
+    public LocalTime getNightEndTime() {
+        return nightEndTime;
+    }
+
+    public void setNightEndTime(LocalTime nightEndTime) {
+        this.nightEndTime = nightEndTime;
     }
 }

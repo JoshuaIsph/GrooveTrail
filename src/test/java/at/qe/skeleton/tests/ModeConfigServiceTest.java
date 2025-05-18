@@ -2,13 +2,13 @@ package at.qe.skeleton.tests;
 
 import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Net;
-import at.qe.skeleton.model.Timeframe;
+import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.model.ModeType;
 import at.qe.skeleton.repositories.NetRepository;
-import at.qe.skeleton.repositories.TimeframeRepository;
+import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import at.qe.skeleton.services.ModeConfigService;
 import at.qe.skeleton.services.NetService;
-import at.qe.skeleton.services.TimeframeService;
+import at.qe.skeleton.services.TimedPlaybackService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,16 +20,16 @@ import java.time.LocalTime;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 public class ModeConfigServiceTest {
 
     @Autowired
-    private TimeframeService timeframeService;
+    private TimedPlaybackService timeframeService;
 
     private static final String NIGHT_NAME = "night";
     private static final String TIMED_NAME = "timed";
     @Autowired
-    private TimeframeRepository timeframeRepository;
+    private TimedPlaybackRepository timeframeRepository;
     @Autowired
     private NetService netService;
     @Autowired
@@ -42,7 +42,7 @@ public class ModeConfigServiceTest {
 
     private Net testNet;
 
-    ModeConfig createModeConfig(ModeType mode, int timeout, Timeframe timed, Timeframe night) {
+    ModeConfig createModeConfig(ModeType mode, int timeout, TimedPlayback timed, TimedPlayback night) {
         ModeConfig config = new ModeConfig();
         config.setActiveMode(mode);
         config.setEcoTimeout(timeout);
@@ -51,17 +51,20 @@ public class ModeConfigServiceTest {
         return config;
     }
 
-    Timeframe createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime ) {
-        Timeframe timeframe = new Timeframe();
+    TimedPlayback createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime) {
+        TimedPlayback timeframe = new TimedPlayback();
         timeframe.setName(name);
         timeframe.setMode(type);
         timeframe.setStartTime(startTime);
         timeframe.setEndTime(endTime);
         return timeframeService.saveTimeframe(timeframe);
     }
+
     Net createNet(String name) {
-        Timeframe timedTimeframe = createTimeframe(TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        Timeframe nightTimeframe = createTimeframe(NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        TimedPlayback timedTimeframe = createTimeframe(TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
+        TimedPlayback nightTimeframe = createTimeframe(NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
         ModeConfig modeConfig = createModeConfig(ModeType.TIMED, 100, timedTimeframe, nightTimeframe);
         Net net = new Net();
         net.setName(name);
@@ -84,8 +87,10 @@ public class ModeConfigServiceTest {
         final int NEW_TIMEOUT = 300;
 
         ModeConfig existing = testNet.getModeConfig();
-        Timeframe timed = createTimeframe(NAME_NEW_TIMED, ModeType.TIMED, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        Timeframe night = createTimeframe(NAME_NEW_NIGHT, ModeType.NIGHT, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        TimedPlayback timed = createTimeframe(NAME_NEW_TIMED, ModeType.TIMED, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
+        TimedPlayback night = createTimeframe(NAME_NEW_NIGHT, ModeType.NIGHT, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
         ModeConfig newConfig = createModeConfig(ModeType.TIMED, NEW_TIMEOUT, timed, night);
         ModeConfig updated = modeConfigService.updateModeConfig(existing, newConfig);
 
