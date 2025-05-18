@@ -1,8 +1,8 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.exceptions.*;
-import at.qe.skeleton.model.Timeframe;
-import at.qe.skeleton.model.ModeType;
+import at.qe.skeleton.model.*;
+import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.repositories.TimeframeRepository;
 import at.qe.skeleton.services.TimeframeService;
 import org.junit.jupiter.api.BeforeEach;
@@ -36,6 +36,9 @@ public class TimeframeServiceTest {
     @Autowired
     private TimeframeRepository timeframeRepository;
 
+    @Autowired
+    private NetRepository netRepository;
+
     Timeframe createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime ) {
         Timeframe timeframe = new Timeframe();
         timeframe.setName(name);
@@ -58,6 +61,7 @@ public class TimeframeServiceTest {
 
     @BeforeEach
     void setup() {
+        netRepository.findAll().forEach(net -> netRepository.delete(net));
         timeframeRepository.findAll().forEach(timeframe -> timeframeRepository.delete(timeframe));
 
         nightTimeframe = createTimeframe("Night Timeframe", ModeType.NIGHT, LocalTime.of(22, 0), LocalTime.of(6, 0));
