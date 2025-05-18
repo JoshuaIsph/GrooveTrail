@@ -1298,3 +1298,223 @@ def compare_songs(playlist_data, playlist_id, cur):
             VALUES (%s, %s)
             ON CONFLICT DO NOTHING;
         """, (playlist_id, song_id))
+
+# ----------- Cluster Endpunkte -----------
+
+@app.post("/clusters")
+async def create_cluster(request: Request):
+    data = await request.json()
+    mode = data.get("mode")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("INSERT INTO clusters (mode) VALUES (%s) RETURNING id;", (mode,))
+        cluster_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": cluster_id, "mode": mode}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/clusters/{cluster_id}")
+async def update_cluster(cluster_id: int, request: Request):
+    data = await request.json()
+    mode = data.get("mode")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("UPDATE clusters SET mode=%s WHERE id=%s;", (mode, cluster_id))
+        conn.commit()
+        return {"id": cluster_id, "mode": mode}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/clusters/{cluster_id}")
+def delete_cluster(cluster_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM clusters WHERE id=%s;", (cluster_id,))
+        conn.commit()
+        return {"message": f"Cluster {cluster_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+# ----------- Room Endpunkte -----------
+
+@app.post("/rooms")
+async def create_room(request: Request):
+    data = await request.json()
+    name = data.get("name")
+    cluster_id = data.get("cluster_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("INSERT INTO rooms (name, cluster_id) VALUES (%s, %s) RETURNING id;", (name, cluster_id))
+        room_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": room_id, "name": name, "cluster_id": cluster_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/rooms/{room_id}")
+async def update_room(room_id: int, request: Request):
+    data = await request.json()
+    name = data.get("name")
+    cluster_id = data.get("cluster_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("UPDATE rooms SET name=%s, cluster_id=%s WHERE id=%s;", (name, cluster_id, room_id))
+        conn.commit()
+        return {"id": room_id, "name": name, "cluster_id": cluster_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/rooms/{room_id}")
+def delete_room(room_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM rooms WHERE id=%s;", (room_id,))
+        conn.commit()
+        return {"message": f"Room {room_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+# ----------- Speaker Endpunkte -----------
+
+@app.post("/speakers")
+async def create_speaker(request: Request):
+    data = await request.json()
+    name = data.get("name")
+    room_id = data.get("room_id")
+    bluetooth_mac_address = data.get("bluetooth_mac_address")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO speakers (name, room_id, bluetooth_mac_address) VALUES (%s, %s, %s) RETURNING id;",
+            (name, room_id, bluetooth_mac_address)
+        )
+        speaker_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": speaker_id, "name": name, "room_id": room_id, "bluetooth_mac_address": bluetooth_mac_address}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/speakers/{speaker_id}")
+async def update_speaker(speaker_id: int, request: Request):
+    data = await request.json()
+    name = data.get("name")
+    room_id = data.get("room_id")
+    bluetooth_mac_address = data.get("bluetooth_mac_address")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE speakers SET name=%s, room_id=%s, bluetooth_mac_address=%s WHERE id=%s;",
+            (name, room_id, bluetooth_mac_address, speaker_id)
+        )
+        conn.commit()
+        return {"id": speaker_id, "name": name, "room_id": room_id, "bluetooth_mac_address": bluetooth_mac_address}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/speakers/{speaker_id}")
+def delete_speaker(speaker_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM speakers WHERE id=%s;", (speaker_id,))
+        conn.commit()
+        return {"message": f"Speaker {speaker_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+# ----------- SensorStation Endpunkte -----------
+
+@app.post("/sensorstations")
+async def create_sensorstation(request: Request):
+    data = await request.json()
+    sensor_type = data.get("sensor_type")
+    status = data.get("status", False)
+    room_id = data.get("room_id")
+    speaker_id = data.get("speaker_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO sensor_stations (sensor_type, status, room_id, speaker_id) VALUES (%s, %s, %s, %s) RETURNING id;",
+            (sensor_type, status, room_id, speaker_id)
+        )
+        sensor_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id, "speaker_id": speaker_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/sensorstations/{sensor_id}")
+async def update_sensorstation(sensor_id: int, request: Request):
+    data = await request.json()
+    sensor_type = data.get("sensor_type")
+    status = data.get("status", False)
+    room_id = data.get("room_id")
+    speaker_id = data.get("speaker_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE sensor_stations SET sensor_type=%s, status=%s, room_id=%s, speaker_id=%s WHERE id=%s;",
+            (sensor_type, status, room_id, speaker_id, sensor_id)
+        )
+        conn.commit()
+        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id, "speaker_id": speaker_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/sensorstations/{sensor_id}")
+def delete_sensorstation(sensor_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM sensor_stations WHERE id=%s;", (sensor_id,))
+        conn.commit()
+        return {"message": f"SensorStation {sensor_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
