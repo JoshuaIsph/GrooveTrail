@@ -1,6 +1,7 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.dtos.BuildingCreateDTO;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.mappers.BuildingCreateMapper;
 import at.qe.skeleton.mappers.BuildingUpdateMapper;
 import at.qe.skeleton.model.*;
@@ -66,17 +67,13 @@ public class BuildingServiceTest {
 
     @Test
     void testGetBuildingById() {
-        Optional<Building> result = buildingService.getBuilding(building.getId());
-
-        assertTrue(result.isPresent());
-        assertEquals(ADDRESS, result.get().getAddress());
+        Building result = buildingService.getBuilding(building.getId());
+        assertEquals(ADDRESS, result.getAddress());
     }
 
     @Test
     void testGetPlaylistByIdNotFound() {
-        Optional<Building> result = buildingService.getBuilding(99999L);
-
-        assertTrue(result.isEmpty());
+        assertThrows(EntityNotFoundException.class, () -> buildingService.getBuilding(99999L));
     }
 
     @Test
@@ -90,8 +87,7 @@ public class BuildingServiceTest {
     void testUpdateBuilding() {
         final String ADDRESS_UPDATED = "Updated Address";
         BuildingCreateDTO dto = new BuildingCreateDTO(ADDRESS_UPDATED);
-        Building existing = buildingService.getBuilding(building.getId())
-                .orElseThrow();
+        Building existing = buildingService.getBuilding(building.getId());
         Building updated = buildingService.saveBuilding(buildingUpdateMapper.update(existing, dto));
 
         assertEquals(ADDRESS_UPDATED, updated.getAddress());
@@ -110,7 +106,7 @@ public class BuildingServiceTest {
     @Transactional
     void testAddRoomToBuilding() {
         Room room = createRoom();
-        Building updated = buildingService.addRoomToBuilding(building.getId(), room.getId());
+        Building updated = buildingService.addNewRoomToBuilding(building.getId(), room);
 
         assertNotNull(updated.getRooms());
         assertEquals(1, updated.getRooms().size());
@@ -121,13 +117,13 @@ public class BuildingServiceTest {
     @Transactional
     void testRemoveRoomFromBuilding() {
         Room room = createRoom();
-        buildingService.addRoomToBuilding(building.getId(), room.getId());
-        Building withRoom = buildingService.getBuilding(building.getId()).orElseThrow();
+        buildingService.addNewRoomToBuilding(building.getId(), room);
+        Building withRoom = buildingService.getBuilding(building.getId());
 
         assertEquals(1, withRoom.getRooms().size());
 
         buildingService.removeRoomFromBuilding(building.getId(), room.getId());
-        Building updated = buildingService.getBuilding(building.getId()).orElseThrow();
+        Building updated = buildingService.getBuilding(building.getId());
 
         assertFalse(updated.getRooms().contains(room));
     }
@@ -139,7 +135,6 @@ public class BuildingServiceTest {
 
         buildingService.deleteBuilding(id);
 
-        Optional<Building> loaded = buildingService.getBuilding(id);
-        assertTrue(loaded.isEmpty());
+        assertThrows(EntityNotFoundException.class, () -> buildingService.getBuilding(id));
     }
 }

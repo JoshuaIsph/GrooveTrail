@@ -1,6 +1,7 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.dtos.BuildingCreateDTO;
+import at.qe.skeleton.dtos.RoomDTO;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.BuildingRepository;
 import at.qe.skeleton.repositories.RoomRepository;
@@ -118,10 +119,17 @@ public class BuildingControllerTest {
 
     @Test
     void testAddRoomToBuilding() throws Exception {
-        mockMvc.perform(post(BASE_URL + "/" + buildingId + "/rooms/" + roomId))
+
+        RoomDTO roomDto = new RoomDTO(null, true, LocalTime.parse("22:00:00"), LocalTime.parse("06:00:00") );
+
+        mockMvc.perform(post(BASE_URL + "/" + buildingId + "/rooms")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(roomDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(buildingId))
-                .andExpect(jsonPath("$.rooms[0].id").value(roomId));
+                .andExpect(jsonPath("$.rooms[1].nightModeEnabled").value(true))
+                .andExpect(jsonPath("$.rooms[1].nightStartTime").value("22:00:00"))
+                .andExpect(jsonPath("$.rooms[1].nightEndTime").value("06:00:00"));
     }
 
     @Test
