@@ -290,6 +290,12 @@ def reload_playlist(playlist_id):
         print(f"[!] Error in /reload endpoint: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
 
+@app.route("/current-playlist-id", methods=["GET"])
+def current_playlist_id():
+    """
+    Returns the ID of the currently playing playlist, or None if nothing is playing.
+    """
+    return jsonify({"current_playlist_id": playlist_manager.current_playlist_id}), 200
 
 if __name__ == "__main__":
     print("Playback service running...")

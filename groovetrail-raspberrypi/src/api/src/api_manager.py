@@ -434,25 +434,55 @@ async def update_next_timed_playback_times(request: Request):
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
     try:
+        # 1. Check if the playlist is currently playing
+        try:
+            resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
+            if resp.status_code == 200:
+                current_id = resp.json().get("current_playlist_id")
+            else:
+                current_id = None
+        except Exception as e:
+            print(f"Error checking current playlist: {e}")
+            current_id = None
+
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Check if the playlist already exists in the database
-        cur.execute("SELECT COUNT(*) FROM playlists WHERE id = %s;", (playlist_id,))
-        playlist_exists = cur.fetchone()[0] > 0
+        # 2. Check if the playlist is in the database and if it's the default
+        cur.execute("SELECT id, default FROM playlists WHERE id = %s;", (playlist_id,))
+        row = cur.fetchone()
+        playlist_exists = row is not None
+        is_default = row[1] if row else False
 
-        if not playlist_exists:
-            # Fetch and save the playlist if it doesn't exist
+        # 3. If not in DB and not playing: delete all playlists except the default, fetch and save new one
+        if not playlist_exists and current_id != playlist_id:
+            stop()
+            # Delete all playlists except the default
+            cur.execute("SELECT id FROM playlists WHERE NOT default;")
+            to_delete = [r[0] for r in cur.fetchall()]
+            for pid in to_delete:
+                delete_playlist(pid)
+            # Fetch and save the new playlist
             if fetch_and_save_playlist(playlist_id):
                 print(f"Playlist {playlist_id} fetched and saved successfully.")
-                time.sleep(10)
+                time.sleep(2)
+                # Now call play
+                play(playlist_id)
+                result = {"message": f"Playlist {playlist_id} fetched, saved, and started."}
             else:
                 raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
+        # 4. If in DB and playing: do nothing
+        elif playlist_exists and current_id == playlist_id:
+            result = {"message": f"Playlist {playlist_id} is already playing."}
+        # 5. If in DB and not playing: call play
+        elif playlist_exists and current_id != playlist_id:
+            stop()
+            play(playlist_id)
+            result = {"message": f"Playback started for playlist {playlist_id}."}
         else:
-            print(f"Playlist {playlist_id} already exists in the database. Skipping fetch.")
-        
-        # Send a play request to the music player
-        play(playlist_id)
+            result = {"message": "Unhandled state."}
+
+        return result
     finally:
         cur.close()
         conn.close()
