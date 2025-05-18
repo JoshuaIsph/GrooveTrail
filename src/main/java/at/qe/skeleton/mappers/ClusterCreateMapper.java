@@ -27,41 +27,21 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
 
     @Override
     public Cluster mapFrom(ClusterCreateDTO dto) {
+
+        ModeConfig config = new ModeConfig();
+        config.setActiveMode(ModeType.DEFAULT);
         Net net = netService.getNet(dto.netId());
+        Playlist defaultPlaylist = playlistService.getPlaylist(dto.defaultPlaylistId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Playlist with ID " + dto.defaultPlaylistId() + " not found"));
+        Cluster cluster = new Cluster();
 
-        Playlist playlist = playlistService.getPlaylist(dto.playlistId())
-                .orElseThrow(() -> new EntityNotFoundException("Playlist with ID " + dto.playlistId() + " not found"));
+        cluster.setName(dto.name());
+        cluster.setNet(net);
+        cluster.setModeConfig(config);
+        cluster.setDefaultPlaylist(defaultPlaylist);
 
-        return switch (dto) {
-            case ClusterBaseCreateDTO base -> {
-                Cluster cluster = new Cluster();
-                cluster.setName(base.name());
-                cluster.setNet(net);
-                cluster.setDefaultPlaylist(playlist);
-                yield cluster;
-            }
-            case ClusterEcoCreateDTO eco -> {
-                EcoCluster ecoCluster = new EcoCluster();
-                ecoCluster.setName(eco.name());
-                ecoCluster.setNet(net);
-                ecoCluster.setDefaultPlaylist(playlist);
-                ecoCluster.setTimeoutDuration(eco.timeoutDuration());
-                yield ecoCluster;
-            }
-            case ClusterTimedCreateDTO timed -> {
-                Playlist timedPlaylist = playlistService.getPlaylist(timed.timedPlaylistId())
-                        .orElseThrow(() -> new EntityNotFoundException(
-                                "Timed Playlist with ID " + timed.timedPlaylistId() + " not found"));
+        return cluster;
 
-                TimedPlaybackCluster timedCluster = new TimedPlaybackCluster();
-                timedCluster.setName(timed.name());
-                timedCluster.setNet(net);
-                timedCluster.setDefaultPlaylist(playlist);
-                timedCluster.setStartTime(timed.startTime());
-                timedCluster.setEndTime(timed.endTime());
-                timedCluster.setTimedPlaylist(timedPlaylist);
-                yield timedCluster;
-            }
-        };
     }
 }

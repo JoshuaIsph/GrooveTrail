@@ -17,109 +17,107 @@ import java.util.stream.Collectors;
 @Service
 public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
 
-    private final PlaylistService playlistService;
-    private final NetService netService;
-    private final RaspberryService raspberryService;
-    private final ClusterService clusterService;
+        private final PlaylistService playlistService;
+        private final NetService netService;
+        private final CurrentModeConfigMapper currentModeConfigMapper;
+        private final ModeConfigMapper modeConfigMapper;
+        private final RaspberryService raspberryService;
+        private final ClusterService clusterService;
 
-    @Autowired
-    public ClusterMapper(PlaylistService playlistService,
-            NetService netService,
-            RaspberryService raspberryService,
-            ClusterService clusterService) {
+        @Autowired
+        public ClusterMapper(PlaylistService playlistService,
+                        NetService netService,
+                        RaspberryService raspberryService,
+                        ClusterService clusterService, ModeConfigMapper modeConfigMapper,
+                        CurrentModeConfigMapper currentModeConfigMapper) {
 
-        this.playlistService = playlistService;
-        this.netService = netService;
-        this.raspberryService = raspberryService;
-        this.clusterService = clusterService;
-    }
-
-    @Override
-    public ClusterDTO mapTo(Cluster cluster) {
-
-        if (cluster == null) {
-            return null;
+                this.playlistService = playlistService;
+                this.netService = netService;
+                this.raspberryService = raspberryService;
+                this.clusterService = clusterService;
+                this.modeConfigMapper = modeConfigMapper;
+                this.currentModeConfigMapper = currentModeConfigMapper;
         }
 
-        Set<Long> raspberryIds = cluster.getRaspberries() != null ? cluster.getRaspberries().stream()
-                .map(Raspberry::getId)
-                .collect(Collectors.toSet()) : Collections.emptySet();
+        @Override
+        public ClusterDTO mapTo(Cluster cluster) {
 
-        if (cluster instanceof EcoCluster eco) {
-            return new ClusterEcoDTO(
-                    eco.getId(),
-                    eco.getName(),
-                    eco.getNet().getId(),
-                    eco.getDefaultPlaylist().getId(),
-                    raspberryIds,
-                    eco.getTimeoutDuration());
-        } else if (cluster instanceof TimedPlaybackCluster timed) {
-            return new ClusterTimedDTO(
-                    timed.getId(),
-                    timed.getName(),
-                    timed.getNet().getId(),
-                    timed.getDefaultPlaylist().getId(),
-                    raspberryIds,
-                    timed.getStartTime(),
-                    timed.getEndTime(),
-                    timed.getTimedPlaylist().getId());
-        } else {
-            return new ClusterBaseDTO(
-                    cluster.getId(),
-                    cluster.getName(),
-                    cluster.getNet().getId(),
-                    cluster.getDefaultPlaylist().getId(),
-                    raspberryIds);
-        }
-    }
+                if (cluster == null) {
+                        return null;
+                }
 
-    @Override
-    public Cluster mapFrom(ClusterDTO dto) {
+                Set<Long> raspberryIds = cluster.getRaspberries() != null ? cluster.getRaspberries().stream()
+                                .map(Raspberry::getId)
+                                .collect(Collectors.toSet()) : Collections.emptySet();
 
-        if (dto == null) {
-            return null;
+                if (cluster.getCurrentPlaylist() != null) {
+                        return new ClusterDTO(
+                                        cluster.getId(),
+                                        cluster.getName(),
+                                        cluster.getDefaultPlaylist().getId(),
+                                        cluster.getCurrentPlaylist().getId(),
+                                        cluster.getNet().getId(),
+                                        raspberryIds,
+                                        modeConfigMapper.mapTo(cluster.getModeConfig()),
+                                        currentModeConfigMapper.mapTo(cluster.getModeConfig()));// TODO potentially
+                                                                                                // redundant
+
+                } else {
+                        return new ClusterDTO(
+                                        cluster.getId(),
+                                        cluster.getName(),
+                                        cluster.getDefaultPlaylist().getId(),
+                                        null,
+                                        cluster.getNet().getId(),
+                                        raspberryIds,
+                                        modeConfigMapper.mapTo(cluster.getModeConfig()),
+                                        currentModeConfigMapper.mapTo(cluster.getModeConfig()));// TODO potentially
+                                                                                                // redundant
+                }
         }
 
-        if (dto.id() == null) {
-            throw new IllegalArgumentException("ID cannot be null");
+        @Override
+        public Cluster mapFrom(ClusterDTO dto) {
+
+                if (dto == null) {
+                        return null;
+                }
+
+                if (dto.id() == null) {
+                        throw new IllegalArgumentException("ID cannot be null");
+                }
+
+                Cluster cluster = clusterService.getCluster(dto.id())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                                "Cluster with ID " + dto.id() + " not found"));
+
+                cluster.setNet(netService.getNet(dto.netId()));
+
+                cluster.setDefaultPlaylist(playlistService.getPlaylist(dto.defaultPlaylistId())
+                                .orElseThrow(() -> new EntityNotFoundException(
+                                                "Playlist with ID " + dto.defaultPlaylistId() + " not found")));
+
+                if (dto.currentPlaylistId() != null) {
+                        cluster.setCurrentPlaylist(playlistService.getPlaylist(dto.currentPlaylistId())
+                                        .orElseThrow(() -> new EntityNotFoundException(
+                                                        "Playlist with ID " + dto.currentPlaylistId() + " not found")));
+                } else {
+                        cluster.setCurrentPlaylist(null);
+                }
+
+                cluster.setName(dto.name());
+
+                if (dto.raspberryIds() == null || dto.raspberryIds().isEmpty()) {
+                        cluster.setRaspberries(null);
+                } else {
+
+                        cluster.setRaspberries(dto.raspberryIds().stream()
+                                        .map(id -> raspberryService.getRaspberry(id)
+                                                        .orElseThrow(() -> new EntityNotFoundException(
+                                                                        "Raspberry with ID " + id + " not found")))
+                                        .collect(Collectors.toSet()));
+                }
+                cluster.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));
+                return cluster;
         }
-
-        Cluster cluster = clusterService.getCluster(dto.id())
-                .orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + dto.id() + " not found"));
-
-        cluster.setNet(netService.getNet(dto.netId()));
-
-        cluster.setDefaultPlaylist(playlistService.getPlaylist(dto.playlistId())
-                .orElseThrow(() -> new EntityNotFoundException("Playlist with ID " + dto.playlistId() + " not found")));
-
-        cluster.setName(dto.name());
-
-        if (dto.rasperryIds() != null) {
-            Set<Raspberry> raspberries = dto.rasperryIds().stream()
-                    .map(raspberryService::getRaspberry)
-                    .flatMap(r -> r.stream())
-                    .collect(Collectors.toSet());
-            cluster.setRaspberries(raspberries);
-        } else {
-            cluster.setRaspberries(Collections.emptySet());
-        }
-
-        if (dto instanceof ClusterBaseDTO) {
-            return cluster;
-        } else if (dto instanceof ClusterEcoDTO ecoDTO) {
-            EcoCluster ecoCluster = (EcoCluster) cluster;
-            ecoCluster.setTimeoutDuration(ecoDTO.timeoutDuration());
-            return ecoCluster;
-        } else if (dto instanceof ClusterTimedDTO timedDTO) {
-            TimedPlaybackCluster timedCluster = (TimedPlaybackCluster) cluster;
-            timedCluster.setStartTime(timedDTO.startTime());
-            timedCluster.setEndTime(timedDTO.endTime());
-            timedCluster.setTimedPlaylist(playlistService.getPlaylist(timedDTO.timedPlaylistId())
-                    .orElseThrow(() -> new EntityNotFoundException(
-                            "Timed Playlist with ID " + timedDTO.timedPlaylistId() + " not found")));
-            return timedCluster;
-        } else {
-            throw new IllegalArgumentException("Unsupported DTO type: " + dto.getClass().getName());
-        }
-    }
 }
