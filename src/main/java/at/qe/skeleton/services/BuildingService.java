@@ -62,6 +62,7 @@ public class BuildingService {
      * @param updated the new building data to save. The building must exist.
      * @return
      */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Building updateBuilding(Long id, Building updated) {
         Building current = getBuilding(id);
         current.setAddress(updated.getAddress());
