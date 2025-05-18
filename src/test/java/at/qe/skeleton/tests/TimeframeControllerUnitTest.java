@@ -1,10 +1,10 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.mappers.TimeframeMapper;
+import at.qe.skeleton.mappers.TimedPlaybackMapper;
 import at.qe.skeleton.model.ModeType;
-import at.qe.skeleton.model.Timeframe;
-import at.qe.skeleton.services.TimeframeService;
+import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.services.TimedPlaybackService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,7 +27,7 @@ import java.util.Optional;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 public class TimeframeControllerUnitTest {
 
     @Autowired
@@ -37,9 +37,9 @@ public class TimeframeControllerUnitTest {
     private ObjectMapper objectMapper;
 
     @MockBean
-    private TimeframeService timeframeService;
+    private TimedPlaybackService timeframeService;
     @MockBean
-    private TimeframeMapper timeframeMapper;
+    private TimedPlaybackMapper timeframeMapper;
 
     private final Long ID = 1L;
     private final String NAME = "Test Timeframe";
@@ -47,13 +47,13 @@ public class TimeframeControllerUnitTest {
     private final String NIGHT = "NIGHT";
     private final String START_TIME = "10:00:00";
     private final String END_TIME = "12:00:00";
-    private Timeframe testTimeframe;
-    private Timeframe nightTimeframe;
+    private TimedPlayback testTimeframe;
+    private TimedPlayback nightTimeframe;
     private TimeframeDTO timedTimeframeDTO;
     private TimeframeDTO nightTimeframeDTO;
 
-    Timeframe createTimeframe(Long id, String name, String mode, String startTime, String endTime) {
-        Timeframe timeframe = new Timeframe();
+    TimedPlayback createTimeframe(Long id, String name, String mode, String startTime, String endTime) {
+        TimedPlayback timeframe = new TimedPlayback();
         timeframe.setId(id);
         timeframe.setName(name);
         timeframe.setMode(ModeType.valueOf(mode));
@@ -114,9 +114,9 @@ public class TimeframeControllerUnitTest {
         Mockito.when(timeframeMapper.mapTo(testTimeframe)).thenReturn(timedTimeframeDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.post("/api/timeframes")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(timedTimeframeDTO))
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(timedTimeframeDTO))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(ID))
                 .andExpect(jsonPath("$.name").value(NAME))
@@ -131,11 +131,10 @@ public class TimeframeControllerUnitTest {
         Mockito.when(timeframeService.updateTimeframe(ID, nightTimeframe)).thenReturn(nightTimeframe);
         Mockito.when(timeframeMapper.mapTo(nightTimeframe)).thenReturn(nightTimeframeDTO);
 
-
         mockMvc.perform(MockMvcRequestBuilders.put("/api/timeframes/" + ID)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(nightTimeframeDTO))
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(nightTimeframeDTO))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ID))
                 .andExpect(jsonPath("$.name").value(NAME))
@@ -147,7 +146,7 @@ public class TimeframeControllerUnitTest {
     @Test
     void testDeleteTimeframe() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.delete("/api/timeframes/" + ID)
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isNoContent());
 
         Mockito.verify(timeframeService).deleteTimeframe(ID);

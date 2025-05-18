@@ -2,14 +2,13 @@ package at.qe.skeleton.tests;
 
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
-import at.qe.skeleton.repositories.TimeframeRepository;
+import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-
 
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
@@ -20,10 +19,9 @@ import java.time.LocalTime;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
-@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 public class TimeframeControllerIntegrationTest {
 
     @Autowired
@@ -33,7 +31,7 @@ public class TimeframeControllerIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private TimeframeRepository timeframeRepository;
+    private TimedPlaybackRepository timeframeRepository;
 
     private static final String BASE_URL = "/api/timeframes";
     private static final String NAME = "Test Playlist";
@@ -44,16 +42,16 @@ public class TimeframeControllerIntegrationTest {
     private Long testTimeframeId;
 
     @BeforeEach
-    @WithMockUser(username = "user1", authorities = {"NET_USER"})
+    @WithMockUser(username = "user1", authorities = { "NET_USER" })
     void setup() {
         timeframeRepository.findAll().forEach(timeframe -> timeframeRepository.delete(timeframe));
 
-        Timeframe timeframe = new Timeframe();
+        TimedPlayback timeframe = new TimedPlayback();
         timeframe.setMode(ModeType.valueOf(MODE));
         timeframe.setName(NAME);
         timeframe.setStartTime(LocalTime.parse(START_TIME));
         timeframe.setEndTime(LocalTime.parse(END_TIME));
-        Timeframe saved = timeframeRepository.save(timeframe);
+        TimedPlayback saved = timeframeRepository.save(timeframe);
         testTimeframeId = saved.getId();
     }
 
@@ -91,8 +89,8 @@ public class TimeframeControllerIntegrationTest {
         TimeframeDTO dto = new TimeframeNightDTO(2L, NAME_NEW, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
 
         mockMvc.perform(post(BASE_URL)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(dto)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name").value(NAME_NEW))
@@ -106,11 +104,12 @@ public class TimeframeControllerIntegrationTest {
         final String UPDATED_NAME = "Updated Playlist Name";
         final String UPDATED_MODE = "NIGHT";
 
-        TimeframeDTO updateDto = new TimeframeNightDTO(testTimeframeId, UPDATED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        TimeframeDTO updateDto = new TimeframeNightDTO(testTimeframeId, UPDATED_NAME, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
 
         mockMvc.perform(put(BASE_URL + "/" + testTimeframeId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateDto)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updateDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(testTimeframeId))
                 .andExpect(jsonPath("$.name").value(UPDATED_NAME))

@@ -1,0 +1,98 @@
+package at.qe.skeleton.controllers;
+
+import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.mappers.*;
+import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.services.TimedPlaybackService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+
+@Tag(name = "TimedPlayback Controller")
+@RestController
+@RequestMapping("/api/timedPlaybacks")
+public class TimedPlaybackController {
+    private final TimedPlaybackService timedPlaybackService;
+    private final TimedPlaybackMapper timedPlaybackMapper;
+    private final TimedPlaybackCreateMapper timedPlaybackCreateMapper;
+
+    @Autowired
+    public TimedPlaybackController(
+            TimedPlaybackService timedPlaybackService, TimedPlaybackMapper timedPlaybackMapper,
+            TimedPlaybackCreateMapper timedPlaybackCreateMapper) {
+        this.timedPlaybackCreateMapper = timedPlaybackCreateMapper;
+        this.timedPlaybackService = timedPlaybackService;
+        this.timedPlaybackMapper = timedPlaybackMapper;
+    }
+
+    @Operation(summary = "Get all timedPlaybacks", description = "Get all existing timedPlaybacks.")
+    @ApiResponse(responseCode = "200", description = "All timedPlaybacks returned.")
+    @GetMapping
+    public ResponseEntity<List<TimedPlaybackDTO>> getAllTimedPlaybacks() {
+        List<TimedPlaybackDTO> response = timedPlaybackService.getAllTimedPlaybacks().stream()
+                .map(timedPlaybackMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Get timedPlayback by ID", description = "Get timedPlayback by ID.")
+    @ApiResponse(responseCode = "200", description = "TimedPlayback returned.")
+    @ApiResponse(responseCode = "404", description = "TimedPlayback not found.")
+    @GetMapping("/{id}")
+    public ResponseEntity<TimedPlaybackDTO> getTimedPlaybackById(@PathVariable Long id) {
+        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        return ResponseEntity.ok(timedPlaybackMapper.mapTo(timedPlayback));
+    }
+
+    @Operation(summary = "Create a timedPlayback", description = "Create a new timedPlayback.")
+    @ApiResponse(responseCode = "201", description = "TimedPlayback created.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @PostMapping
+    public ResponseEntity<TimedPlaybackDTO> createTimedPlayback(@RequestBody @Valid TimedPlaybackCreateDTO dto) {
+        TimedPlayback timedPlayback = timedPlaybackCreateMapper.mapFrom(dto);
+        timedPlayback = timedPlaybackService.saveTimedPlayback(timedPlayback);
+        return ResponseEntity.status(HttpStatus.CREATED).body(timedPlaybackMapper.mapTo(timedPlayback));
+    }
+
+    @Operation(summary = "Update a timedPlayback", description = "Update an existing timedPlayback.")
+    @ApiResponse(responseCode = "200", description = "TimedPlayback updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "TimedPlayback not found.")
+    @PutMapping("/{id}")
+    public ResponseEntity<TimedPlaybackDTO> updateTimedPlayback(@PathVariable Long id,
+            @RequestBody @Valid TimedPlaybackDTO dto) {
+        TimedPlayback timedPlayback = timedPlaybackMapper.mapFrom(dto);
+        TimedPlayback updated = timedPlaybackService.updateTimedPlayback(id, timedPlayback);
+        return ResponseEntity.ok(timedPlaybackMapper.mapTo(updated));
+    }
+
+    @Operation(summary = "Delete a timedPlayback", description = "Delete a timedPlayback by ID.")
+    @ApiResponse(responseCode = "204", description = "TimedPlayback deleted.")
+    @ApiResponse(responseCode = "404", description = "No timedPlayback found.")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteTimedPlayback(@PathVariable Long id) {
+        timedPlaybackService.deleteTimedPlayback(id);
+        return ResponseEntity.noContent().build();
+    }
+
+    @ExceptionHandler(InvalidEntityException.class)
+    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
+}

@@ -5,7 +5,7 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.repositories.UserxRepository;
 import at.qe.skeleton.services.NetService;
-import at.qe.skeleton.services.TimeframeService;
+import at.qe.skeleton.services.TimedPlaybackService;
 import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,10 +24,9 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
-@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 public class NetControllerIntegrationTest {
 
     @Autowired
@@ -43,7 +42,7 @@ public class NetControllerIntegrationTest {
     private NetService netService;
 
     @Autowired
-    private TimeframeService timeframeService;
+    private TimedPlaybackService timeframeService;
 
     @Autowired
     private UserxRepository userxRepository;
@@ -71,7 +70,7 @@ public class NetControllerIntegrationTest {
         return userxService.saveUser(user);
     }
 
-    ModeConfig createModeConfig(ModeType mode, int timeout, Timeframe timed, Timeframe night) {
+    ModeConfig createModeConfig(ModeType mode, int timeout, TimedPlayback timed, TimedPlayback night) {
         ModeConfig config = new ModeConfig();
         config.setActiveMode(mode);
         config.setEcoTimeout(timeout);
@@ -80,18 +79,21 @@ public class NetControllerIntegrationTest {
         return config;
     }
 
-    Timeframe createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime ) {
-        Timeframe timeframe = new Timeframe();
+    TimedPlayback createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime) {
+        TimedPlayback timeframe = new TimedPlayback();
         timeframe.setName(name);
         timeframe.setMode(type);
         timeframe.setStartTime(startTime);
         timeframe.setEndTime(endTime);
         return timeframeService.saveTimeframe(timeframe);
     }
+
     Net createNet(String name) {
-        Timeframe timedTimeframe = createTimeframe(TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        TimedPlayback timedTimeframe = createTimeframe(TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
         timedId = timedTimeframe.getId();
-        Timeframe nightTimeframe = createTimeframe(NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        TimedPlayback nightTimeframe = createTimeframe(NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
         nightId = nightTimeframe.getId();
         ModeConfig modeConfig = createModeConfig(ModeType.TIMED, 100, timedTimeframe, nightTimeframe);
         Net net = new Net();
@@ -101,7 +103,7 @@ public class NetControllerIntegrationTest {
     }
 
     @BeforeEach
-    @WithMockUser(username = "user1", authorities = {"NET_USER"})
+    @WithMockUser(username = "user1", authorities = { "NET_USER" })
     void setup() {
         netRepository.findAll().forEach(net -> netRepository.delete(net));
 
@@ -131,7 +133,6 @@ public class NetControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 
-
     @Test
     void testGetMembersOfNetById() throws Exception {
         Userx member = createUser("memberx");
@@ -149,8 +150,8 @@ public class NetControllerIntegrationTest {
         NetCreateDTO dto = new NetCreateDTO(NAME_NEW);
 
         mockMvc.perform(post(BASE_URL)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(dto)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
                 .andExpect(jsonPath("$.name").value(NAME_NEW));
@@ -165,8 +166,8 @@ public class NetControllerIntegrationTest {
         NetDTO updateDto = new NetDTO(testNetId, UPDATED_NAME, configDto, currentDto);
 
         mockMvc.perform(put(BASE_URL + "/" + testNetId)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(updateDto)))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(updateDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(testNetId))
                 .andExpect(jsonPath("$.name").value(UPDATED_NAME))
@@ -179,10 +180,10 @@ public class NetControllerIntegrationTest {
     @Test
     void testAddMemberToNet() throws Exception {
         String USERNAME = "newuser";
-        Userx newUser = createUser( USERNAME);
+        Userx newUser = createUser(USERNAME);
 
         mockMvc.perform(post(BASE_URL + "/" + testNetId + "/members/" + newUser.getId())
-                        .with(csrf()))
+                .with(csrf()))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get(BASE_URL + "/" + testNetId + "/members"))
@@ -192,11 +193,11 @@ public class NetControllerIntegrationTest {
 
     @Test
     void testRemoveMemberFromNet() throws Exception {
-        Userx existing = createUser( "removable");
+        Userx existing = createUser("removable");
         netService.addMemberToNet(testNetId, existing.getId());
 
         mockMvc.perform(delete(BASE_URL + "/" + testNetId + "/members/" + existing.getId())
-                        .with(csrf()))
+                .with(csrf()))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get(BASE_URL + "/" + testNetId + "/members"))
