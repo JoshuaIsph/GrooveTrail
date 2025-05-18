@@ -106,14 +106,19 @@ def save_cluster_data_to_database(session, data):
         if default_playlist:
             playlist_id = default_playlist["id"]
             print(f"Fetching default playlist {playlist_id}...")
-            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+            response = requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+            if response.status_code != 200:
+                print(f"Failed to fetch playlist {playlist_id}: {response.status_code}")
+                
 
             # Try fetching again after sync
             for attempt in range(5):
+                session.expire_all()
                 playlist = session.get(Playlist, playlist_id)
                 if playlist:
                     break
                 time.sleep(1)
+
 
             if playlist:
                 playlist.default = True
@@ -130,7 +135,10 @@ def save_cluster_data_to_database(session, data):
         if current_playlist:
             playlist_id = current_playlist["id"]
             print(f"Fetching current playlist {playlist_id}...")
-            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+            response = requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+            if response.status_code != 200:
+                print(f"Failed to fetch playlist {playlist_id}: {response.status_code}")
+
         else:
             print("Current Playlist not provided.")
 

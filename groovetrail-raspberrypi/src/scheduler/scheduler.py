@@ -68,7 +68,7 @@ def trigger_playback(playlist_id):
 def stop_playback(playlist_id):
     try:
         print(f"[{datetime.now()}] Stopping playback for playlist {playlist_id}")
-        response = requests.post(f"{API_URL}{playlist_id}/stop")
+        response = requests.get(f"{API_URL}stop")  # changed from POST to GET
         print(f"Stop response: {response.status_code} {response.text}")
     except Exception as e:
         print(f"Error stopping playback: {e}")

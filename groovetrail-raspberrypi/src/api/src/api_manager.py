@@ -327,6 +327,7 @@ async def update_status_ecomode_only_status(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
+
 @app.put("/status-ecomode")
 async def update_status_ecomode(request: Request):
     try:
