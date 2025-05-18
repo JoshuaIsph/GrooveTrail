@@ -5,6 +5,6 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY timed_scheduler.py .
+COPY scheduler.py .
 
-CMD ["python", "timed_scheduler.py"]
+CMD ["python", "scheduler.py"]
