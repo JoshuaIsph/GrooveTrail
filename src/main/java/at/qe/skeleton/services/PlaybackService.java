@@ -45,8 +45,7 @@ public class PlaybackService {
         // Cancel any existing timeout for this Raspberry Pi
         cancelTimeout(roomId);
 
-        Room room = roomService.loadRoom(roomId)
-                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
+        Room room = roomService.getRoom(roomId);
 
         SensorStation sensorStation = room.getSensorStations().stream().findFirst()
                 .orElseThrow(() -> new EntityNotFoundException("No sensor station found for room with id: " + roomId));
@@ -69,8 +68,7 @@ public class PlaybackService {
 
     public void startPlaybackWithTimeout(Long roomId, boolean firstStart) {
         // Get the room that initiated the playback
-        Room initiatingRoom = roomService.loadRoom(roomId)
-                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + roomId));
+        Room initiatingRoom = roomService.getRoom(roomId);
 
         // Get the raspberry and cluster
         Raspberry raspberry = initiatingRoom.getSensorStations().getFirst().getRaspberry();

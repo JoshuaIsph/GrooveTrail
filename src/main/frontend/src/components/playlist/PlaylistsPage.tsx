@@ -1,4 +1,4 @@
-import { PlaylistControllerApi, PlaylistCreateDTO, PlaylistResponseDTO } from '@/generated-skeleton-api';
+import { PlaylistControllerApi, PlaylistCreateDTO, PlaylistDTO } from '@/generated-skeleton-api';
 import { Music } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '../ui';
@@ -8,7 +8,7 @@ import { PlaylistGrid } from './PlaylistGrid';
 export function PlaylistPage() {
 	const playlistControllerApi = useMemo(() => new PlaylistControllerApi(), []);
 
-	const [playlists, setPlaylists] = useState<PlaylistResponseDTO[]>([]);
+	const [playlists, setPlaylists] = useState<PlaylistDTO[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [showCreateModal, setShowCreateModal] = useState(false);
 
@@ -16,6 +16,15 @@ export function PlaylistPage() {
 		setLoading(true);
 		try {
 			const res = await playlistControllerApi.getAllPlaylists();
+
+			// sort playlists to first show the ones with isOwnedByUser
+			// and sort to first show draft playlists
+			res.data.sort((a, b) => {
+				const aScore = (a.isOwnedByUser ? 0 : 1) + (a.state === 'DRAFT' ? 0 : 1);
+				const bScore = (b.isOwnedByUser ? 0 : 1) + (b.state === 'DRAFT' ? 0 : 1);
+				return aScore - bScore;
+			});
+
 			setPlaylists(res.data);
 			console.log('Playlists:', res);
 		} catch (error: any) {

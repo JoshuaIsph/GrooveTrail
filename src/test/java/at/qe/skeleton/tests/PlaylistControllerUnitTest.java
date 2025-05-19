@@ -60,7 +60,7 @@ public class PlaylistControllerUnitTest {
         testPlaylist.setDescription("Test Description");
         testPlaylist.setState(State.PUBLIC);
 
-        playlistDTO = new PlaylistDTO(1L, "Test Playlist", "Test Description", State.PUBLIC, new ArrayList<>());
+        playlistDTO = new PlaylistDTO(1L, "Test Playlist", "Test Description", true, State.PUBLIC, new ArrayList<>());
 
         playlistCreateDTO = new PlaylistCreateDTO("Test Playlist", "Test Description", State.PUBLIC);
     }

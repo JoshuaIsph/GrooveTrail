@@ -4,5 +4,6 @@ export * from './general';
 export * from './playlist';
 export * from './room';
 export * from './routes';
+export * from './songs';
 export * from './ui';
 export * from './user';

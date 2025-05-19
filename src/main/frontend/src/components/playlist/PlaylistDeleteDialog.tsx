@@ -8,10 +8,10 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
-import { PlaylistResponseDTO } from '@/generated-skeleton-api';
+import { PlaylistDTO } from '@/generated-skeleton-api';
 
 type TDeleteConfirmationModalProps = {
-	playlist: PlaylistResponseDTO;
+	playlist: PlaylistDTO;
 	isOpen: boolean;
 	onClose: () => void;
 	deleteAction: () => Promise<void>;

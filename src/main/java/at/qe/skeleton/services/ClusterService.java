@@ -56,9 +56,7 @@ public class ClusterService {
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	public List<Cluster> getClustersByNet(Long netId) {
-		Net net = netService.getNet(netId)
-				.orElseThrow(
-						() -> new EntityNotFoundException("Net with ID " + netId + " not found"));
+		Net net = netService.getNet(netId);
 		return clusterRepository.findByNet(net);
 	}
 
@@ -218,9 +216,11 @@ public class ClusterService {
 			throw new InvalidEntityException("Cluster must be assigned a playlist");
 		}
 
-		netService.getNet(cluster.getNet().getId())
-				.orElseThrow(
-						() -> new InvalidEntityException("Referenced net does not exist"));
+		try {
+			netService.getNet(cluster.getNet().getId());
+		} catch (EntityNotFoundException e) {
+			throw new InvalidEntityException("Net with ID " + cluster.getNet().getId() + " not found");
+		}
 
 		// Validation check extracted to a separate service to remove circular dependency
 		playlistLookupService.getPlaylist(cluster.getDefaultPlaylist().getId()).orElseThrow(

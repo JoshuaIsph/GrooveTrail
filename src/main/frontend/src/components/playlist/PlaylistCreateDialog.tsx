@@ -1,4 +1,9 @@
-import { PlaylistCreateDTO, PlaylistCreateDTOStateEnum } from '@/generated-skeleton-api';
+import {
+	PlaylistCreateDTO,
+	PlaylistCreateDTOStateEnum,
+	PlaylistDTO,
+	PlaylistDTOStateEnum,
+} from '@/generated-skeleton-api';
 import { Save } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -11,19 +16,28 @@ import {
 	DialogTitle,
 	Input,
 	Label,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
 	Textarea,
 } from '../ui';
 
 type TPlaylistEditProps = {
 	isOpen: boolean;
-	createAction: (newPlaylist: PlaylistCreateDTO) => Promise<void>;
 	onClose: () => void;
+	playlist?: PlaylistDTO;
+	createAction?: (newPlaylist: PlaylistCreateDTO) => Promise<void>;
+	editAction?: (playlist: PlaylistDTO) => Promise<void>;
 };
 
-export function PlaylistCreateDialog({ isOpen, createAction, onClose }: TPlaylistEditProps) {
-	const [name, setName] = useState('');
-	const [description, setDescription] = useState('');
-	const state = PlaylistCreateDTOStateEnum.DRAFT;
+export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, editAction }: TPlaylistEditProps) {
+	const [isEditMode] = useState(!!playlist);
+
+	const [name, setName] = useState(playlist?.name ?? '');
+	const [description, setDescription] = useState(playlist?.description ?? '');
+	const [state, setState] = useState<PlaylistCreateDTOStateEnum>(playlist?.state ?? PlaylistCreateDTOStateEnum.DRAFT);
 
 	return (
 		<Dialog
@@ -32,10 +46,11 @@ export function PlaylistCreateDialog({ isOpen, createAction, onClose }: TPlaylis
 		>
 			<DialogContent className="sm:max-w-md">
 				<DialogHeader className="mb-6">
-					<DialogTitle className="text-2xl">Create a Playlist</DialogTitle>
+					<DialogTitle className="text-2xl">{isEditMode ? 'Edit' : 'Create'} a Playlist</DialogTitle>
 					<DialogDescription>
-						Add the general information about the Playlist. It will be created as a Draft and you will then be able to
-						add songs later.
+						{isEditMode
+							? 'Update the name, description, and state of your playlist.'
+							: 'Add the general information about the Playlist. It will be created as a Draft and you will then be able to add songs later.'}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -68,6 +83,35 @@ export function PlaylistCreateDialog({ isOpen, createAction, onClose }: TPlaylis
 							rows={3}
 						/>
 					</div>
+
+					{isEditMode && (
+						<div className="space-y-2">
+							<Label
+								htmlFor="edit-playlist-state"
+								className="text-sm font-medium"
+							>
+								State
+							</Label>
+							<Select
+								value={state}
+								onValueChange={(value) => setState(value as PlaylistDTOStateEnum)}
+							>
+								<SelectTrigger>
+									<SelectValue placeholder="Select state" />
+								</SelectTrigger>
+								<SelectContent>
+									{Object.values(PlaylistDTOStateEnum).map((s) => (
+										<SelectItem
+											key={s}
+											value={s}
+										>
+											{s.charAt(0).toUpperCase() + s.slice(1).toLowerCase()}
+										</SelectItem>
+									))}
+								</SelectContent>
+							</Select>
+						</div>
+					)}
 				</div>
 
 				<DialogFooter className="mt-6">
@@ -77,14 +121,32 @@ export function PlaylistCreateDialog({ isOpen, createAction, onClose }: TPlaylis
 					>
 						Cancel
 					</Button>
-					<Button
-						onClick={() => {
-							void createAction({ name, description, state });
-						}}
-					>
-						<Save className="mr-2 h-4 w-4" />
-						Save Playlist
-					</Button>
+
+					{createAction && (
+						<Button
+							onClick={() => {
+								void createAction({ name, description, state });
+							}}
+						>
+							<Save className="mr-2 h-4 w-4" />
+							Save Playlist
+						</Button>
+					)}
+					{editAction && (
+						<Button
+							onClick={() => {
+								void editAction({
+									...playlist,
+									name,
+									description,
+									state,
+								} as PlaylistDTO);
+							}}
+						>
+							<Save className="mr-2 h-4 w-4" />
+							Save Changes
+						</Button>
+					)}
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
