@@ -313,7 +313,7 @@ info_functions = [
     send_timed_nightmode,
     send_eco_mode,
     send_default_mode,
-    send_next_timed_playback,
+    #send_next_timed_playback,
     send_current_playlist_name,
     # send_next_song
     

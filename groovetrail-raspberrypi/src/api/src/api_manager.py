@@ -278,7 +278,7 @@ async def update_nightmode_times(request: Request):
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
-
+#Dorian
 @app.put("/status-ecomode-only-status")
 async def update_status_ecomode_only_status(request: Request):
     try:
@@ -325,6 +325,7 @@ async def update_status_ecomode_only_status(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
+#Joshua
 @app.put("/status-ecomode")
 async def update_status_ecomode(request: Request):
     try:

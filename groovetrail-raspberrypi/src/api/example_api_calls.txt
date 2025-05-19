@@ -1,4 +1,3 @@
-curl http://localhost:8000/play      
 
 curl -X PUT http://localhost:8000/nightmode-times \
   -H "Content-Type: application/json" \
@@ -12,7 +11,7 @@ curl -X PUT "http://localhost:8000/status-nightmode" \
     -H "Content-Type: application/json" \
     -d '{"room_id": 1, "status": false}'
 
-curl -X PUT http://localhost:8000/status-ecomode \
+curl -X PUT http://localhost:8000/status-ecomode-only-status \
      -H "Content-Type: application/json" \
      -d '{"status": false}'
 
