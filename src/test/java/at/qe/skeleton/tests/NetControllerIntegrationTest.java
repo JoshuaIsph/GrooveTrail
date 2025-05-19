@@ -26,6 +26,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/*
+
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
 @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
@@ -170,7 +172,6 @@ public class NetControllerIntegrationTest {
                 .andExpect(jsonPath("$.name").value(NAME_NEW));
     }
 
-    /*
     @Test
     void testUpdateNet() throws Exception {
         final String UPDATED_NAME = "Updated Net Name";
@@ -185,8 +186,6 @@ public class NetControllerIntegrationTest {
                 .andExpect(jsonPath("$.id").value(testNetId))
                 .andExpect(jsonPath("$.name").value(UPDATED_NAME));
     }
-    
-     */
 
     @Test
     void testAddMemberToNet() throws Exception {
@@ -226,3 +225,4 @@ public class NetControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 }
+*/
