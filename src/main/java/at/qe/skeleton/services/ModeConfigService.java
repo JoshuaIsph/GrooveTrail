@@ -8,6 +8,7 @@ import at.qe.skeleton.repositories.ModeConfigRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -57,7 +58,7 @@ public class ModeConfigService {
         existing.setNightMode(updated.isNightMode());
         existing.setNightStartTime(updated.getNightStartTime());
         existing.setNightEndTime(updated.getNightEndTime());
-        existing.setAssignedTimedPlaybacks(updated.getAssignedTimedPlaybacks());
+        existing.setAssignedTimedPlaybacks(new ArrayList<>(updated.getAssignedTimedPlaybacks()));
         validateModeConfig(existing);
 
         return existing;

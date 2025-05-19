@@ -59,28 +59,42 @@ VALUES
     )
 ON CONFLICT (ID) DO NOTHING;
 
+-- ===================================================
+-- Create Playlists for Testing
+-- ===================================================
 
+-- Create Playlists only if they don't exist
 
-INSERT INTO SONG (name, artist, duration, path)
-VALUES
-    ('Dancing in the Moonlight', 'Toploader', 3.52, '/music/toploader-dancing.mp3'),
-    ('Bohemian Rhapsody', 'Queen', 5.55, '/music/queen-bohemian.mp3'),
-    ('Imagine', 'John Lennon', 3.12, '/music/lennon-imagine.mp3'),
-    ('Africa', 'Toto', 4.21, '/music/toto-africa.mp3'),
-    ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
-ON CONFLICT DO NOTHING;
-
-WITH existing_playlist AS (
-    SELECT id FROM playlist WHERE name = 'test playlist'
-)
 INSERT INTO playlist (description, name, state, userx_id)
-SELECT 'this playlist is for testing purposes', 'test playlist', 'PUBLIC', (SELECT id FROM userx WHERE username = 'admin')
-WHERE NOT EXISTS (SELECT 1 FROM existing_playlist);
+SELECT 'a compilation of familiar piano pieces', 'Piano Pieces', 'PUBLIC', id
+FROM userx
+WHERE username = 'admin'
+  AND NOT EXISTS (SELECT 1 FROM playlist WHERE name = 'Piano Pieces');
 
+INSERT INTO playlist (description, name, state, userx_id)
+SELECT 'some random electronic songs', 'Ambient Electronic', 'PUBLIC', id
+FROM userx
+WHERE username = 'admin'
+  AND NOT EXISTS (SELECT 1 FROM playlist WHERE name = 'Ambient Electronic');
+
+-- ===================================================
+-- Add Songs with real mp3 file (AFTER playlists exist)
+-- ===================================================
 
 INSERT INTO song (artist, duration, name, path, playlist_id)
-VALUES ('Satie - Gymnopedie No. 1', 1, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3',
-        (SELECT id FROM playlist WHERE name = 'test playlist'))
+VALUES
+    ('Satie - Gymnopedie No. 1', 187.089000, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3',
+     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
+    ('Chopin - Prelude Op. 28 No. 4', 160.574694, 'Paul Cantrell', 'audio/paul-cantrell-frederic-chopin-prelude-op28-no4.mp3',
+     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
+    ('Mendelssohn - Venetian Boat Song Op. 30 No. 6', 172.094694, 'Gregor Quendel', 'audio/gregor-quendel-felix-mendelssohn-venetian-boat-song-op30-no6.mp3',
+     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
+    ('Feel The Glow', 108.792000, 'Snoozy Beats', 'audio/snoozy-beats-feel-the-glow.mp3',
+     (SELECT id FROM playlist WHERE name = 'Ambient Electronic')),
+    ('Salt Lake Swerve (chill remix)', 251.145222, 'Amarent', 'audio/amarent-salt-lake-swerve-chill-remix.mp3',
+     (SELECT id FROM playlist WHERE name = 'Ambient Electronic')),
+    ('I don''t think the moon is supposed to be that big', 166.452245, 'Human Gazpacho', 'audio/human-gazpacho-i-dont-think-the-moon-is-supposed-to-be-that-big.mp3',
+     (SELECT id FROM playlist WHERE name = 'Ambient Electronic'))
 ON CONFLICT DO NOTHING;
 
 INSERT INTO timed_playback (name, start_time, end_time, playlist_id)
@@ -96,7 +110,7 @@ WITH new_config AS (
 INSERT INTO net (name, default_playlist_id, mode_config_id)
 SELECT
     'test net',
-    (SELECT id FROM playlist WHERE name = 'test playlist'),
+    (SELECT id FROM playlist WHERE name = 'Piano Pieces'),
     id FROM new_config;
 
 -- 1. Create ModeConfig
@@ -111,7 +125,7 @@ INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id)
 SELECT
     'Test EcoCluster',
     (SELECT id FROM net WHERE name = 'test net'),
-    (SELECT id FROM playlist WHERE name = 'test playlist'),
+    (SELECT id FROM playlist WHERE name = 'Piano Pieces'),
     new_config.id
 FROM new_config
 WHERE NOT EXISTS (
