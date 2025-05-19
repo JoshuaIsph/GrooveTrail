@@ -11,6 +11,8 @@ import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
@@ -198,23 +200,36 @@ public class RaspberryService {
 	 * @param body the body of the POST request
 	 */
 	//todo: public or private? (usage in playbakcService)
+	//added try catch statement to prevent other methods from throwing errors. Logging should be added as soon as available.
 	public void postToRaspberry(String endpoint, Object body) {
 		HttpHeaders headers = new HttpHeaders();
 		headers.setContentType(MediaType.APPLICATION_JSON);
 
 		HttpEntity<Object> requestEntity = new HttpEntity<>(body, headers);
 
-		ResponseEntity<String> response = restTemplate.exchange(
-				endpoint,
-				HttpMethod.POST,
-				requestEntity,
-				String.class
-		);
+		try {
+			ResponseEntity<String> response = restTemplate.exchange(
+					endpoint,
+					HttpMethod.POST,
+					requestEntity,
+					String.class
+			);
 
-		if (!response.getStatusCode().is2xxSuccessful()) {
-			throw new RuntimeException("Failed to post playlist changes to Raspberry Pi, status: " + response.getStatusCode());
+			if (!response.getStatusCode().is2xxSuccessful()) {
+				//log.warn("POST to Raspberry failed: status={}, endpoint={}", response.getStatusCode(), endpoint);
+			} else {
+				//log.info("POST to Raspberry succeeded: {}", endpoint);
+			}
+
+		} catch (ResourceAccessException e) {
+			//log.warn("❌ Raspberry not reachable at {}: {}", endpoint, e.getMessage());
+		} catch (HttpClientErrorException e) {
+			//log.warn("❌ Raspberry responded with error {}: {}", e.getStatusCode(), endpoint);
+		} catch (Exception e) {
+			//log.error("🔥 Unexpected error during POST to Raspberry {}: {}", endpoint, e.getMessage(), e);
 		}
 	}
+
 
 	/**
 	 * Notify Raspberries that are affected by playlist changes
