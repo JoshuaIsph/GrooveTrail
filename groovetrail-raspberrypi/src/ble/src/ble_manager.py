@@ -97,13 +97,13 @@ async def send_iterating_info(info_message, room_id):
 def send_night_mode(room_id):
     try:
         response = requests.get(f"{API_MANAGER_URL}/nightmode-status-info/{room_id}", timeout=10)
-        
+
         if response.status_code == 200:
             data = response.json()
             print(f"NightMode Info: {data['nightModeEnabled']} (Quelle: {data['source']})")
 
             night_mode_enabled = "Nightmode: " + str(data.get("nightModeEnabled"))
-            
+
             if night_mode_enabled:
                 # Nur den Wert von "nightModeEnabled" extrahieren und senden
                 future = asyncio.run_coroutine_threadsafe(send_iterating_info(night_mode_enabled, room_id), loop)
@@ -112,7 +112,7 @@ def send_night_mode(room_id):
                 print("Feld 'nightModeEnabled' nicht im Antwort-JSON gefunden.")
 
             return data
-        
+
         else:
             print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
             return None
@@ -147,7 +147,7 @@ def send_timed_nightmode(room_id):
     except Exception as e:
         print(f"Fehler beim Request an API Manager: {e}")
         return None
-    
+
 
 def send_eco_mode(room_id):
     try:
@@ -191,8 +191,8 @@ def send_next_timed_playback(room_id):
                 future = asyncio.run_coroutine_threadsafe(send_iterating_info(next_playback_info, room_id), loop)
                 print(f"start_time: {next_playback_info}")
             else:
-                print("Feld 'start_time' nicht im Antwort-JSON gefunden.")  
-            
+                print("Feld 'start_time' nicht im Antwort-JSON gefunden.")
+
             return data
         else:
             print(f"Fehler beim Abrufen vom API Manager: {response.status_code}")
@@ -316,7 +316,7 @@ info_functions = [
     #send_next_timed_playback,
     send_current_playlist_name,
     # send_next_song
-    
+
 ]
 
 async def button_handler(sender, data, room_id):
@@ -329,6 +329,7 @@ async def button_handler(sender, data, room_id):
         elif button_state == 2:
             print("Stop gedrückt!")
             requests.get(STOP_SERVICE_URL, timeout=2)
+            future = asyncio.run_coroutine_threadsafe(send_song_title("Stop Playback"), loop)
         elif button_state == 3:
             print("Skip gedrückt!")
             requests.get(SKIP_SERVICE_URL, timeout=2)
@@ -371,6 +372,7 @@ async def ble_main_for_room(room_id, device_address):
             clients[room_id] = client
             uuids = generate_uuids(room_id)
             print(f"Connected to {device_address} for room {room_id}")
+            future = asyncio.run_coroutine_threadsafe(send_iterating_info("connected success", room_id), loop)
 
             await client.start_notify(uuids["MOTION_UUID"], 
                 lambda sender, data: asyncio.create_task(motion_handler(sender, data, room_id)))
