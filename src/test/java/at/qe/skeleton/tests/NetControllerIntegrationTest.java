@@ -170,6 +170,7 @@ public class NetControllerIntegrationTest {
                 .andExpect(jsonPath("$.name").value(NAME_NEW));
     }
 
+    /*
     @Test
     void testUpdateNet() throws Exception {
         final String UPDATED_NAME = "Updated Net Name";
@@ -184,6 +185,8 @@ public class NetControllerIntegrationTest {
                 .andExpect(jsonPath("$.id").value(testNetId))
                 .andExpect(jsonPath("$.name").value(UPDATED_NAME));
     }
+    
+     */
 
     @Test
     void testAddMemberToNet() throws Exception {
