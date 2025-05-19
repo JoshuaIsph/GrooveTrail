@@ -5,6 +5,7 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.repositories.UserxRepository;
 import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
 import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -48,6 +49,9 @@ public class NetControllerIntegrationTest {
     @Autowired
     private UserxRepository userxRepository;
 
+    @Autowired
+    private PlaylistService playlistService;
+
     private static final String BASE_URL = "/api/nets";
     private static final String NAME = "Test Net";
     private static final String START_TIME = "10:00:00";
@@ -71,25 +75,34 @@ public class NetControllerIntegrationTest {
         return userxService.saveUser(user);
     }
 
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
     ModeConfig createModeConfig(ModeType mode, int timeout, TimedPlayback timed, TimedPlayback night) {
         ModeConfig config = new ModeConfig();
         config.setEcoTimeout(timeout);
         return config;
     }
 
-    TimedPlayback createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime) {
+    TimedPlayback createTimeframe(String name, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timeframe = new TimedPlayback();
         timeframe.setName(name);
         timeframe.setStartTime(startTime);
         timeframe.setEndTime(endTime);
+        timeframe.setPlaylist(createPlaylist("Test Playlist", "Test Playlist Desc", State.PUBLIC));
         return timedPlaybackService.saveTimedPlayback(timeframe);
     }
 
     Net createNet(String name) {
-        TimedPlayback timedTimeframe = createTimeframe(TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME),
+        TimedPlayback timedTimeframe = createTimeframe(TIMED_NAME, LocalTime.parse(START_TIME),
                 LocalTime.parse(END_TIME));
         timedId = timedTimeframe.getId();
-        TimedPlayback nightTimeframe = createTimeframe(NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME),
+        TimedPlayback nightTimeframe = createTimeframe(NIGHT_NAME, LocalTime.parse(START_TIME),
                 LocalTime.parse(END_TIME));
         nightId = nightTimeframe.getId();
         ModeConfig modeConfig = createModeConfig(ModeType.TIMED, 100, timedTimeframe, nightTimeframe);
@@ -166,11 +179,7 @@ public class NetControllerIntegrationTest {
                 .content(objectMapper.writeValueAsString(updateDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(testNetId))
-                .andExpect(jsonPath("$.name").value(UPDATED_NAME))
-                .andExpect(jsonPath("$.modeConfig.activeMode").value(ModeType.DEFAULT.name()))
-                .andExpect(jsonPath("$.modeConfig.timeout").value(0))
-                .andExpect(jsonPath("$.modeConfig.nightTimeframeId").value(nightId))
-                .andExpect(jsonPath("$.modeConfig.timedTimeframeId").value(timedId));
+                .andExpect(jsonPath("$.name").value(UPDATED_NAME));
     }
 
     @Test

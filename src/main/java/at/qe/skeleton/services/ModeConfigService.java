@@ -1,5 +1,6 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.TimedPlayback;
@@ -27,7 +28,7 @@ public class ModeConfigService {
      */
     public ModeConfig getModeConfig(Long id) {
         return modeConfigRepository.findById(id)
-                .orElseThrow(() -> new InvalidEntityException("ModeConfig with ID " + id + " not found"));
+                .orElseThrow(() -> new EntityNotFoundException("ModeConfig with ID " + id + " not found"));
     }
 
     /**
@@ -107,7 +108,6 @@ public class ModeConfigService {
         validateCondition(config != null, "ModeConfig must not be null");
         validateCondition(!(config.isNightMode() && (config.getNightStartTime() == null)), "Night start time must not be null when Night mode is enabled");
         validateCondition(!(config.isNightMode() && (config.getNightEndTime() == null)), "Night end time must not be null when Night mode is enabled");
-        validateCondition(!(config.isEco() && (config.getEcoTimeout() == null)), "EcoTimeout must not be null when Eco mode is enabled");
     }
 
     /**

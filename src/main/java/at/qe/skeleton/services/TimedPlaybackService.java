@@ -95,6 +95,7 @@ public class TimedPlaybackService {
         validateCondition(!timedPlayback.getName().isEmpty(), "TimedPlayback name must not be empty");
         validateCondition(timedPlayback.getStartTime() != null, "TimedPlayback must have start time");
         validateCondition(timedPlayback.getEndTime() != null, "TimedPlayback must have end time");
+        validateCondition(timedPlayback.getPlaylist() != null, "TimedPlayback must have a playlistId");
         validateCondition(timedPlayback.getStartTime().isBefore(timedPlayback.getEndTime()),
                 "Start time must be before end time");
         playlistLookupService.getPlaylist(timedPlayback.getPlaylist().getId())

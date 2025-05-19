@@ -24,6 +24,10 @@ public class ModeConfigMapper implements DTOMapper<ModeConfig, ModeConfigDTO> {
             return null;
         }
 
+        if (entity.getAssignedTimedPlaybacks() == null) {
+            entity.setAssignedTimedPlaybacks(new ArrayList<>());
+        }
+
         return new ModeConfigDTO(
                 entity.getEcoTimeout(),
                 entity.isEco(),
