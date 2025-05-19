@@ -21,11 +21,14 @@ public class PlaylistMapper implements DTOMapper<Playlist, PlaylistDTO> {
         if (entity == null) {
             return null;
         }
+        boolean isOwnedByCurrentUser = entity.getOwner() != null
+                && entity.getOwner().equals(userxService.getAuthenticatedUser());
+
         return new PlaylistDTO(
                 entity.getId(),
                 entity.getName(),
                 entity.getDescription(),
-                entity.getOwner().equals(userxService.getAuthenticatedUser()),
+                isOwnedByCurrentUser,
                 entity.getState(),
                 entity.getSongs().stream()
                         .map(song -> new SongDTO(
