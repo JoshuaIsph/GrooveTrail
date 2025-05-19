@@ -9,5 +9,5 @@ public record ModeConfigDTO(
                 boolean nightMode,
                 LocalTime nightStartTime,
                 LocalTime nightEndTime,
-                List<TimedPlaybackDTO> assignedTimedPlayback
+                List<TimedPlaybackDTO> assignedTimedPlaybacks
 ) {}

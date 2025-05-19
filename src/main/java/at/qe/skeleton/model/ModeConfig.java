@@ -3,7 +3,7 @@ package at.qe.skeleton.model;
 import jakarta.persistence.*;
 
 import java.time.LocalTime;
-import java.util.Set;
+import java.util.List;
 
 @Entity
 public class ModeConfig {
@@ -23,7 +23,11 @@ public class ModeConfig {
     private boolean isNightMode;
 
     @OneToMany
-    private Set<TimedPlayback> assignedTimedPlaybacks;
+    private List<TimedPlayback> assignedTimedPlaybacks;
+
+    public Long getId() {
+        return id;
+    }
 
     public Integer getEcoTimeout() {
         return ecoTimeout;
@@ -49,11 +53,11 @@ public class ModeConfig {
         isNightMode = nightMode;
     }
 
-    public Set<TimedPlayback> getAssignedTimedPlaybacks() {
+    public List<TimedPlayback> getAssignedTimedPlaybacks() {
         return assignedTimedPlaybacks;
     }
 
-    public void setAssignedTimedPlaybacks(Set<TimedPlayback> assignedTimedPlaybacks) {
+    public void setAssignedTimedPlaybacks(List<TimedPlayback> assignedTimedPlaybacks) {
         this.assignedTimedPlaybacks = assignedTimedPlaybacks;
     }
 

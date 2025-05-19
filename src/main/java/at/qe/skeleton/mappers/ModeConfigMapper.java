@@ -2,7 +2,11 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.ModeConfigDTO;
 import at.qe.skeleton.model.ModeConfig;
+import at.qe.skeleton.model.TimedPlayback;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class ModeConfigMapper implements DTOMapper<ModeConfig, ModeConfigDTO> {
@@ -42,6 +46,11 @@ public class ModeConfigMapper implements DTOMapper<ModeConfig, ModeConfigDTO> {
         config.setNightMode(dto.nightMode());
         config.setNightStartTime(dto.nightStartTime());
         config.setNightEndTime(dto.nightEndTime());
+        if (dto.assignedTimedPlaybacks() != null) {
+            config.setAssignedTimedPlaybacks(dto.assignedTimedPlaybacks().stream().map(timedPlaybackMapper::mapFrom).toList());
+        } else {
+            config.setAssignedTimedPlaybacks(new ArrayList<>());
+        }
 
         return config;
     }

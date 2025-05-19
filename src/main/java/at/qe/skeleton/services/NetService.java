@@ -75,10 +75,6 @@ public class  NetService {
     public Net updateNet(Long id, Net updated) {
         validateNet(updated);
         Net existing = getNet(id);
-        /* should already throw at getNet if user is not allowed to access net
-        if (!netSecurity.hasAccessToNet(id)) {
-            throw new AccessDeniedException("You are not allowed to access this net");
-        } */
         existing.setName(updated.getName());
         existing.setModeConfig(updated.getModeConfig());
         validateNet(existing);
@@ -109,11 +105,9 @@ public class  NetService {
      * @param updated the new mode configuration to set
      * @return the updated net
      */
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     public Net updateModeConfig(Long id, ModeConfig updated) {
         Net net = getNet(id);
-        if (!netSecurity.hasAccessToNet(id)) {
-            throw new AccessDeniedException("You are not allowed to access this net");
-        }
         ModeConfig updatedModeConfig = modeConfigService.updateModeConfig(net.getModeConfig(), updated);
         net.setModeConfig(updatedModeConfig);
         return netRepository.save(net);

@@ -35,8 +35,7 @@ public class TimedPlaybackMapper implements DTOMapper<TimedPlayback, TimedPlayba
 
     @Override
     public TimedPlayback mapFrom(TimedPlaybackDTO dto) {
-        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(dto.id())
-                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback not found"));
+        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(dto.id());
 
         Playlist playlist = playlistService.getPlaylist(dto.playlistId())
                 .orElseThrow(() -> new EntityNotFoundException("Playlist not found"));

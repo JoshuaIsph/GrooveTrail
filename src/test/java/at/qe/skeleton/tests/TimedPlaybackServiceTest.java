@@ -175,17 +175,16 @@ public class TimedPlaybackServiceTest {
 
     @Test
     void testGetTimedPlaybackById() {
-        Optional<TimedPlayback> result = timedPlaybackService.getTimedPlayback(nightTimedPlayback.getId());
+        TimedPlayback result = timedPlaybackService.getTimedPlayback(nightTimedPlayback.getId());
 
-        assertTrue(result.isPresent());
-        assertEquals(nightTimedPlayback.getId(), result.get().getId());
-        assertEquals(nightTimedPlayback.getName(), result.get().getName());
-        assertEquals(nightTimedPlayback.getStartTime(), result.get().getStartTime());
-        assertEquals(nightTimedPlayback.getEndTime(), result.get().getEndTime());
-        assertEquals(nightTimedPlayback.getPlaylist().getId(), result.get().getPlaylist().getId());
+        assertEquals(nightTimedPlayback.getId(), result.getId());
+        assertEquals(nightTimedPlayback.getName(), result.getName());
+        assertEquals(nightTimedPlayback.getStartTime(), result.getStartTime());
+        assertEquals(nightTimedPlayback.getEndTime(), result.getEndTime());
+        assertEquals(nightTimedPlayback.getPlaylist().getId(), result.getPlaylist().getId());
 
-        Optional<TimedPlayback> notFound = timedPlaybackService.getTimedPlayback(9999L);
-        assertFalse(notFound.isPresent(), "Non-existent timedPlayback should not be found");
+        assertThrows(EntityNotFoundException.class, () -> timedPlaybackService.getTimedPlayback(9999L),
+                "Non-existent timedPlayback should throw exception");
     }
 
     @Test
@@ -201,8 +200,7 @@ public class TimedPlaybackServiceTest {
     @Test
     void testUpdateTimedPlayback() {
         final String NAME_NEW = "Updated TimedPlayback Name";
-        TimedPlayback existing = timedPlaybackService.getTimedPlayback(nightTimedPlayback.getId())
-                .orElseThrow();
+        TimedPlayback existing = timedPlaybackService.getTimedPlayback(nightTimedPlayback.getId());
 
         TimedPlayback newTimedPlayback = new TimedPlayback();
         newTimedPlayback.setName(NAME_NEW);
@@ -224,7 +222,7 @@ public class TimedPlaybackServiceTest {
     public void testDeleteTimedPlayback() {
         Long id = nightTimedPlayback.getId();
         timedPlaybackService.deleteTimedPlayback(id);
-        Optional<TimedPlayback> deleted = timedPlaybackService.getTimedPlayback(id);
-        assertFalse(deleted.isPresent(), "TimedPlayback should not exist in database after deletion");
+        assertThrows(EntityNotFoundException.class, () -> timedPlaybackService.getTimedPlayback(id),
+                "TimedPlayback should not exist and throw exception");
     }
 }
