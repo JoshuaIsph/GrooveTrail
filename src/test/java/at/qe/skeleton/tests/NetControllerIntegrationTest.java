@@ -121,7 +121,7 @@ public class NetControllerIntegrationTest {
 
         Net testNet = createNet(NAME);
         testNetId = testNet.getId();
-        playlistDTO = new PlaylistDTO(1L, NAME, NAME, State.PUBLIC, null);
+        playlistDTO = new PlaylistDTO(1L, NAME, NAME, true, State.PUBLIC, null);
     }
 
     @Test

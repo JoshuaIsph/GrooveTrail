@@ -1,19 +1,22 @@
 version: "3.8"
 services:
 
-  #ble:
-  #  build: ./src/ble
-  #  container_name: groovetrail-ble
+  ble:
+    build: ./src/ble
+    container_name: groovetrail-ble
     #network_mode: host  # Needed for BLE access
-  #  privileged: true    # Full hardware access
-   # volumes:
-    #  - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
-   # environment:
-   #   - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
-   #   - PYTHONUNBUFFERED=1
-   #   - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
-   # networks:
-    #  - music-network
+    privileged: true    # Full hardware access
+    volumes:
+      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
+      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
+    environment:
+      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - LOG_TO_FILE=${LOG_TO_FILE}
+    networks:
+      - music-network
+
 
   api:
     build: ./src/api
@@ -29,9 +32,11 @@ services:
       - postgres-db
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - LOG_TO_FILE=${LOG_TO_FILE}
+    volumes:
+      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
       - WEBSERVER_URL=${WEBSERVER_URL}
       - CONFIG_ID=${CONFIG_ID}
-    volumes:
       - ./media/music:/app/music
 
   playback:
@@ -41,8 +46,11 @@ services:
       - PULSE_SERVER=unix:/run/user/1000/pulse/native
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - LOG_TO_FILE=${LOG_TO_FILE}
     volumes:
       - /run/user/1000/pulse:/run/user/1000/pulse
+      - /home/pi/g3t2/groovetrail-raspberrypi/media/music:/app/music
+      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
       - ./media/music:/app/music
     devices:
       - /dev/snd
@@ -56,11 +64,13 @@ services:
       - POSTGRES_USER=groovetrail
       - POSTGRES_PASSWORD=securepassword
       - POSTGRES_DB=groovetrail_db
+      - LOG_TO_FILE=${LOG_TO_FILE}
       - PYTHONUNBUFFERED=1
     ports:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
     networks:
       - music-network
 
@@ -71,17 +81,33 @@ services:
       - postgres-db
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - LOG_TO_FILE=${LOG_TO_FILE}
       - PYTHONUNBUFFERED=1
     networks:
       - music-network
     volumes:
       - ./conf:/app/conf
+      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
       - ./media/music:/app/music
 
+  # Logrotate-Container
+  logrotate:
+    build: ./logrotate  # Verzeichnis, wo dein Dockerfile liegt
+    container_name: logrotate-container
+    volumes:
+      - logs:/var/log/groovetrail  # Zentrales Log-Verzeichnis
+    networks:
+      - music-network
+    environment:
+      - LOG_TO_FILE=${LOG_TO_FILE}
+
+
+
+volumes:
+  logs:  # Gemeinsames Volume für Logs
+  pgdata:
 
 networks:
   music-network:
     driver: bridge
 
-volumes:
-  pgdata:

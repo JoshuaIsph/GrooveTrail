@@ -90,7 +90,7 @@ public class NetControllerUnitTest {
     void setup() {
         testNet = createNet(NET_NAME, ID);
         ModeConfigDTO modeConfigDto = new ModeConfigDTO( 100, true, true, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
-        testPlaylistDTO = new PlaylistDTO(1L, "Test", "Test", State.PUBLIC, null);
+        testPlaylistDTO = new PlaylistDTO(1L, "Test", "Test", true, State.PUBLIC, null);
         testNetDTO = new NetDTO(1L, NET_NAME, modeConfigDto, testPlaylistDTO, testPlaylistDTO);
         testNetCreateDTO = new NetCreateDTO(NET_NAME, 1L);
 

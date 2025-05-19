@@ -3,14 +3,17 @@ package at.qe.skeleton.mappers;
 import at.qe.skeleton.dtos.PlaylistDTO;
 import at.qe.skeleton.dtos.SongDTO;
 import at.qe.skeleton.model.Playlist;
+import at.qe.skeleton.services.UserxService;
 import org.springframework.stereotype.Service;
 
 @Service
 public class PlaylistMapper implements DTOMapper<Playlist, PlaylistDTO> {
     private final SongMapper songMapper;
+    private final UserxService userxService;
 
-    public PlaylistMapper(SongMapper songMapper) {
+    public PlaylistMapper(SongMapper songMapper, UserxService userxService) {
         this.songMapper = songMapper;
+        this.userxService = userxService;
     }
 
     @Override
@@ -22,6 +25,7 @@ public class PlaylistMapper implements DTOMapper<Playlist, PlaylistDTO> {
                 entity.getId(),
                 entity.getName(),
                 entity.getDescription(),
+                entity.getOwner().equals(userxService.getAuthenticatedUser()),
                 entity.getState(),
                 entity.getSongs().stream()
                         .map(song -> new SongDTO(

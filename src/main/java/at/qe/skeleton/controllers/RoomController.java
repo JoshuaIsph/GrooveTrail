@@ -26,13 +26,8 @@ public class RoomController {
 
     @GetMapping("/{id}")
     public ResponseEntity<RoomDTO> getRoom(@PathVariable Long id) {
-        Optional<Room> existingRoom = roomService.loadRoom(id);
-        if(existingRoom.isPresent()) {
-            return ResponseEntity.ok(roomMapper.mapTo(existingRoom.get()));
-        } else {
-            return ResponseEntity.notFound().build();
-        }
-
+        Room existingRoom = roomService.getRoom(id);
+        return ResponseEntity.ok(roomMapper.mapTo(existingRoom));
     }
 
     @GetMapping("/{id}/toggle-night-mode")

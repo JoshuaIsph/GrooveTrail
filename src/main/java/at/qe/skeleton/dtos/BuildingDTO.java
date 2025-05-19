@@ -2,7 +2,7 @@ package at.qe.skeleton.dtos;
 
 import java.util.List;
 
-public record BuildingResponseDTO(
+public record BuildingDTO(
         Long id,
         String address,
         List<RoomDTO> rooms

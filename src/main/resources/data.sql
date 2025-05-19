@@ -43,17 +43,15 @@ VALUES ('Musterstraße 1, 6020 Innsbruck')
 ON CONFLICT (ID) DO NOTHING;
 
 -- Dann die Room-Tabelle befüllen
-INSERT INTO ROOM (ID, NIGHT_MODE_ENABLED, NIGHT_START_TIME, NIGHT_END_TIME, BUILDING_ID)
+INSERT INTO ROOM (NIGHT_MODE_ENABLED, NIGHT_START_TIME, NIGHT_END_TIME, BUILDING_ID)
 VALUES
     (
-        1,
         FALSE,
         '22:00:00',  -- NightMode Startzeit (22:00)
         '08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
         1
     ),
     (
-        2,
         TRUE,
         '23:00:00',  -- Spätere Startzeit
         '07:00:00',  -- Frühere Endzeit

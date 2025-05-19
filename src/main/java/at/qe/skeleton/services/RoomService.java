@@ -3,7 +3,7 @@ package at.qe.skeleton.services;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.repositories.RoomRepository;
-import jakarta.persistence.EntityNotFoundException;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,8 +23,13 @@ public class RoomService {
         this.roomRepository = roomRepository;
     }
 
-    public Optional<Room> loadRoom(Long id) {
-        return roomRepository.findById(id);
+    public Room getRoom(Long id) {
+        return roomRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Room not found with id: " + id));
+    }
+
+    public Room saveRoom(Room room) {
+        return roomRepository.save(room);
     }
 
     public Room toggleNightMode(Long roomId) {
