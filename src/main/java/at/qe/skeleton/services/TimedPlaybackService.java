@@ -12,11 +12,11 @@ import java.util.Optional;
 @Service
 public class TimedPlaybackService {
     private final TimedPlaybackRepository timedPlaybackRepository;
-    private final PlaylistService playlistService;
+    private final PlaylistLookupService playlistLookupService;
 
-    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository, PlaylistService playlistService) {
+    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository, PlaylistLookupService playlistLookupService) {
         this.timedPlaybackRepository = timedPlaybackRepository;
-        this.playlistService = playlistService;
+        this.playlistLookupService = playlistLookupService;
     }
 
     /**
@@ -26,8 +26,9 @@ public class TimedPlaybackService {
      * @return the timedPlayback if found
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-    public Optional<TimedPlayback> getTimedPlayback(long id) {
-        return timedPlaybackRepository.findById(id);
+    public TimedPlayback getTimedPlayback(long id) {
+        return timedPlaybackRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
     }
 
     /**
@@ -94,9 +95,10 @@ public class TimedPlaybackService {
         validateCondition(!timedPlayback.getName().isEmpty(), "TimedPlayback name must not be empty");
         validateCondition(timedPlayback.getStartTime() != null, "TimedPlayback must have start time");
         validateCondition(timedPlayback.getEndTime() != null, "TimedPlayback must have end time");
+        validateCondition(timedPlayback.getPlaylist() != null, "TimedPlayback must have a playlistId");
         validateCondition(timedPlayback.getStartTime().isBefore(timedPlayback.getEndTime()),
                 "Start time must be before end time");
-        playlistService.getPlaylist(timedPlayback.getPlaylist().getId())
+        playlistLookupService.getPlaylist(timedPlayback.getPlaylist().getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Playlist not found with id: " + timedPlayback.getPlaylist().getId()));
     }

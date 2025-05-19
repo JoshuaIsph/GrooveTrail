@@ -1,15 +1,45 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.ModeConfig;
-import at.qe.skeleton.model.ModeType;
+import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.repositories.ModeConfigRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 @Service
 public class ModeConfigService {
 
-    public ModeConfigService() {
+    private final ModeConfigRepository modeConfigRepository;
+    private final TimedPlaybackService timedPlaybackService;
+
+    public ModeConfigService(ModeConfigRepository modeConfigRepository, TimedPlaybackService timedPlaybackService) {
+        this.modeConfigRepository = modeConfigRepository;
+        this.timedPlaybackService = timedPlaybackService;
+    }
+
+    /**
+     * Get specific modeConfig by ID
+     * @param id the ID of the modeConfig
+     * @return the modeConfig if found
+     */
+    public ModeConfig getModeConfig(Long id) {
+        return modeConfigRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("ModeConfig with ID " + id + " not found"));
+    }
+
+    /**
+     * Saves a modeConfig
+     *
+     * @param modeConfig the modeConfig to save
+     * @return the saved modeConfig
+     */
+    public ModeConfig saveModeConfig(ModeConfig modeConfig) {
+        validateModeConfig(modeConfig);
+        return modeConfigRepository.save(modeConfig);
     }
 
     /**
@@ -25,85 +55,48 @@ public class ModeConfigService {
         existing.setEcoTimeout(updated.getEcoTimeout());
         existing.setEco(updated.isEco());
         existing.setNightMode(updated.isNightMode());
-        existing.setTimedPlayback(updated.isTimedPlayback());
         existing.setNightStartTime(updated.getNightStartTime());
         existing.setNightEndTime(updated.getNightEndTime());
+        existing.setAssignedTimedPlaybacks(updated.getAssignedTimedPlaybacks());
         validateModeConfig(existing);
 
         return existing;
     }
 
     /**
-     * Update the active mode configuration of a ModeConfig
+     * Assign TimedPlayback to a ModeConfig
      *
-     * @param config   the ModeConfig to update the mode settings of
-     * @param modeType the mode type to activate
-     * @return the updated ModeConfig
+     * @param configId the ID of the ModeConfig
+     * @param timedPlaybackId the ID of the TimedPlayback
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
-    public ModeConfig enableMode(ModeConfig config, ModeType modeType) {
-        if (config == null) {
-            throw new InvalidEntityException("No mode configuration available");
+    public void assignTimedPlayback(Long configId, Long timedPlaybackId) {
+        ModeConfig existing = getModeConfig(configId);
+        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(timedPlaybackId);
+        List<TimedPlayback> assignedTimedPlaybacks = existing.getAssignedTimedPlaybacks();
+        if (assignedTimedPlaybacks.contains(timedPlayback)) {
+            throw new InvalidEntityException("TimedPlayback with ID " + timedPlayback.getId() + " is already assigned to this ModeConfig");
         }
-
-        switch (modeType) {
-            case ECO -> config.setEco(true);
-            case NIGHT -> config.setNightMode(true);
-            case TIMED -> config.setTimedPlayback(true);
-            case DEFAULT -> {
-                config.setEco(false);
-                config.setNightMode(false);
-                config.setTimedPlayback(false);
-                // disable all modes when entering default mode
-            }
-        }
-        validateModeConfig(config);
-        return config;
+        assignedTimedPlaybacks.add(timedPlayback);
+        existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
+        saveModeConfig(existing);
     }
 
     /**
-     * Update the active mode configuration of a ModeConfig
+     * Unassign a TimedPlayback from a ModeConfig
      *
-     * @param config   the ModeConfig to update the mode settings of
-     * @param modeType the mode type to deactivate
-     * @return the updated ModeConfig
+     * @param configId the ID of the ModeConfig
+     * @param timedPlaybackId the ID of the TimedPlayback
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
-    public ModeConfig disableMode(ModeConfig config, ModeType modeType) {
-        if (config == null) {
-            throw new InvalidEntityException("No mode configuration available");
+    public void unassignTimedPlayback(Long configId, Long timedPlaybackId) {
+        ModeConfig existing = getModeConfig(configId);
+        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(timedPlaybackId);
+        List<TimedPlayback> assignedTimedPlaybacks = existing.getAssignedTimedPlaybacks();
+        if (!assignedTimedPlaybacks.contains(timedPlayback)) {
+            throw new InvalidEntityException("TimedPlayback with ID " + timedPlayback.getId() + " is not assigned to this ModeConfig");
         }
-
-        switch (modeType) {
-            case ECO -> config.setEco(false);
-            case NIGHT -> config.setNightMode(false);
-            case TIMED -> config.setTimedPlayback(false);
-            default -> {
-                // Do nothing
-            }
-        }
-        validateModeConfig(config);
-        return config;
-    }
-
-    /**
-     * Set the current mode configuration
-     *
-     * @param config the ModeConfig to set the modes
-     * @return the current mode configuration
-     */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
-    public ModeConfig setModes(ModeConfig config, boolean eco, boolean nightMode, boolean timedPlayback) {
-        if (config == null) {
-            throw new InvalidEntityException("No mode configuration available");
-        }
-
-        config.setEco(eco);
-        config.setNightMode(nightMode);
-        config.setTimedPlayback(timedPlayback);
-
-        validateModeConfig(config);
-        return config;
+        assignedTimedPlaybacks.remove(timedPlayback);
+        existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
+        saveModeConfig(existing);
     }
 
     /**
@@ -113,20 +106,8 @@ public class ModeConfigService {
      */
     private void validateModeConfig(ModeConfig config) {
         validateCondition(config != null, "ModeConfig must not be null");
-
-        // Validate eco mode settings
-        if (config.isEco()) {
-            validateCondition(config.getEcoTimeout() != null, "EcoTimeout must not be null when Eco mode is enabled");
-            validateCondition(config.getEcoTimeout() > 0, "EcoTimeout must be positive when Eco mode is enabled");
-        }
-
-        // Validate night mode settings
-        if (config.isNightMode()) {
-            validateCondition(config.getNightStartTime() != null,
-                    "Night start time must not be null when Night mode is enabled");
-            validateCondition(config.getNightEndTime() != null,
-                    "Night end time must not be null when Night mode is enabled");
-        }
+        validateCondition(!(config.isNightMode() && (config.getNightStartTime() == null)), "Night start time must not be null when Night mode is enabled");
+        validateCondition(!(config.isNightMode() && (config.getNightEndTime() == null)), "Night end time must not be null when Night mode is enabled");
     }
 
     /**

@@ -5,6 +5,7 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.repositories.UserxRepository;
 import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
 import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -18,6 +19,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Set;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -42,10 +44,13 @@ public class NetControllerIntegrationTest {
     private NetService netService;
 
     @Autowired
-    private TimedPlaybackService timeframeService;
+    private TimedPlaybackService timedPlaybackService;
 
     @Autowired
     private UserxRepository userxRepository;
+
+    @Autowired
+    private PlaylistService playlistService;
 
     private static final String BASE_URL = "/api/nets";
     private static final String NAME = "Test Net";
@@ -70,29 +75,34 @@ public class NetControllerIntegrationTest {
         return userxService.saveUser(user);
     }
 
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
     ModeConfig createModeConfig(ModeType mode, int timeout, TimedPlayback timed, TimedPlayback night) {
         ModeConfig config = new ModeConfig();
-        config.setActiveMode(mode);
         config.setEcoTimeout(timeout);
-        config.setNightTimeframe(night);
-        config.setSelectedTimedTimeframe(timed);
         return config;
     }
 
-    TimedPlayback createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime) {
+    TimedPlayback createTimeframe(String name, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timeframe = new TimedPlayback();
         timeframe.setName(name);
-        timeframe.setMode(type);
         timeframe.setStartTime(startTime);
         timeframe.setEndTime(endTime);
-        return timeframeService.saveTimeframe(timeframe);
+        timeframe.setPlaylist(createPlaylist("Test Playlist", "Test Playlist Desc", State.PUBLIC));
+        return timedPlaybackService.saveTimedPlayback(timeframe);
     }
 
     Net createNet(String name) {
-        TimedPlayback timedTimeframe = createTimeframe(TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME),
+        TimedPlayback timedTimeframe = createTimeframe(TIMED_NAME, LocalTime.parse(START_TIME),
                 LocalTime.parse(END_TIME));
         timedId = timedTimeframe.getId();
-        TimedPlayback nightTimeframe = createTimeframe(NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME),
+        TimedPlayback nightTimeframe = createTimeframe(NIGHT_NAME, LocalTime.parse(START_TIME),
                 LocalTime.parse(END_TIME));
         nightId = nightTimeframe.getId();
         ModeConfig modeConfig = createModeConfig(ModeType.TIMED, 100, timedTimeframe, nightTimeframe);
@@ -161,20 +171,15 @@ public class NetControllerIntegrationTest {
     void testUpdateNet() throws Exception {
         final String UPDATED_NAME = "Updated Net Name";
 
-        ModeConfigDTO configDto = new ModeConfigDTO(ModeType.DEFAULT, 0, timedId, nightId);
-        CurrentModeConfigDTO currentDto = new CurrentModeConfigDefaultDTO();
-        NetDTO updateDto = new NetDTO(testNetId, UPDATED_NAME, configDto, currentDto);
+        ModeConfigDTO configDto = new ModeConfigDTO(0, true, true, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
+        NetDTO updateDto = new NetDTO(testNetId, UPDATED_NAME, configDto);
 
         mockMvc.perform(put(BASE_URL + "/" + testNetId)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(updateDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(testNetId))
-                .andExpect(jsonPath("$.name").value(UPDATED_NAME))
-                .andExpect(jsonPath("$.modeConfig.activeMode").value(ModeType.DEFAULT.name()))
-                .andExpect(jsonPath("$.modeConfig.timeout").value(0))
-                .andExpect(jsonPath("$.modeConfig.nightTimeframeId").value(nightId))
-                .andExpect(jsonPath("$.modeConfig.timedTimeframeId").value(timedId));
+                .andExpect(jsonPath("$.name").value(UPDATED_NAME));
     }
 
     @Test

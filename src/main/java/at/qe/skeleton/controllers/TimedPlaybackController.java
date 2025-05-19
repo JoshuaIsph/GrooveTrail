@@ -14,7 +14,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -50,8 +49,7 @@ public class TimedPlaybackController {
     @ApiResponse(responseCode = "404", description = "TimedPlayback not found.")
     @GetMapping("/{id}")
     public ResponseEntity<TimedPlaybackDTO> getTimedPlaybackById(@PathVariable Long id) {
-        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(id)
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(id);
         return ResponseEntity.ok(timedPlaybackMapper.mapTo(timedPlayback));
     }
 

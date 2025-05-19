@@ -1,16 +1,10 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.exceptions.EntityNotFoundException;
-import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.mappers.CurrentModeConfigMapper;
-import at.qe.skeleton.mappers.ModeConfigMapper;
-import at.qe.skeleton.mappers.NetCreateMapper;
-import at.qe.skeleton.mappers.NetMapper;
-import at.qe.skeleton.model.ModeConfig;
+import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.Net;
-import at.qe.skeleton.model.Userx;
-import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.*;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -19,10 +13,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Set;
 
 @Tag(name = "Net Controller")
 @RestController
@@ -32,19 +24,19 @@ public class NetController {
     private final NetService netService;
     private final NetMapper netMapper;
     private final NetCreateMapper netCreateMapper;
-    private final ModeConfigMapper modeConfigMapper;
+    private final ModeConfigService modeConfigService;
 
     @Autowired
     public NetController(
             NetService netService,
             NetMapper netMapper,
             NetCreateMapper netCreateMapper,
-            ModeConfigMapper modeConfigMapper
+            ModeConfigService modeConfigService
     ) {
         this.netService = netService;
         this.netMapper = netMapper;
         this.netCreateMapper = netCreateMapper;
-        this.modeConfigMapper = modeConfigMapper;
+        this.modeConfigService = modeConfigService;
     }
 
     @Operation(summary = "Get all nets", description = "Get all existing nets.")
@@ -85,28 +77,6 @@ public class NetController {
         return ResponseEntity.status(HttpStatus.CREATED).body(netMapper.mapTo(net));
     }
 
-    //redundant?
-    @Operation(summary = "Update a net", description = "Update an existing net.")
-    @ApiResponse(responseCode = "200", description = "Net updated.")
-    @ApiResponse(responseCode = "400", description = "Invalid input.")
-    @ApiResponse(responseCode = "404", description = "Net not found.")
-    @PutMapping("/{id}/mode")
-    public ResponseEntity<NetDTO> updateModeConfig(@PathVariable Long id, @RequestBody ModeConfigDTO dto) {
-        ModeConfig config = modeConfigMapper.mapFrom(dto);
-        Net updated = netService.updateModeConfig(id, config);
-        return ResponseEntity.status(HttpStatus.CREATED).body(netMapper.mapTo(updated));
-    }
-
-    @Operation(summary = "Update a nets active mode", description = "Update an existing nets active mode.")
-    @ApiResponse(responseCode = "200", description = "Net active mode updated.")
-    @ApiResponse(responseCode = "400", description = "Invalid input.")
-    @ApiResponse(responseCode = "404", description = "Net not found.")
-    @PatchMapping("/{id}/activeMode")
-    public ResponseEntity<NetDTO> updateActiveMode(@PathVariable Long id, @RequestBody ModeRequestDTO requested) {
-        Net updated = netService.updateActiveMode(id, requested.mode());
-        return ResponseEntity.ok(netMapper.mapTo(updated));
-    }
-
     @Operation(summary = "Update a net", description = "Update an existing net.")
     @ApiResponse(responseCode = "200", description = "Net updated.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -116,6 +86,28 @@ public class NetController {
         Net net = netMapper.mapFrom(dto);
         Net updated = netService.updateNet(id, net);
         return ResponseEntity.ok(netMapper.mapTo(updated));
+    }
+
+    @Operation(summary = "Assign a timedPlayback to a net", description = "Assign a timedPlayback to an existing net.")
+    @ApiResponse(responseCode = "200", description = "Net updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @PostMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
+    public ResponseEntity<NetDTO> addTimedPlayback(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
+        Long configId = netService.getNet(netId).getId();
+        modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
+        return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
+    }
+
+    @Operation(summary = "Unassign a timedPlayback from a net", description = "Unassign a timedPlayback from an existing net.")
+    @ApiResponse(responseCode = "200", description = "Net updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @DeleteMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
+    public ResponseEntity<NetDTO> removeTimedPlayback(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
+        Long configId = netService.getNet(netId).getId();
+        modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
+        return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }
 
     @Operation(summary = "Add a member to a net", description = "Add a member to a net.")

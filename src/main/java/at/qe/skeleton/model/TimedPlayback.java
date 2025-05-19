@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import java.time.LocalTime;
 
 @Entity
+@Table(name = "timed_playback")
 public class TimedPlayback {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

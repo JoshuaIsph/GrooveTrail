@@ -152,18 +152,19 @@ public class NetServiceTest {
     @Test
     void testUpdateNetAsSystemAdmin() {
         final String NAME_NEW = "Updated Net Name";
-        Net existing = netService.getNet(testNetId);
-        Net newNet = createNet(NAME_NEW, new ModeConfig());
-        Net updated = netService.updateNet(existing.getId(), newNet);
+        Net update = netService.getNet(testNetId);
+        update.setName(NAME_NEW);
+        Net updated = netService.updateNet(update.getId(), update);
         assertEquals(NAME_NEW, updated.getName());
     }
 
     @Test
     void testUpdateNetAsMember() {
         final String NAME_NEW = "Updated Net Name";
-        Net newNet = createNet(NAME_NEW, new ModeConfig());
+        Net update = netService.getNet(testNetId);
         authenticateAs("user1", "NET_ADMIN");
-        Net updated = netService.updateNet(testNetId, newNet);
+        update.setName(NAME_NEW);
+        Net updated = netService.updateNet(testNetId, update);
         assertEquals(NAME_NEW, updated.getName());
     }
 

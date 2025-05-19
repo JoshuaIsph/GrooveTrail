@@ -10,13 +10,11 @@ import java.util.stream.Collectors;
 
 @Component
 public class NetMapper implements DTOMapper<Net, NetDTO>{
-    private final CurrentModeConfigMapper currentModeConfigMapper;
     private final ModeConfigMapper modeConfigMapper;
     private final NetService netService;
     private final UserxMapper userxMapper;
 
-    public NetMapper(CurrentModeConfigMapper currentModeConfigMapper, ModeConfigMapper modeConfigMapper, NetService netService, UserxMapper userxMapper) {
-        this.currentModeConfigMapper = currentModeConfigMapper;
+    public NetMapper(ModeConfigMapper modeConfigMapper, NetService netService, UserxMapper userxMapper) {
         this.modeConfigMapper = modeConfigMapper;
         this.netService = netService;
         this.userxMapper = userxMapper;
@@ -26,8 +24,7 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
         return new NetDTO(
                 net.getId(),
                 net.getName(),
-                modeConfigMapper.mapTo(net.getModeConfig()),
-                currentModeConfigMapper.mapTo(net.getModeConfig())
+                modeConfigMapper.mapTo(net.getModeConfig())
         );
     }
 

@@ -1,12 +1,13 @@
 package at.qe.skeleton.dtos;
 
 import java.time.LocalTime;
+import java.util.List;
 
 public record ModeConfigDTO(
                 Integer timeout,
                 boolean eco,
                 boolean nightMode,
-                boolean timedPlayback,
                 LocalTime nightStartTime,
-                LocalTime nightEndTime) {
-}
+                LocalTime nightEndTime,
+                List<TimedPlaybackDTO> assignedTimedPlaybacks
+) {}
