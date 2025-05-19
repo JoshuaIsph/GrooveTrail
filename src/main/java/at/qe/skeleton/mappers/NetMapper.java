@@ -39,6 +39,7 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
     @Override
     public Net mapFrom(NetDTO dto) {
         Net net = new Net();
+        net.setId(dto.id());
         net.setName(dto.name());
         net.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));
         return net;

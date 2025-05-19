@@ -93,8 +93,8 @@ public class NetController {
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @PostMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
-    public ResponseEntity<NetDTO> addTimedPlayback(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
-        Long configId = netService.getNet(netId).getId();
+    public ResponseEntity<NetDTO> assignTimedPlaybackToNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
+        Long configId = netService.getNet(netId).getModeConfig().getId();
         modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }
@@ -104,8 +104,8 @@ public class NetController {
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @DeleteMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
-    public ResponseEntity<NetDTO> removeTimedPlayback(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
-        Long configId = netService.getNet(netId).getId();
+    public ResponseEntity<NetDTO> unassignTimedPlaybackFromNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
+        Long configId = netService.getNet(netId).getModeConfig().getId();
         modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }

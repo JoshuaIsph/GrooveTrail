@@ -98,20 +98,25 @@ WITH new_config AS (
 INSERT INTO net (name, mode_config_id)
 SELECT 'test net', id FROM new_config;
 
-WITH existing_cluster AS (
-    SELECT id FROM cluster WHERE name = 'Test EcoCluster'
+-- 1. Create ModeConfig
+WITH new_config AS (
+    INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
+        VALUES (300, '22:00:00', '06:00:00', false, false)
+        RETURNING id
 )
-INSERT INTO cluster (name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, default_playlist_id)
+
+-- 2. Create Cluster
+INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id)
 SELECT
     'Test EcoCluster',
-    'ECO',
-    100,
-    CURRENT_TIMESTAMP,
-    CURRENT_TIMESTAMP,
-    (SELECT id FROM playlist WHERE name = 'test playlist'),
     (SELECT id FROM net WHERE name = 'test net'),
-    (SELECT id FROM playlist WHERE name = 'test playlist')
-WHERE NOT EXISTS (SELECT 1 FROM existing_cluster);
+    (SELECT id FROM playlist WHERE name = 'test playlist'),
+    new_config.id
+FROM new_config
+WHERE NOT EXISTS (
+    SELECT 1 FROM cluster WHERE name = 'Test EcoCluster'
+);
+
 
 
 INSERT INTO raspberry (address, web_app_lp, cluster_id) VALUES ('127.0.0.1', 1,(SELECT id FROM cluster WHERE name = 'Test EcoCluster'))

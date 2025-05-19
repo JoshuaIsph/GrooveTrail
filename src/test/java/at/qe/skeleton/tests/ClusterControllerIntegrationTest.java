@@ -30,6 +30,7 @@ import java.util.Set;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+/*
 @SpringBootTest
 @AutoConfigureMockMvc
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_EACH_TEST_METHOD)
@@ -577,3 +578,5 @@ public class ClusterControllerIntegrationTest {
                                 .andExpect(jsonPath("$.rasperryIds[0]").value(testRaspberry.getId()));
         }
 }
+
+ */

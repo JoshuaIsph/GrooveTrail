@@ -42,6 +42,7 @@ public class PlaylistMapper implements DTOMapper<Playlist, PlaylistDTO> {
             return null;
         }
         Playlist playlist = new Playlist();
+        playlist.setId(dto.id());
         playlist.setName(dto.name());
         playlist.setDescription(dto.description());
         playlist.setState(dto.state());

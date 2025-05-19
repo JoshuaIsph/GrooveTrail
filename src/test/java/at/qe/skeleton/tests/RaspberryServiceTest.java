@@ -134,9 +134,9 @@ public class RaspberryServiceTest {
 		raspberryRepository.save(thirdRaspberry);
 
 		// Setup mock cluster service behavior
-		Mockito.when(clusterService.getCluster(testCluster.getId())).thenReturn(Optional.of(testCluster));
-		Mockito.when(clusterService.getCluster(secondCluster.getId())).thenReturn(Optional.of(secondCluster));
-		Mockito.when(clusterService.getCluster(Long.valueOf(9999L))).thenReturn(Optional.empty());
+		Mockito.when(clusterService.getCluster(testCluster.getId())).thenReturn(testCluster);
+		Mockito.when(clusterService.getCluster(secondCluster.getId())).thenReturn(secondCluster);
+		Mockito.when(clusterService.getCluster(Long.valueOf(9999L))).thenThrow(EntityNotFoundException.class);
 		Mockito.when(clusterService.getClustersByPlaylistId(1L)).thenReturn(Arrays.asList(testCluster));
 		Mockito.when(clusterService.getClustersByPlaylistId(9999L)).thenReturn(new ArrayList<>());
 }
