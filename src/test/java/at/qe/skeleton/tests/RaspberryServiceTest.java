@@ -5,6 +5,7 @@ import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.ClusterService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -62,12 +63,23 @@ public class RaspberryServiceTest {
 	@Autowired
 	private UserxRepository userxRepository;
 
+	@Autowired
+	private PlaylistService playlistService;
+
 	private Raspberry testRaspberry;
 	private Cluster testCluster;
 	private Playlist testPlaylist;
 	private Raspberry secondRaspberry;
 	private Cluster secondCluster;
 	private Raspberry thirdRaspberry;
+
+	Playlist createPlaylist(String name, String description, State state) {
+		Playlist playlist = new Playlist();
+		playlist.setName(name);
+		playlist.setDescription(description);
+		playlist.setState(state);
+		return playlistService.savePlaylist(playlist);
+	}
 
 	@BeforeEach
 	public void setupData() {
@@ -80,6 +92,7 @@ public class RaspberryServiceTest {
 		// Create test net
 		Net net = new Net();
 		net.setName("testNet");
+		net.setDefaultPlaylist(createPlaylist("testPlaylist", "desc", State.PUBLIC));
 		netRepository.save(net);
 
 		String username = "user1"; // This matches the @WithMockUser annotation
@@ -350,7 +363,7 @@ public class RaspberryServiceTest {
 	}
 
 	@Test
-	@WithMockUser(username = "user", authorities = { "NET_USER" })
+	@WithMockUser(username = "user1", authorities = { "NET_USER" })
 	public void testUnauthorizedAccess() {
 		assertThrows(AccessDeniedException.class, () -> raspberryService.getAllRaspberries(),
 				"NET_USER should not be able to access raspberry list");

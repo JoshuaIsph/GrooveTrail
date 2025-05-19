@@ -95,8 +95,11 @@ WITH new_config AS (
         VALUES (300, '22:00:00', '06:00:00', false, false)
         RETURNING id
 )
-INSERT INTO net (name, mode_config_id)
-SELECT 'test net', id FROM new_config;
+INSERT INTO net (name, default_playlist_id, mode_config_id)
+SELECT
+    'test net',
+    (SELECT id FROM playlist WHERE name = 'test playlist'),
+    id FROM new_config;
 
 -- 1. Create ModeConfig
 WITH new_config AS (

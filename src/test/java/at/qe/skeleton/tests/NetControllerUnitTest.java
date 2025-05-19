@@ -46,6 +46,7 @@ public class NetControllerUnitTest {
     private Net testNet;
     private NetDTO testNetDTO;
     private NetCreateDTO testNetCreateDTO;
+    private PlaylistDTO testPlaylistDTO;
     private UserxDTO memberDTO;
 
     private static final String BASE_URL = "/api/nets";
@@ -89,8 +90,9 @@ public class NetControllerUnitTest {
     void setup() {
         testNet = createNet(NET_NAME, ID);
         ModeConfigDTO modeConfigDto = new ModeConfigDTO( 100, true, true, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
-        testNetDTO = new NetDTO(1L, NET_NAME, modeConfigDto);
-        testNetCreateDTO = new NetCreateDTO(NET_NAME);
+        testPlaylistDTO = new PlaylistDTO(1L, "Test", "Test", State.PUBLIC, null);
+        testNetDTO = new NetDTO(1L, NET_NAME, modeConfigDto, testPlaylistDTO, testPlaylistDTO);
+        testNetCreateDTO = new NetCreateDTO(NET_NAME, 1L);
 
         memberDTO = new UserxDTO(
                 ID_MEMBER,

@@ -77,6 +77,8 @@ public class  NetService {
         Net existing = getNet(id);
         existing.setName(updated.getName());
         existing.setModeConfig(updated.getModeConfig());
+        existing.setDefaultPlaylist(updated.getDefaultPlaylist());
+        existing.setCurrentPlaylist(updated.getCurrentPlaylist());
         validateNet(existing);
         return netRepository.save(existing);
     }

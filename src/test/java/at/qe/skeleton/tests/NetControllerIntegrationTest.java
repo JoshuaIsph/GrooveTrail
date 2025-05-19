@@ -62,6 +62,7 @@ public class NetControllerIntegrationTest {
     private Long testNetId;
     private Long timedId;
     private Long nightId;
+    private PlaylistDTO playlistDTO;
     @Autowired
     private UserxService userxService;
 
@@ -109,6 +110,7 @@ public class NetControllerIntegrationTest {
         Net net = new Net();
         net.setName(name);
         net.setModeConfig(modeConfig);
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Desc", State.PUBLIC));
         return netService.saveNet(net);
     }
 
@@ -119,6 +121,7 @@ public class NetControllerIntegrationTest {
 
         Net testNet = createNet(NAME);
         testNetId = testNet.getId();
+        playlistDTO = new PlaylistDTO(1L, NAME, NAME, State.PUBLIC, null);
     }
 
     @Test
@@ -157,7 +160,7 @@ public class NetControllerIntegrationTest {
     @Test
     void testCreateNet() throws Exception {
         final String NAME_NEW = "New Net";
-        NetCreateDTO dto = new NetCreateDTO(NAME_NEW);
+        NetCreateDTO dto = new NetCreateDTO(NAME_NEW, 1L);
 
         mockMvc.perform(post(BASE_URL)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -172,7 +175,7 @@ public class NetControllerIntegrationTest {
         final String UPDATED_NAME = "Updated Net Name";
 
         ModeConfigDTO configDto = new ModeConfigDTO(0, true, true, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
-        NetDTO updateDto = new NetDTO(testNetId, UPDATED_NAME, configDto);
+        NetDTO updateDto = new NetDTO(testNetId, UPDATED_NAME, configDto, playlistDTO, playlistDTO);
 
         mockMvc.perform(put(BASE_URL + "/" + testNetId)
                 .contentType(MediaType.APPLICATION_JSON)
