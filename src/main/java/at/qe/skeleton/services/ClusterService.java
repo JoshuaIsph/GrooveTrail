@@ -34,8 +34,10 @@ public class ClusterService {
 	 * @return the cluster if found
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	public Optional<Cluster> getCluster(Long id) {
-		return clusterRepository.findById(id);
+	public Cluster getCluster(Long id) {
+
+		return clusterRepository.findById(id)
+				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
 	}
 
 	/**
@@ -98,28 +100,12 @@ public class ClusterService {
 		Cluster existingCluster = clusterRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
 
+		validateCluster(clusterDetails);
 		existingCluster.setName(clusterDetails.getName());
-		existingCluster.setNet(clusterDetails.getNet());
 		existingCluster.setDefaultPlaylist(clusterDetails.getDefaultPlaylist());
+		existingCluster.setCurrentPlaylist(clusterDetails.getCurrentPlaylist());
+		existingCluster.setModeConfig(clusterDetails.getModeConfig());
 		existingCluster.setRaspberries(clusterDetails.getRaspberries());
-
-		if (existingCluster instanceof EcoCluster && clusterDetails instanceof EcoCluster) {
-			((EcoCluster) existingCluster).setTimeoutDuration(((EcoCluster) clusterDetails).getTimeoutDuration());
-		} else if (existingCluster instanceof TimedPlaybackCluster existingTimedCluster
-				&& clusterDetails instanceof TimedPlaybackCluster detailsTimedCluster) {
-			existingTimedCluster.setStartTime(detailsTimedCluster.getStartTime());
-			existingTimedCluster.setEndTime(detailsTimedCluster.getEndTime());
-			if (detailsTimedCluster.getTimedPlaylist() != null) { // TODO if we migrate to NULLABLE = false for
-																	// timedPlaylist
-				Playlist timedPlaylist = playlistLookupService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
-						.orElseThrow(() -> new EntityNotFoundException(
-								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId()
-										+ " not found"));
-				existingTimedCluster.setTimedPlaylist(timedPlaylist);
-			}
-		} else if (!existingCluster.getClass().equals(clusterDetails.getClass())) {
-			throw new InvalidEntityException("Cannot change cluster type when updating");
-		}
 
 		return clusterRepository.save(existingCluster);
 	}

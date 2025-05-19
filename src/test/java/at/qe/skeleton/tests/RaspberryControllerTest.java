@@ -73,6 +73,7 @@ public class RaspberryControllerTest {
 
         Net net = new Net();
         net.setName("Test Net");
+        net.setDefaultPlaylist(createPlaylist(NAME_PL_DEFAULT, DESC_PL_DEFAULT));
         net = netRepository.save(net);
 
         Playlist defaultPlaylist = createPlaylist(NAME_PL_DEFAULT, DESC_PL_DEFAULT);

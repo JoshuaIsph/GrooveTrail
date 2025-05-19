@@ -2,44 +2,78 @@ package at.qe.skeleton.model;
 
 import jakarta.persistence.*;
 
+import java.time.LocalTime;
 import java.util.List;
 
-@Embeddable
+@Entity
 public class ModeConfig {
-    @Enumerated(EnumType.STRING)
-    private ModeType activeMode = ModeType.DEFAULT;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     private Integer ecoTimeout;
 
-    @ManyToOne
-    @JoinColumn(name = "night_timeframe_id")
-    private Timeframe nightTimeframe;
-    @ManyToOne
-    @JoinColumn(name = "selected_timed_timeframe_id")
-    private Timeframe selectedTimedTimeframe;
+    private LocalTime nightStartTime;
 
-    public Timeframe getSelectedTimedTimeframe() {
-        return selectedTimedTimeframe;
+    private LocalTime nightEndTime;
+
+    private boolean isEco;
+
+    private boolean isNightMode;
+
+    @OneToMany
+    private List<TimedPlayback> assignedTimedPlaybacks;
+
+    public Long getId() {
+        return id;
     }
-    public void setSelectedTimedTimeframe(Timeframe selectedTimedTimeframe) {
-        this.selectedTimedTimeframe = selectedTimedTimeframe;
-    }
-    public ModeType getActiveMode() {
-        return activeMode;
-    }
-    public void setActiveMode(ModeType activeMode) {
-        this.activeMode = activeMode;
-    }
+
     public Integer getEcoTimeout() {
         return ecoTimeout;
     }
+
     public void setEcoTimeout(Integer ecoTimeout) {
         this.ecoTimeout = ecoTimeout;
     }
-    public Timeframe getNightTimeframe() {
-        return nightTimeframe;
+
+    public boolean isEco() {
+        return isEco;
     }
-    public void setNightTimeframe(Timeframe nightTimeframe) {
-        this.nightTimeframe = nightTimeframe;
+
+    public void setEco(boolean eco) {
+        isEco = eco;
+    }
+
+    public boolean isNightMode() {
+        return isNightMode;
+    }
+
+    public void setNightMode(boolean nightMode) {
+        isNightMode = nightMode;
+    }
+
+    public List<TimedPlayback> getAssignedTimedPlaybacks() {
+        return assignedTimedPlaybacks;
+    }
+
+    public void setAssignedTimedPlaybacks(List<TimedPlayback> assignedTimedPlaybacks) {
+        this.assignedTimedPlaybacks = assignedTimedPlaybacks;
+    }
+
+    public LocalTime getNightStartTime() {
+        return nightStartTime;
+    }
+
+    public void setNightStartTime(LocalTime nightStarTime) {
+        this.nightStartTime = nightStarTime;
+    }
+
+    public LocalTime getNightEndTime() {
+        return nightEndTime;
+    }
+
+    public void setNightEndTime(LocalTime nightEndTime) {
+        this.nightEndTime = nightEndTime;
     }
 }

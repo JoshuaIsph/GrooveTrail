@@ -79,9 +79,7 @@ public class RaspberryService {
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	public List<Raspberry> getRaspberriesByCluster(Long clusterId) {
 
-		clusterService.getCluster(clusterId)
-				.orElseThrow(() -> new EntityNotFoundException(
-						"Cluster with ID " + clusterId + " not found"));
+		clusterService.getCluster(clusterId);
 
 		return raspberryRepository.findByClusterId(clusterId);
 	}
@@ -119,9 +117,7 @@ public class RaspberryService {
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	public Optional<Raspberry> getRaspberryByIdAndClusterId(Long id, Long clusterId) {
 
-		clusterService.getCluster(clusterId)
-				.orElseThrow(() -> new EntityNotFoundException(
-						"Cluster with ID " + clusterId + " not found"));
+		clusterService.getCluster(clusterId);
 
 		return raspberryRepository.findByIdAndClusterId(id, clusterId);
 	}
@@ -253,9 +249,7 @@ public class RaspberryService {
 					"Raspberry must be assigned to a cluster");
 		}
 
-		clusterService.getCluster(raspberry.getCluster().getId())
-				.orElseThrow(() -> new EntityNotFoundException(
-						"Referenced cluster does not exist"));
+		clusterService.getCluster(raspberry.getCluster().getId());
 
 		// place holder for any real validation logic if available
 		if (raspberry.getWebAppLp() <= 0) {

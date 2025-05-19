@@ -42,6 +42,7 @@ import java.util.Optional;
  * University of Innsbruck.
  */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
 @AutoConfigureMockMvc
 public class AdminControllerTest {
 
@@ -90,7 +91,6 @@ public class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void getAllUsers() throws Exception {
         Long id = 1L;
         String username = "testUser";
@@ -113,7 +113,6 @@ public class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void getUserUserExists() throws Exception {
         Long id = 1L;
         String username = "testUser";
@@ -132,7 +131,6 @@ public class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void getUserUserDoesNotExist() throws Exception {
         Mockito.when(userService.loadUser(1L)).thenReturn(Optional.empty());
 
@@ -141,7 +139,6 @@ public class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void createUserValidInput() throws Exception {
         Long id = 1L;
         String username = "newUser";
@@ -173,7 +170,6 @@ public class AdminControllerTest {
     }
     
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void deleteUserUserExists() throws Exception {
         Long id = 1L;
         String username = "newUser";
@@ -189,7 +185,6 @@ public class AdminControllerTest {
     }
 
     @Test
-    @WithMockUser(username = "admin", authorities = {"ADMIN"})
     void deleteUserUserDoesNotExist() throws Exception {
         Long id = 1L;
         Mockito.when(userService.loadUser(id)).thenReturn(Optional.empty());

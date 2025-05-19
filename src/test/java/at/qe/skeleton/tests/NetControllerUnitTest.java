@@ -27,7 +27,7 @@ import java.util.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser(username = "user1", authorities = {"NET_USER"})
+@WithMockUser(username = "user1", authorities = { "NET_USER" })
 public class NetControllerUnitTest {
 
     @Autowired
@@ -46,6 +46,7 @@ public class NetControllerUnitTest {
     private Net testNet;
     private NetDTO testNetDTO;
     private NetCreateDTO testNetCreateDTO;
+    private PlaylistDTO testPlaylistDTO;
     private UserxDTO memberDTO;
 
     private static final String BASE_URL = "/api/nets";
@@ -57,28 +58,26 @@ public class NetControllerUnitTest {
     private static final String START_TIME = "10:00";
     private static final String END_TIME = "12:00";
 
-
-    ModeConfig createModeConfig(ModeType mode, int timeout, Timeframe timed, Timeframe night) {
+    ModeConfig createModeConfig(ModeType mode, int timeout, TimedPlayback timed, TimedPlayback night) {
         ModeConfig config = new ModeConfig();
-        config.setActiveMode(mode);
         config.setEcoTimeout(timeout);
-        config.setNightTimeframe(night);
-        config.setSelectedTimedTimeframe(timed);
         return config;
     }
 
-    Timeframe createTimeframe(Long id, String name, ModeType type, LocalTime startTime, LocalTime endTime ) {
-        Timeframe timeframe = new Timeframe();
+    TimedPlayback createTimeframe(Long id, String name, ModeType type, LocalTime startTime, LocalTime endTime) {
+        TimedPlayback timeframe = new TimedPlayback();
         timeframe.setId(id);
         timeframe.setName(name);
-        timeframe.setMode(type);
         timeframe.setStartTime(startTime);
         timeframe.setEndTime(endTime);
         return timeframe;
     }
+
     Net createNet(String name, Long id) {
-        Timeframe timedTimeframe = createTimeframe(1L, TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        Timeframe nightTimeframe = createTimeframe(2L, NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        TimedPlayback timedTimeframe = createTimeframe(1L, TIMED_NAME, ModeType.TIMED, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
+        TimedPlayback nightTimeframe = createTimeframe(2L, NIGHT_NAME, ModeType.NIGHT, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
         ModeConfig modeConfig = createModeConfig(ModeType.TIMED, 100, timedTimeframe, nightTimeframe);
         Net net = new Net();
         net.setId(id);
@@ -90,10 +89,10 @@ public class NetControllerUnitTest {
     @BeforeEach
     void setup() {
         testNet = createNet(NET_NAME, ID);
-        ModeConfigDTO modeConfigDto = new ModeConfigDTO(ModeType.DEFAULT, 100, 1L, 2L);
-        CurrentModeConfigDTO currentModeConfigDto = new CurrentModeConfigDefaultDTO();
-        testNetDTO = new NetDTO(1L, NET_NAME, modeConfigDto, currentModeConfigDto);
-        testNetCreateDTO = new NetCreateDTO(NET_NAME);
+        ModeConfigDTO modeConfigDto = new ModeConfigDTO( 100, true, true, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
+        testPlaylistDTO = new PlaylistDTO(1L, "Test", "Test", true, State.PUBLIC, null);
+        testNetDTO = new NetDTO(1L, NET_NAME, modeConfigDto, testPlaylistDTO, testPlaylistDTO);
+        testNetCreateDTO = new NetCreateDTO(NET_NAME, 1L);
 
         memberDTO = new UserxDTO(
                 ID_MEMBER,
@@ -107,8 +106,7 @@ public class NetControllerUnitTest {
                 "newuser@example.com",
                 "+123456789",
                 true,
-                Set.of(UserxRole.NET_USER)
-        );
+                Set.of(UserxRole.NET_USER));
     }
 
     @Test
@@ -157,7 +155,6 @@ public class NetControllerUnitTest {
                 .andExpect(jsonPath("$.members[0].username").value("newuser"));
     }
 
-
     @Test
     void testCreateNet() throws Exception {
         Mockito.when(netCreateMapper.mapFrom(testNetCreateDTO)).thenReturn(testNet);
@@ -165,9 +162,9 @@ public class NetControllerUnitTest {
         Mockito.when(netMapper.mapTo(testNet)).thenReturn(testNetDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.post(BASE_URL)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(testNetCreateDTO))
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(testNetCreateDTO))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").value(ID))
                 .andExpect(jsonPath("$.name").value(NET_NAME));
@@ -180,10 +177,10 @@ public class NetControllerUnitTest {
         Mockito.when(netMapper.mapTo(testNet)).thenReturn(testNetDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.put(BASE_URL + "/" + ID)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(testNetDTO))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(testNetDTO))
 
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ID));
     }
@@ -196,7 +193,7 @@ public class NetControllerUnitTest {
         Mockito.when(netMapper.mapToWithMembers(testNet)).thenReturn(netWithMembersDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.post(BASE_URL + "/" + ID + "/members/" + ID_MEMBER)
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ID))
                 .andExpect(jsonPath("$.name").value(NET_NAME))
@@ -212,7 +209,7 @@ public class NetControllerUnitTest {
         Mockito.when(netMapper.mapToWithMembers(testNet)).thenReturn(netWithMembersDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.delete(BASE_URL + "/" + ID + "/members/" + ID_MEMBER)
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ID))
                 .andExpect(jsonPath("$.name").value(NET_NAME))
@@ -220,12 +217,10 @@ public class NetControllerUnitTest {
                 .andExpect(jsonPath("$.members").isEmpty());
     }
 
-
-
     @Test
     void testDeleteNet() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.delete(BASE_URL + "/" + ID)
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isNoContent());
 
         Mockito.verify(netService).deleteNet(ID);
