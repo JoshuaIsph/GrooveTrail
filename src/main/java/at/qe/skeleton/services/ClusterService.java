@@ -105,7 +105,7 @@ public class ClusterService {
 		existingCluster.setDefaultPlaylist(clusterDetails.getDefaultPlaylist());
 		existingCluster.setCurrentPlaylist(clusterDetails.getCurrentPlaylist());
 		existingCluster.setModeConfig(clusterDetails.getModeConfig());
-		existingCluster.setRaspberries(clusterDetails.getRaspberries());
+		existingCluster.setRaspberries(new HashSet<>(clusterDetails.getRaspberries()));
 
 		return clusterRepository.save(existingCluster);
 	}
