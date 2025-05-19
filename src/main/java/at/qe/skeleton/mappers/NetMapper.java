@@ -4,22 +4,21 @@ import at.qe.skeleton.model.Net;
 import at.qe.skeleton.dtos.*;
 
 import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
 import org.springframework.stereotype.Component;
 
 import java.util.stream.Collectors;
 
 @Component
 public class NetMapper implements DTOMapper<Net, NetDTO>{
-    private final CurrentModeConfigMapper currentModeConfigMapper;
     private final ModeConfigMapper modeConfigMapper;
-    private final NetService netService;
+    private final PlaylistMapper playlistMapper;
     private final UserxMapper userxMapper;
 
-    public NetMapper(CurrentModeConfigMapper currentModeConfigMapper, ModeConfigMapper modeConfigMapper, NetService netService, UserxMapper userxMapper) {
-        this.currentModeConfigMapper = currentModeConfigMapper;
+    public NetMapper(ModeConfigMapper modeConfigMapper, PlaylistMapper playlistMapper, UserxMapper userxMapper) {
         this.modeConfigMapper = modeConfigMapper;
-        this.netService = netService;
         this.userxMapper = userxMapper;
+        this.playlistMapper = playlistMapper;
     }
 
     public NetDTO mapTo(Net net) {
@@ -27,7 +26,8 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
                 net.getId(),
                 net.getName(),
                 modeConfigMapper.mapTo(net.getModeConfig()),
-                currentModeConfigMapper.mapTo(net.getModeConfig())
+                playlistMapper.mapTo(net.getDefaultPlaylist()),
+                playlistMapper.mapTo(net.getCurrentPlaylist())
         );
     }
 
@@ -42,7 +42,10 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
     @Override
     public Net mapFrom(NetDTO dto) {
         Net net = new Net();
+        net.setId(dto.id());
         net.setName(dto.name());
+        net.setDefaultPlaylist(playlistMapper.mapFrom(dto.defaultPlaylist()));
+        net.setCurrentPlaylist(playlistMapper.mapFrom(dto.currentPlaylist()));
         net.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));
         return net;
     }

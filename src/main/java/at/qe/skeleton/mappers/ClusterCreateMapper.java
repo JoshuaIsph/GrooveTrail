@@ -2,46 +2,37 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
-import at.qe.skeleton.services.NetService;
-import at.qe.skeleton.services.PlaylistService;
-import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
+import at.qe.skeleton.services.RaspberryService;
 import org.springframework.stereotype.Service;
+
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO> {
 
-    private final NetService netService;
-    private final PlaylistService playlistService;
+    private final RaspberryService raspberryService;
 
-    @Autowired
-    public ClusterCreateMapper(NetService netService, PlaylistService playlistService) {
-        this.netService = netService;
-        this.playlistService = playlistService;
+    public ClusterCreateMapper(RaspberryService raspberryService) {
+        this.raspberryService = raspberryService;
     }
 
     @Override
     public ClusterCreateDTO mapTo(Cluster entity) {
-        throw new UnsupportedOperationException("Reverse mapping not enabled.");
+        throw new UnsupportedOperationException("Not supported yet.");
     }
 
     @Override
     public Cluster mapFrom(ClusterCreateDTO dto) {
-
         ModeConfig config = new ModeConfig();
-        config.setActiveMode(ModeType.DEFAULT);
-        Net net = netService.getNet(dto.netId());
-        Playlist defaultPlaylist = playlistService.getPlaylist(dto.defaultPlaylistId())
-                .orElseThrow(() -> new EntityNotFoundException(
-                        "Playlist with ID " + dto.defaultPlaylistId() + " not found"));
         Cluster cluster = new Cluster();
-
         cluster.setName(dto.name());
-        cluster.setNet(net);
+        cluster.setNet(new Net());
+        Set<Raspberry> raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberryById)
+                .collect(Collectors.toSet());
+        cluster.setRaspberries(raspberries);
+        cluster.setDefaultPlaylist(new Playlist());
         cluster.setModeConfig(config);
-        cluster.setDefaultPlaylist(defaultPlaylist);
-
         return cluster;
-
     }
 }

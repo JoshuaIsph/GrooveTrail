@@ -7,6 +7,7 @@ import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.services.ModeConfigService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -32,14 +33,17 @@ public class ClusterController {
     private final ClusterService clusterService;
     private final ClusterMapper clusterMapper;
     private final ClusterCreateMapper clusterCreateMapper;
+    private final ModeConfigService modeConfigService;
 
     @Autowired
     public ClusterController(ClusterService clusterService,
-            ClusterMapper clusterMapper,
-            ClusterCreateMapper clusterCreateMapper) {
+                             ClusterMapper clusterMapper,
+                             ClusterCreateMapper clusterCreateMapper,
+                             ModeConfigService modeConfigService) {
         this.clusterService = clusterService;
         this.clusterMapper = clusterMapper;
         this.clusterCreateMapper = clusterCreateMapper;
+        this.modeConfigService = modeConfigService;
     }
 
     @Operation(summary = "Get all clusters", description = "Get all existing clusters.")
@@ -72,8 +76,7 @@ public class ClusterController {
     @GetMapping("/{id}")
     public ResponseEntity<ClusterDTO> getClusterById(
             @Parameter(description = "ID of the cluster") @PathVariable Long id) {
-        Cluster cluster = clusterService.getCluster(id)
-                .orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
+        Cluster cluster = clusterService.getCluster(id);
         return ResponseEntity.ok(clusterMapper.mapTo(cluster));
     }
 
@@ -93,14 +96,37 @@ public class ClusterController {
     @ApiResponse(responseCode = "200", description = "Cluster updated.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @ApiResponse(responseCode = "404", description = "Cluster not found.")
-    @PutMapping
+    @PutMapping("/{id}")
     public ResponseEntity<ClusterDTO> updateCluster(
+            @PathVariable Long id,
             @RequestBody @Valid ClusterDTO dto) {
 
         Cluster cluster = clusterMapper.mapFrom(dto);
-        Cluster updated = clusterService.updateCluster(cluster.getId(), cluster);
+        Cluster updated = clusterService.updateCluster(id, cluster);
         return ResponseEntity.ok(clusterMapper.mapTo(updated));
 
+    }
+
+    @Operation(summary = "Assign a timedPlayback to a cluster", description = "Assign a timedPlayback to an existing cluster.")
+    @ApiResponse(responseCode = "200", description = "Cluster updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @PostMapping("/{clusterId}/timedPlaybacks/{timedPlaybackId}")
+    public ResponseEntity<ClusterDTO> assignTimedPlaybackToCluster(@PathVariable Long clusterId, @PathVariable Long timedPlaybackId) {
+        Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
+        modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
+        return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
+    }
+
+    @Operation(summary = "Unassign a timedPlayback from a cluster", description = "Unassign a timedPlayback from an existing cluster.")
+    @ApiResponse(responseCode = "200", description = "Net updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @DeleteMapping("/{clusterId}/timedPlaybacks/{timedPlaybackId}")
+    public ResponseEntity<ClusterDTO> unassignTimedPlaybackFromCluster(@PathVariable Long clusterId, @PathVariable Long timedPlaybackId) {
+        Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
+        modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
+        return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
     }
 
     @Operation(summary = "Delete a cluster", description = "Delete a cluster by ID.")
@@ -153,7 +179,7 @@ public class ClusterController {
     public ResponseEntity<ClusterDTO> splitCluster(
             @RequestParam Long sourceClusterId,
             @RequestParam(required = false) Boolean useSourcePlaylist,
-            @RequestBody ClusterBaseCreateDTO newClusterDto,
+            @RequestBody ClusterCreateDTO newClusterDto,
             @RequestParam Set<Long> raspberryIds) {
 
         boolean useSource = useSourcePlaylist != null ? useSourcePlaylist : true;

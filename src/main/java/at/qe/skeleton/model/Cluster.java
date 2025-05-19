@@ -9,11 +9,6 @@ import java.util.Set;
 
 @Entity
 public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializable {
-
-    public Cluster() {
-
-    }
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -39,22 +34,8 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     @JoinColumn(name = "current_playlist_id", nullable = true)
     private Playlist currentPlaylist;
 
-    @PrePersist
-    public void ensureModeConfig() {
-        if (this.modeConfig == null) {
-            ModeConfig defaultConfig = new ModeConfig();
-            defaultConfig.setActiveMode(ModeType.DEFAULT);
-            this.modeConfig = defaultConfig;
-        }
-    }
-
-    public ModeConfig getModeConfig() {
-        return modeConfig;
-    }
-
-    public void setModeConfig(ModeConfig modeConfig) {
-        this.modeConfig = modeConfig;
-    }
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    private ModeConfig modeConfig;
 
     @Override
     public int compareTo(Cluster o) {
@@ -113,6 +94,14 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
 
     public void setNet(Net net) {
         this.net = net;
+    }
+
+    public ModeConfig getModeConfig() {
+        return modeConfig;
+    }
+
+    public void setModeConfig(ModeConfig modeConfig) {
+        this.modeConfig = modeConfig;
     }
 
     @Override

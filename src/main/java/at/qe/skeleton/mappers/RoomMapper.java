@@ -35,7 +35,7 @@ public class RoomMapper implements DTOMapper<Room, RoomDTO> {
 
         Room room;
         if (null != roomDto.id()) {
-            room = roomService.loadRoom(roomDto.id()).orElse(new Room());
+            room = roomService.getRoom(roomDto.id());
         } else {
             room = new Room();
         }

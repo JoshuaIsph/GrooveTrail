@@ -8,6 +8,7 @@ public record PlaylistDTO(
         Long id,
         String name,
         String description,
+        Boolean isOwnedByUser,
         State state,
         List<SongDTO> songs
 )

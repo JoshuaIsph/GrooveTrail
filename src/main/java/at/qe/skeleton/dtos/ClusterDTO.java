@@ -5,12 +5,9 @@ import java.util.Set;
 public record ClusterDTO(
 		Long id,
 		String name,
-		Long defaultPlaylistId,
-		Long currentPlaylistId,
-		Long netId,
+		NetDTO net,
+		PlaylistDTO defaultPlaylist,
+		PlaylistDTO currentPlaylist,
 		Set<Long> raspberryIds,
-		ModeConfigDTO modeConfig,
-		CurrentModeConfigDTO currentModeConfig
-
-) {
+		ModeConfigDTO modeConfig) {
 }

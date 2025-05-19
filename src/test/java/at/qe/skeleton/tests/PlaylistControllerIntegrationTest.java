@@ -18,9 +18,15 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 
 
 import org.springframework.http.MediaType;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.Arrays;
+import java.util.List;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -54,8 +60,28 @@ public class PlaylistControllerIntegrationTest {
     private static final String DESCRIPTION = "Test Playlist Description";
     private static final State STATE = State.PRIVATE;
     private Long testPlaylistId;
+    private Long testPublicPlaylistId;
     private Song song;
     private static final String NAME_SONG = "Test Song";
+
+    private Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
+    private void authenticateAs(String username, String... authorities) {
+        List<GrantedAuthority> auths =
+                Arrays.stream(authorities)
+                        .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
+                        .toList();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(username, "password", auths)
+        );
+    }
 
     @BeforeEach
     @WithMockUser(username = "user1", authorities = {"NET_USER"})
@@ -63,12 +89,10 @@ public class PlaylistControllerIntegrationTest {
         playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
         songRepository.findAll().forEach(song -> songRepository.delete(song));
 
-        Playlist playlist = new Playlist();
-        playlist.setName(NAME);
-        playlist.setDescription(DESCRIPTION);
-        playlist.setState(STATE);
-        Playlist saved = playlistService.savePlaylist(playlist);
-        testPlaylistId = saved.getId();
+        Playlist privatePlaylist = createPlaylist(NAME, DESCRIPTION, STATE);
+        testPlaylistId = privatePlaylist.getId();
+        Playlist publicPlaylist = createPlaylist(NAME, DESCRIPTION, State.PUBLIC);
+        testPublicPlaylistId = publicPlaylist.getId();
 
         song = new Song();
         song.setName(NAME_SONG);
@@ -95,14 +119,23 @@ public class PlaylistControllerIntegrationTest {
                 .andExpect(jsonPath("$.state").value(STATE.toString()));
     }
 
-    /*
     @Test
-    @WithMockUser(username = "user2", authorities = {"NET_USER"})
+    void testGetPublicPlaylistById() throws Exception {
+        authenticateAs("user2", "NET_USER");
+        mockMvc.perform(get(BASE_URL + "/" + testPublicPlaylistId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(testPublicPlaylistId))
+                .andExpect(jsonPath("$.name").value(NAME))
+                .andExpect(jsonPath("$.state").value(State.PUBLIC.toString()))
+                .andExpect(jsonPath("$.isOwnedByUser").value(false));
+    }
+
+    @Test
     void testGetPlaylistByIdUnauthorized() throws Exception {
+        authenticateAs("user2", "NET_USER");
         mockMvc.perform(get(BASE_URL + "/" + testPlaylistId))
                 .andExpect(status().isForbidden());
     }
-     */
 
     @Test
     void testGetPlaylistByIdNotFound() throws Exception {
@@ -122,7 +155,8 @@ public class PlaylistControllerIntegrationTest {
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
-                .andExpect(jsonPath("$.name").value(NAME_NEW));
+                .andExpect(jsonPath("$.name").value(NAME_NEW))
+                .andExpect(jsonPath("$.isOwnedByUser").value(true));
     }
 
     @Test
@@ -139,7 +173,8 @@ public class PlaylistControllerIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(testPlaylistId))
                 .andExpect(jsonPath("$.name").value(UPDATED_NAME))
-                .andExpect(jsonPath("$.description").value(UPDATED_DESCRIPTION));
+                .andExpect(jsonPath("$.description").value(UPDATED_DESCRIPTION))
+                .andExpect(jsonPath("$.isOwnedByUser").value(true));
     }
 
     @Test
