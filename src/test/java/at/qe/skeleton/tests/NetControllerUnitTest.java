@@ -59,10 +59,7 @@ public class NetControllerUnitTest {
 
     ModeConfig createModeConfig(ModeType mode, int timeout, TimedPlayback timed, TimedPlayback night) {
         ModeConfig config = new ModeConfig();
-        config.setActiveMode(mode);
         config.setEcoTimeout(timeout);
-        config.setNightTimeframe(night);
-        config.setSelectedTimedTimeframe(timed);
         return config;
     }
 
@@ -70,7 +67,6 @@ public class NetControllerUnitTest {
         TimedPlayback timeframe = new TimedPlayback();
         timeframe.setId(id);
         timeframe.setName(name);
-        timeframe.setMode(type);
         timeframe.setStartTime(startTime);
         timeframe.setEndTime(endTime);
         return timeframe;
@@ -92,9 +88,8 @@ public class NetControllerUnitTest {
     @BeforeEach
     void setup() {
         testNet = createNet(NET_NAME, ID);
-        ModeConfigDTO modeConfigDto = new ModeConfigDTO(ModeType.DEFAULT, 100, 1L, 2L);
-        CurrentModeConfigDTO currentModeConfigDto = new CurrentModeConfigDefaultDTO();
-        testNetDTO = new NetDTO(1L, NET_NAME, modeConfigDto, currentModeConfigDto);
+        ModeConfigDTO modeConfigDto = new ModeConfigDTO( 100, true, true, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
+        testNetDTO = new NetDTO(1L, NET_NAME, modeConfigDto);
         testNetCreateDTO = new NetCreateDTO(NET_NAME);
 
         memberDTO = new UserxDTO(

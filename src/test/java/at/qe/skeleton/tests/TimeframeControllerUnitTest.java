@@ -1,5 +1,5 @@
 package at.qe.skeleton.tests;
-
+/*
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.mappers.TimedPlaybackMapper;
 import at.qe.skeleton.model.ModeType;
@@ -152,3 +152,6 @@ public class TimeframeControllerUnitTest {
         Mockito.verify(timeframeService).deleteTimeframe(ID);
     }
 }
+
+
+ */

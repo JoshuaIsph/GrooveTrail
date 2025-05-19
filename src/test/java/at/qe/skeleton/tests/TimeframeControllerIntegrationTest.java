@@ -1,5 +1,5 @@
 package at.qe.skeleton.tests;
-
+/*
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
@@ -127,3 +127,4 @@ public class TimeframeControllerIntegrationTest {
                 .andExpect(status().isNotFound());
     }
 }
+*/

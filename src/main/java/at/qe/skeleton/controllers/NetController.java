@@ -3,13 +3,11 @@ package at.qe.skeleton.controllers;
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.mappers.CurrentModeConfigMapper;
 import at.qe.skeleton.mappers.ModeConfigMapper;
 import at.qe.skeleton.mappers.NetCreateMapper;
 import at.qe.skeleton.mappers.NetMapper;
 import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Net;
-import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.NetService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -19,10 +17,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
-import java.util.Set;
 
 @Tag(name = "Net Controller")
 @RestController
@@ -97,6 +93,7 @@ public class NetController {
         return ResponseEntity.status(HttpStatus.CREATED).body(netMapper.mapTo(updated));
     }
 
+    /*
     @Operation(summary = "Update a nets active mode", description = "Update an existing nets active mode.")
     @ApiResponse(responseCode = "200", description = "Net active mode updated.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -106,6 +103,7 @@ public class NetController {
         Net updated = netService.updateActiveMode(id, requested.mode());
         return ResponseEntity.ok(netMapper.mapTo(updated));
     }
+     */
 
     @Operation(summary = "Update a net", description = "Update an existing net.")
     @ApiResponse(responseCode = "200", description = "Net updated.")

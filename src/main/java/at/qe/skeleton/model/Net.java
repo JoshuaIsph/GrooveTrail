@@ -20,6 +20,7 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Cluster> clusters;
 
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     private ModeConfig modeConfig;
 
     @ManyToMany
@@ -29,15 +30,6 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
             inverseJoinColumns = @JoinColumn(name = "user_id")
     )
     private Set<Userx> members;
-
-    @PrePersist
-    public void ensureModeConfig() {
-        if (this.modeConfig == null) {
-            ModeConfig defaultConfig = new ModeConfig();
-            defaultConfig.setActiveMode(ModeType.DEFAULT);
-            this.modeConfig = defaultConfig;
-        }
-    }
 
     @Override
     public int compareTo(Net o) {

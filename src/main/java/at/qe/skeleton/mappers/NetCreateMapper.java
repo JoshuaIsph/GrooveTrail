@@ -15,7 +15,6 @@ public class NetCreateMapper implements DTOMapper<Net, NetCreateDTO> {
     @Override
     public Net mapFrom(NetCreateDTO dto) {
         ModeConfig config = new ModeConfig();
-        config.setActiveMode(ModeType.DEFAULT);
         Net net = new Net();
         net.setName(dto.name());
         net.setModeConfig(config);

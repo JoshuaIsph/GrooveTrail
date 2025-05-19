@@ -85,6 +85,7 @@ public class  NetService {
         return netRepository.save(existing);
     }
 
+
     /**
      * Update the active mode of a net
      *
@@ -92,12 +93,14 @@ public class  NetService {
      * @param modeType the new active mode to set must be ModeType enum value
      * @return the updated net
      */
+    /*
     public Net updateActiveMode(Long id, String modeType) {
         Net net = getNet(id);
         ModeConfig updated = modeConfigService.updateActiveMode(net.getModeConfig(), modeType);
         net.setModeConfig(updated);
         return netRepository.save(net);
     }
+     */
 
     /**
      * Update the mode configuration of a net

@@ -18,6 +18,7 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalTime;
+import java.util.List;
 import java.util.Set;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -42,7 +43,7 @@ public class NetControllerIntegrationTest {
     private NetService netService;
 
     @Autowired
-    private TimedPlaybackService timeframeService;
+    private TimedPlaybackService timedPlaybackService;
 
     @Autowired
     private UserxRepository userxRepository;
@@ -72,20 +73,16 @@ public class NetControllerIntegrationTest {
 
     ModeConfig createModeConfig(ModeType mode, int timeout, TimedPlayback timed, TimedPlayback night) {
         ModeConfig config = new ModeConfig();
-        config.setActiveMode(mode);
         config.setEcoTimeout(timeout);
-        config.setNightTimeframe(night);
-        config.setSelectedTimedTimeframe(timed);
         return config;
     }
 
     TimedPlayback createTimeframe(String name, ModeType type, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timeframe = new TimedPlayback();
         timeframe.setName(name);
-        timeframe.setMode(type);
         timeframe.setStartTime(startTime);
         timeframe.setEndTime(endTime);
-        return timeframeService.saveTimeframe(timeframe);
+        return timedPlaybackService.saveTimedPlayback(timeframe);
     }
 
     Net createNet(String name) {
@@ -161,9 +158,8 @@ public class NetControllerIntegrationTest {
     void testUpdateNet() throws Exception {
         final String UPDATED_NAME = "Updated Net Name";
 
-        ModeConfigDTO configDto = new ModeConfigDTO(ModeType.DEFAULT, 0, timedId, nightId);
-        CurrentModeConfigDTO currentDto = new CurrentModeConfigDefaultDTO();
-        NetDTO updateDto = new NetDTO(testNetId, UPDATED_NAME, configDto, currentDto);
+        ModeConfigDTO configDto = new ModeConfigDTO(0, true, true, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
+        NetDTO updateDto = new NetDTO(testNetId, UPDATED_NAME, configDto);
 
         mockMvc.perform(put(BASE_URL + "/" + testNetId)
                 .contentType(MediaType.APPLICATION_JSON)

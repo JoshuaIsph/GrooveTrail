@@ -3,9 +3,14 @@ package at.qe.skeleton.model;
 import jakarta.persistence.*;
 
 import java.time.LocalTime;
+import java.util.Set;
 
-@Embeddable
+@Entity
 public class ModeConfig {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
 
     private Integer ecoTimeout;
 
@@ -17,7 +22,8 @@ public class ModeConfig {
 
     private boolean isNightMode;
 
-    private boolean isTimedPlayback;
+    @OneToMany
+    private Set<TimedPlayback> assignedTimedPlaybacks;
 
     public Integer getEcoTimeout() {
         return ecoTimeout;
@@ -43,12 +49,12 @@ public class ModeConfig {
         isNightMode = nightMode;
     }
 
-    public boolean isTimedPlayback() {
-        return isTimedPlayback;
+    public Set<TimedPlayback> getAssignedTimedPlaybacks() {
+        return assignedTimedPlaybacks;
     }
 
-    public void setTimedPlayback(boolean timedPlayback) {
-        isTimedPlayback = timedPlayback;
+    public void setAssignedTimedPlaybacks(Set<TimedPlayback> assignedTimedPlaybacks) {
+        this.assignedTimedPlaybacks = assignedTimedPlaybacks;
     }
 
     public LocalTime getNightStartTime() {

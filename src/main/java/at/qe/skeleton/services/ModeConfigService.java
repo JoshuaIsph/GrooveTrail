@@ -25,7 +25,6 @@ public class ModeConfigService {
         existing.setEcoTimeout(updated.getEcoTimeout());
         existing.setEco(updated.isEco());
         existing.setNightMode(updated.isNightMode());
-        existing.setTimedPlayback(updated.isTimedPlayback());
         existing.setNightStartTime(updated.getNightStartTime());
         existing.setNightEndTime(updated.getNightEndTime());
         validateModeConfig(existing);
@@ -40,6 +39,7 @@ public class ModeConfigService {
      * @param modeType the mode type to activate
      * @return the updated ModeConfig
      */
+    /*
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public ModeConfig enableMode(ModeConfig config, ModeType modeType) {
         if (config == null) {
@@ -61,6 +61,8 @@ public class ModeConfigService {
         return config;
     }
 
+     */
+
     /**
      * Update the active mode configuration of a ModeConfig
      *
@@ -68,6 +70,7 @@ public class ModeConfigService {
      * @param modeType the mode type to deactivate
      * @return the updated ModeConfig
      */
+    /*
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public ModeConfig disableMode(ModeConfig config, ModeType modeType) {
         if (config == null) {
@@ -85,6 +88,7 @@ public class ModeConfigService {
         validateModeConfig(config);
         return config;
     }
+     */
 
     /**
      * Set the current mode configuration
@@ -92,6 +96,7 @@ public class ModeConfigService {
      * @param config the ModeConfig to set the modes
      * @return the current mode configuration
      */
+    /*
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public ModeConfig setModes(ModeConfig config, boolean eco, boolean nightMode, boolean timedPlayback) {
         if (config == null) {
@@ -105,6 +110,7 @@ public class ModeConfigService {
         validateModeConfig(config);
         return config;
     }
+     */
 
     /**
      * Validate a ModeConfig
