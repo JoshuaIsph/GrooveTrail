@@ -35,6 +35,8 @@ rgb_lcd lcd;
 unsigned long lastButtonPressTime = 0;
 bool waitingForResponse = false;
 
+void startBLE();
+
 
 void setup() {
     Serial.begin(9600);
@@ -75,6 +77,8 @@ void loop() {
 
     if (central) {
         Serial.println("Raspberry Pi verbunden!");
+        lcd.setCursor(0, 1);
+        lcd.print("connected succesfully  ");
 
         while (central.connected()) {
             // Prüfe auf neuen Songtitel
@@ -155,9 +159,9 @@ void loop() {
                 delay(1000);
             }
             // Wenn nach Button-Druck keine Reaktion kommt
-            if (waitingForResponse && millis() - lastButtonPressTime > 15000) {
+            if (waitingForResponse && millis() - lastButtonPressTime > 5000) {
                 lcd.setCursor(0, 0);
-                lcd.print("error: no conn  ");
+                lcd.print("             ");
 
                 lcd.setCursor(0, 1);
                 lcd.print("reconnecting....    ");
@@ -168,18 +172,15 @@ void loop() {
         }
 
         Serial.println("Raspberry Pi getrennt!");
-        lcd.setCursor(0, 0);
-        lcd.print("connection lost");
         lcd.setCursor(0, 1);
+        lcd.print("connection lost");
+        lcd.setCursor(0, 0);
         lcd.clear();
     }
 }
 
 void startBLE(){
   BLE.advertise();
-  Serial.println("BLE gestartet, warte auf Verbindung...");
-  lcd.setCursor(0, 0);
-  lcd.print("start BLE,     ");
   lcd.setCursor(0, 1);
-  lcd.print("wait for connection    ");
+  lcd.print("waiting for conn......");
 }

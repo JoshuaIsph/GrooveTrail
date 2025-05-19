@@ -372,6 +372,7 @@ async def ble_main_for_room(room_id, device_address):
             clients[room_id] = client
             uuids = generate_uuids(room_id)
             print(f"Connected to {device_address} for room {room_id}")
+            future = asyncio.run_coroutine_threadsafe(send_iterating_info("connected success", room_id), loop)
 
             await client.start_notify(uuids["MOTION_UUID"], 
                 lambda sender, data: asyncio.create_task(motion_handler(sender, data, room_id)))
