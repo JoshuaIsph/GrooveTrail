@@ -27,9 +27,6 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     @JoinColumn(name = "default_playlist_id", nullable = false)
     private Playlist defaultPlaylist;
 
-    @Embedded
-    private ModeConfig modeConfig;
-
     @ManyToOne
     @JoinColumn(name = "current_playlist_id", nullable = true)
     private Playlist currentPlaylist;

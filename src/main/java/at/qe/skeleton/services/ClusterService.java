@@ -116,32 +116,20 @@ public class ClusterService {
 	}
 
 	/**
-	 * Update cluster mode/type
+	 * Update the mode configuration of a cluster
 	 *
 	 * @param clusterId the ID of the cluster to update
-	 * @param modeType  the new mode/type
+	 * @param updated   the new mode configuration to set
 	 * @return the updated cluster
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	public Cluster updateActiveMode(Long clusterId, String modeType) {
-		Cluster cluster = clusterRepository.findById(clusterId)
-				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + clusterId + " not found"));
-		cluster.setModeConfig(modeConfigService.updateActiveMode(cluster.getModeConfig(), modeType));
-		return clusterRepository.save(cluster);
-	}
-
-	/**
-	 * Update the mode configuration of a net
-	 *
-	 * @param id      the net ID to update the mode configuration of
-	 * @param updated the new mode configuration to set
-	 * @return the updated net
-	 */
-	public Cluster updateModeConfig(Long id, ModeConfig updated) {
-		Cluster cluster = clusterRepository.findById(id)
-				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
-		ModeConfig updatedModeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
-		cluster.setModeConfig(updatedModeConfig);
+	public Cluster updateModeConfig(Long clusterId, ModeConfig updated) {
+		if (updated == null) {
+			throw new InvalidEntityException("ModeConfig cannot be null");
+		}
+		Cluster cluster = getCluster(clusterId);
+		ModeConfig modeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
+		cluster.setModeConfig(modeConfig);
 		return clusterRepository.save(cluster);
 	}
 
@@ -232,7 +220,6 @@ public class ClusterService {
 			throw new InvalidEntityException("Cluster must be assigned to a net");
 		}
 
-		// for now but not sure if this should hold in general
 		if (cluster.getDefaultPlaylist() == null) {
 			throw new InvalidEntityException("Cluster must be assigned a playlist");
 		}
@@ -267,7 +254,7 @@ public class ClusterService {
 	 * @return the updated target cluster
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	@Transactional
+	@Transactional // TODO for now ModeConfig is not considerd while merging, use case discussion?
 	public Cluster mergeClusters(Long sourceClusterId, Long targetClusterId, Boolean useSourcePlaylist) {
 
 		Cluster sourceCluster = clusterRepository.findById(sourceClusterId)
@@ -344,10 +331,30 @@ public class ClusterService {
 					"At least one raspberry must be specified for the new cluster");
 		}
 
+		ModeConfig sourceModeConfig = sourceCluster.getModeConfig();
+		ModeConfig newModeConfig = new ModeConfig();
+
+		// Copy properties from source ModeConfig
+		if (sourceModeConfig != null) {
+			newModeConfig.setEco(sourceModeConfig.isEco());
+			newModeConfig.setNightMode(sourceModeConfig.isNightMode());
+			newModeConfig.setEcoTimeout(sourceModeConfig.getEcoTimeout());
+
+			newModeConfig.setAssignedTimedPlaybacks(new ArrayList<>());
+
+			// If the source has timed playbacks, copy them to the new config
+			if (sourceModeConfig.getAssignedTimedPlaybacks() != null) {
+				newModeConfig.getAssignedTimedPlaybacks().addAll(sourceModeConfig.getAssignedTimedPlaybacks());
+			}
+		}
+
+		modeConfigService.saveModeConfig(newModeConfig);
+
 		Cluster newCluster = new Cluster();
 		newCluster.setName(newClusterName);
 		newCluster.setNet(sourceCluster.getNet());
 		newCluster.setRaspberries(new HashSet<>());
+		newCluster.setModeConfig(newModeConfig);
 
 		if (Boolean.TRUE.equals(useSourcePlaylist)) {
 			newCluster.setDefaultPlaylist(sourceCluster.getDefaultPlaylist());
