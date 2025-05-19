@@ -8,15 +8,7 @@ import java.io.Serializable;
 import java.util.Set;
 
 @Entity
-@Inheritance(strategy = InheritanceType.SINGLE_TABLE)
-@DiscriminatorColumn(name = "cluster_type")
-@DiscriminatorValue("BASE")
 public class  Cluster implements Comparable<Cluster>, Persistable<Long>, Serializable {
-
-    public Cluster() {
-
-    }
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -38,6 +30,9 @@ public class  Cluster implements Comparable<Cluster>, Persistable<Long>, Seriali
     @ManyToOne
     @JoinColumn(name = "current_playlist_id", nullable = true)
     private Playlist currentPlaylist;
+
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    private ModeConfig modeConfig;
 
     @Override
     public int compareTo(Cluster o) {
@@ -96,6 +91,14 @@ public class  Cluster implements Comparable<Cluster>, Persistable<Long>, Seriali
 
     public void setNet(Net net) {
         this.net = net;
+    }
+
+    public ModeConfig getModeConfig() {
+        return modeConfig;
+    }
+
+    public void setModeConfig(ModeConfig modeConfig) {
+        this.modeConfig = modeConfig;
     }
 
     @Override
