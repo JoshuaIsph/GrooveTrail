@@ -58,9 +58,12 @@ export function PlaylistPage() {
 
 	return (
 		<>
-			<div className="mb-4 flex items-center justify-between">
-				<Button onClick={() => setShowCreateModal(true)}>
-					<Plus className="mr-2 h-4 w-4" />
+			<div className="mb-4 flex items-center">
+				<Button
+					className="w-fit"
+					onClick={() => setShowCreateModal(true)}
+				>
+					<Plus />
 					Create New Playlist
 				</Button>
 			</div>
