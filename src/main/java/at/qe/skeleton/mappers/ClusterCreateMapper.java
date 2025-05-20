@@ -5,6 +5,7 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -28,8 +29,11 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
         Cluster cluster = new Cluster();
         cluster.setName(dto.name());
         cluster.setNet(new Net());
-        Set<Raspberry> raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberryById)
-                .collect(Collectors.toSet());
+        Set<Raspberry> raspberries = new HashSet<>();
+        if (dto.raspberryIds() != null) {
+            raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberryById)
+                    .collect(Collectors.toSet());
+        }
         cluster.setRaspberries(raspberries);
         cluster.setDefaultPlaylist(new Playlist());
         cluster.setModeConfig(config);
