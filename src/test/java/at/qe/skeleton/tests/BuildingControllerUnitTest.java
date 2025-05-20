@@ -49,7 +49,11 @@ public class BuildingControllerUnitTest {
 
     private static final String BASE_URL = "/api/buildings";
     private static final Long ID = 1L;
+    private static final String NAME = "Test Building";
+    private static final String DESCRIPTION = "Test Building Description";
     private static final String ADDRESS = "Test Address";
+    private static final String ROOM_NAME = "Test Room";
+    private static final String ROOM_DESCRIPTION = "Test Room Description";
     private static final String START_TIME = "10:00:00";
     private static final String END_TIME = "12:00:00";
 
@@ -63,17 +67,17 @@ public class BuildingControllerUnitTest {
     Room createRoom() {
         Room room = new Room();
         room.setBuilding(testBuilding);
-        room.setNightModeEnabled(false);
-        room.setNightStartTime(LocalTime.parse(START_TIME));
-        room.setNightEndTime(LocalTime.parse(END_TIME));
+        room.setName(ROOM_NAME);
+        room.setDescription(ROOM_DESCRIPTION);
+        room.setModeConfig(new ModeConfig());
         return room;
     }
 
     @BeforeEach
     void setup() {
         testBuilding = createBuilding(ADDRESS);
-        buildingDTO = new BuildingDTO(ID, ADDRESS, List.of());
-        buildingCreateDTO = new BuildingCreateDTO(ADDRESS);
+        buildingDTO = new BuildingDTO(ID, NAME, DESCRIPTION, ADDRESS, List.of());
+        buildingCreateDTO = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS);
     }
 
     @Test
@@ -139,14 +143,15 @@ public class BuildingControllerUnitTest {
     void testAddRoomToBuilding() throws Exception {
 
         Room room = createRoom();
+        ModeConfigDTO modeConfigDTO = new ModeConfigDTO(100, false, false, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
         RoomDTO roomDTO = new RoomDTO(
                 ID,
-                false,
-                LocalTime.parse(START_TIME),
-            LocalTime.parse(END_TIME)
+                ROOM_NAME,
+                ROOM_DESCRIPTION,
+                modeConfigDTO
         );
 
-        BuildingDTO buildingWithRoomDTO = new BuildingDTO(ID, ADDRESS, List.of(roomDTO));
+        BuildingDTO buildingWithRoomDTO = new BuildingDTO(ID, NAME, DESCRIPTION, ADDRESS, List.of(roomDTO));
 
         testBuilding.setRooms(List.of(room));
 
@@ -164,28 +169,9 @@ public class BuildingControllerUnitTest {
                 .andExpect(jsonPath("$.address").value(ADDRESS))
                 .andExpect(jsonPath("$.rooms").isArray())
                 .andExpect(jsonPath("$.rooms[0].id").value(roomDTO.id()))
-                .andExpect(jsonPath("$.rooms[0].nightModeEnabled").value(roomDTO.nightModeEnabled()))
-                .andExpect(jsonPath("$.rooms[0].nightStartTime").value(START_TIME))
-                .andExpect(jsonPath("$.rooms[0].nightEndTime").value(END_TIME));
+                .andExpect(jsonPath("$.rooms[0].name").value(roomDTO.name()))
+                .andExpect(jsonPath("$.rooms[0].description").value(roomDTO.description()));
     }
-
-    @Test
-    void testRemoveRoomFromBuilding() throws Exception {
-        Long ID_ROOM = 1L;
-
-        Mockito.when(buildingService.removeRoomFromBuilding(ID, ID_ROOM)).thenReturn(testBuilding);
-        Mockito.when(buildingMapper.mapTo(testBuilding)).thenReturn(buildingDTO);
-
-        mockMvc.perform(MockMvcRequestBuilders.delete(BASE_URL + "/" + ID + "/rooms/" + ID_ROOM)
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.id").value(ID))
-                .andExpect(jsonPath("$.address").value(ADDRESS))
-                .andExpect(jsonPath("$.rooms").isArray())
-                .andExpect(jsonPath("$.rooms").isEmpty());
-    }
-
-
 
     @Test
     void testDeleteBuilding() throws Exception {
