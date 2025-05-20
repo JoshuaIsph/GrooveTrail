@@ -75,15 +75,14 @@ public class  NetService {
     public Net updateNet(Long id, Net updated) {
         validateNet(updated);
         Net existing = getNet(id);
-        /* should already throw at getNet if user is not allowed to access net
-        if (!netSecurity.hasAccessToNet(id)) {
-            throw new AccessDeniedException("You are not allowed to access this net");
-        } */
         existing.setName(updated.getName());
         existing.setModeConfig(updated.getModeConfig());
+        existing.setDefaultPlaylist(updated.getDefaultPlaylist());
+        existing.setCurrentPlaylist(updated.getCurrentPlaylist());
         validateNet(existing);
         return netRepository.save(existing);
     }
+
 
     /**
      * Update the active mode of a net
@@ -92,12 +91,14 @@ public class  NetService {
      * @param modeType the new active mode to set must be ModeType enum value
      * @return the updated net
      */
+    /*
     public Net updateActiveMode(Long id, String modeType) {
         Net net = getNet(id);
         ModeConfig updated = modeConfigService.updateActiveMode(net.getModeConfig(), modeType);
         net.setModeConfig(updated);
         return netRepository.save(net);
     }
+     */
 
     /**
      * Update the mode configuration of a net
@@ -106,11 +107,9 @@ public class  NetService {
      * @param updated the new mode configuration to set
      * @return the updated net
      */
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     public Net updateModeConfig(Long id, ModeConfig updated) {
         Net net = getNet(id);
-        if (!netSecurity.hasAccessToNet(id)) {
-            throw new AccessDeniedException("You are not allowed to access this net");
-        }
         ModeConfig updatedModeConfig = modeConfigService.updateModeConfig(net.getModeConfig(), updated);
         net.setModeConfig(updatedModeConfig);
         return netRepository.save(net);

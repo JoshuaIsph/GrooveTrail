@@ -4,6 +4,7 @@ import ClusterSelectionModal from '../cluster/ClusterSelectionModal';
 import { PlaylistCard } from './PlaylistCard';
 import { PlaylistCreateDialog } from './PlaylistCreateDialog';
 import PlaylistDeleteDialog from './PlaylistDeleteDialog';
+import { PlaylistEditSongsDialog } from './PlaylistEditSongsDialog';
 
 type TPlaylistGridProps = {
 	playlists: PlaylistDTO[];
@@ -15,6 +16,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 	const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistDTO | null>(null);
 	const [showClusterModal, setShowClusterModal] = useState(false);
 	const [showEditModal, setShowEditModal] = useState(false);
+	const [showEditSongsModal, setShowEditSongsModal] = useState(false);
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 
 	const handlePlayClick = (playlist: PlaylistDTO) => {
@@ -25,6 +27,11 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 	const handleEditClick = (playlist: PlaylistDTO) => {
 		setSelectedPlaylist(playlist);
 		setShowEditModal(true);
+	};
+
+	const handleEditSongsClick = (playlist: PlaylistDTO) => {
+		setSelectedPlaylist(playlist);
+		setShowEditSongsModal(true);
 	};
 
 	const handleDeleteClick = (playlist: PlaylistDTO) => {
@@ -67,6 +74,28 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 		}
 	};
 
+	const addSongAction = async (playlistId: number, songId: number) => {
+		if (!playlistId || !songId) return;
+
+		try {
+			const updatedPlaylist = await playlistControllerApi.addExistingSongToPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(updatedPlaylist.data);
+		} catch (error) {
+			console.error('Error adding song to playlist:', error);
+		}
+	};
+
+	const removeSongAction = async (playlistId: number, songId: number) => {
+		if (!playlistId || !songId) return;
+
+		try {
+			const updatedPlaylist = await playlistControllerApi.removeSongFromPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(updatedPlaylist.data);
+		} catch (error) {
+			console.error('Error removing song from playlist:', error);
+		}
+	};
+
 	if (!playlists || playlists.length === 0) {
 		return (
 			<div className="flex h-full items-center justify-center">
@@ -84,6 +113,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 						playlist={playlist}
 						onPlay={handlePlayClick}
 						onEdit={handleEditClick}
+						onEditSongs={handleEditSongsClick}
 						onDelete={handleDeleteClick}
 					/>
 				))}
@@ -101,6 +131,14 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 						playlist={selectedPlaylist}
 						isOpen={showEditModal}
 						editAction={editAction}
+						onClose={handleClose}
+					/>
+
+					<PlaylistEditSongsDialog
+						isOpen={showEditSongsModal}
+						playlist={selectedPlaylist}
+						addSongAction={addSongAction}
+						removeSongAction={removeSongAction}
 						onClose={handleClose}
 					/>
 

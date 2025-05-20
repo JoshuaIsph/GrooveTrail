@@ -20,24 +20,20 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Cluster> clusters;
 
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     private ModeConfig modeConfig;
 
-    @ManyToMany
-    @JoinTable(
-            name = "net_user_roles",
-            joinColumns = @JoinColumn(name = "net_id"),
-            inverseJoinColumns = @JoinColumn(name = "user_id")
-    )
-    private Set<Userx> members;
+    @ManyToOne
+    @JoinColumn(name = "default_playlist_id", nullable = false)
+    private Playlist defaultPlaylist;
 
-    @PrePersist
-    public void ensureModeConfig() {
-        if (this.modeConfig == null) {
-            ModeConfig defaultConfig = new ModeConfig();
-            defaultConfig.setActiveMode(ModeType.DEFAULT);
-            this.modeConfig = defaultConfig;
-        }
-    }
+    @ManyToOne
+    @JoinColumn(name = "current_playlist_id", nullable = true)
+    private Playlist currentPlaylist;
+
+    @ManyToMany
+    @JoinTable(name = "net_user_roles", joinColumns = @JoinColumn(name = "net_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
+    private Set<Userx> members;
 
     @Override
     public int compareTo(Net o) {
@@ -90,10 +86,28 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
         this.members = members;
     }
 
+    public void setDefaultPlaylist(Playlist playlist) {
+        this.defaultPlaylist = playlist;
+    }
+
+    public Playlist getDefaultPlaylist() {
+        return defaultPlaylist;
+    }
+
+    public void setCurrentPlaylist(Playlist playlist) {
+        this.currentPlaylist = playlist;
+    }
+
+    public Playlist getCurrentPlaylist() {
+        return currentPlaylist;
+    }
+
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Net)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Net))
+            return false;
         Net net = (Net) o;
         return id.equals(net.id) && name.equals(net.name);
     }

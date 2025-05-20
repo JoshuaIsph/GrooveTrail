@@ -6,6 +6,7 @@ import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.UserxService;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
@@ -31,10 +32,20 @@ public class NetServiceTest {
     private NetRepository netRepository;
     @Autowired
     private UserxService userxService;
+    @Autowired
+    private PlaylistService playlistService;
 
     private static final String NAME = "Test Net";
     private Net testNet;
     private Long testNetId;
+
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
 
     Net createNet(String name, ModeConfig modeConfig) {
         Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
@@ -43,6 +54,7 @@ public class NetServiceTest {
         net.setName(name);
         net.setModeConfig(modeConfig);
         net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
         return netService.saveNet(net);
     }
 
@@ -152,18 +164,19 @@ public class NetServiceTest {
     @Test
     void testUpdateNetAsSystemAdmin() {
         final String NAME_NEW = "Updated Net Name";
-        Net existing = netService.getNet(testNetId);
-        Net newNet = createNet(NAME_NEW, new ModeConfig());
-        Net updated = netService.updateNet(existing.getId(), newNet);
+        Net update = netService.getNet(testNetId);
+        update.setName(NAME_NEW);
+        Net updated = netService.updateNet(update.getId(), update);
         assertEquals(NAME_NEW, updated.getName());
     }
 
     @Test
     void testUpdateNetAsMember() {
         final String NAME_NEW = "Updated Net Name";
-        Net newNet = createNet(NAME_NEW, new ModeConfig());
+        Net update = netService.getNet(testNetId);
         authenticateAs("user1", "NET_ADMIN");
-        Net updated = netService.updateNet(testNetId, newNet);
+        update.setName(NAME_NEW);
+        Net updated = netService.updateNet(testNetId, update);
         assertEquals(NAME_NEW, updated.getName());
     }
 

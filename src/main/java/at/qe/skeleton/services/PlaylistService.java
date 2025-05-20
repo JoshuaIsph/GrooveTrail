@@ -10,6 +10,7 @@ import at.qe.skeleton.repositories.SongRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -99,7 +100,7 @@ public class PlaylistService {
         existing.setName(updated.getName());
         existing.setDescription(updated.getDescription());
         existing.setState(updated.getState());
-        existing.setSongs(updated.getSongs());
+        existing.setSongs(new ArrayList<>(updated.getSongs()));
 
         return playlistRepository.save(existing);
     }
