@@ -78,7 +78,7 @@ UPLOAD_FOLDER = "/app/music"
 
 RASPI_ID = os.getenv("CONFIG_ID")
 
-SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://localhost:6000/schedule/timed-playback")
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
 
 # -------------------------------
@@ -450,20 +450,23 @@ def start_playlist(playlist_id: int):
         cur = conn.cursor()
 
         # 2. Check if the playlist is in the database and if it's the default
-        cur.execute("SELECT id, default FROM playlists WHERE id = %s;", (playlist_id,))
+        cur.execute('SELECT id, "default" FROM playlists WHERE id = %s;', (playlist_id,))
         row = cur.fetchone()
         playlist_exists = row is not None
         is_default = row[1] if row else False
 
         # 3. If not in DB and not playing: delete all playlists except the default, fetch and save new one
         if not playlist_exists and current_id != playlist_id:
+            print(f"Playlist {playlist_id} not found in DB, fetching and saving it ....")
             stop()
             # Delete all playlists except the default
-            cur.execute("SELECT id FROM playlists WHERE NOT default;")
+            print("Deleting all playlists except the default ....")
+            cur.execute('SELECT id FROM playlists WHERE NOT "default";')
             to_delete = [r[0] for r in cur.fetchall()]
             for pid in to_delete:
                 delete_playlist(pid)
             # Fetch and save the new playlist
+            print(f"Fetching and saving playlist {playlist_id} ....")
             if fetch_and_save_playlist(playlist_id):
                 print(f"Playlist {playlist_id} fetched and saved successfully.")
                 time.sleep(2)
@@ -477,6 +480,7 @@ def start_playlist(playlist_id: int):
             result = {"message": f"Playlist {playlist_id} is already playing."}
         # 5. If in DB and not playing: call play
         elif playlist_exists and current_id != playlist_id:
+            print(f"Playlist {playlist_id} found in DB, starting playback ....")
             stop()
             play(playlist_id)
             result = {"message": f"Playback started for playlist {playlist_id}."}
@@ -1034,20 +1038,30 @@ def fetch_current_playlist_name():
 # -------------------------------
 # Timed Playback Management
 # -------------------------------
-@app.get("/set-timed-playback")
-def set_timed_playback(room_id: str, start_time: str, end_time: str):
+
+@app.post("/set-timed-playback")
+async def set_timed_playback(request: Request):
     try:
+        body = await request.json()
+        room_id = body["room_id"]
+        start_time = body["start_time"]
+        end_time = body["end_time"]
+        playlist_id = body["playlist_id"]
+        tp_id = body["id"]
+
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute(
-            "INSERT INTO timedplaybacks (room_id, start_time, end_time) VALUES (%s, %s, %s);",
-            (room_id, start_time, end_time)
+            "INSERT INTO timedplaybacks (id, room_id, start_time, end_time, playlist_id) VALUES (%s, %s, %s, %s, %s);",
+            (tp_id, room_id, start_time, end_time, playlist_id)
         )
         conn.commit()
-        requests.get(f"{SCHEDULE_URL}/{tp['id']}")
+
+        # Optional: schedule the playback
+        requests.post(f"{SCHEDULE_URL}/{tp_id}")
         return {"message": "Timed playback scheduled successfully"}
     except Exception as e:
-        print(f"Error scheduling timed playback for room_id {room_id}: {e}")
+        print(f"Error scheduling timed playback: {e}")
         raise HTTPException(status_code=500, detail="Error scheduling timed playback")
 
 @app.get("/delte_timed-playback/{timed_playback_id}")
@@ -1188,7 +1202,8 @@ def fetch_and_save_playlist(playlist_id: int):
         response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=headers)
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
-
+        print(f"Response Status Code: {response.status_code}")
+        print(f"Response JSON: {response.json()}")
         playlist_data = response.json()
 
         # Step 1: Check if the playlist exists in the database
@@ -1207,13 +1222,13 @@ def fetch_and_save_playlist(playlist_id: int):
             print(f"[+] Playlist {playlist_id} not found. Inserting it into the database.")
             cur.execute(
                 """
-                INSERT INTO playlists (id, title, description, state)
+                INSERT INTO playlists (id, name, description, state)
                 VALUES (%s, %s, %s, %s)
                 ON CONFLICT (id) DO NOTHING;
                 """,
                 (
                     playlist_data["id"],
-                    playlist_data["title"],
+                    playlist_data["name"],
                     playlist_data.get("description"),
                     playlist_data.get("state"),
                 )

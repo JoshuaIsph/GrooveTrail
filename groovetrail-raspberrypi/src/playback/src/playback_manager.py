@@ -212,6 +212,7 @@ class PlaylistManager:
 
     def stop_playback(self):
         print("[+] Stopping playback.")
+        self.current_playlist_id = None
         self.stop_event.set()
         
         with self.playback_lock:

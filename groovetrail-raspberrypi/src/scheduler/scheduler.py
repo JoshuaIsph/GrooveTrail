@@ -14,7 +14,7 @@ app = Flask(__name__)
 # Configuration
 # =======================
 
-API_URL = os.getenv("API_PLAYBACK_URL", "http://localhost:8000/playlist/")
+API_URL = os.getenv("API_PLAYBACK_URL", "http://localhost:8000")
 DB_URL = os.getenv("DATABASE_URL")
 
 # =======================
@@ -27,18 +27,27 @@ scheduled_timers = {}  # Maps "timed_<id>" or "night_<id>" to {"start": Timer, "
 # Database Access Helpers
 # =======================
 
+from datetime import timezone
+from datetime import timedelta
+
 def get_playback_by_id(playback_id):
     conn = psycopg2.connect(DB_URL)
     cursor = conn.cursor()
     cursor.execute("""
         SELECT start_time, end_time, playlist_id
-        FROM timed_playback
+        FROM timedplaybacks
         WHERE id = %s
     """, (playback_id,))
     row = cursor.fetchone()
     cursor.close()
     conn.close()
-    return row
+    if row:
+        start_time, end_time, playlist_id = row
+        # Convert naive datetimes to UTC-aware
+        start_time = start_time.replace(tzinfo=timezone.utc)
+        end_time = end_time.replace(tzinfo=timezone.utc)
+        return (start_time, end_time, playlist_id)
+    return None
 
 def get_nightmode_by_id(nightmode_id):
     conn = psycopg2.connect(DB_URL)
@@ -51,7 +60,13 @@ def get_nightmode_by_id(nightmode_id):
     row = cursor.fetchone()
     cursor.close()
     conn.close()
-    return row
+    if row:
+        start_time, end_time, playlist_id = row
+        # Convert naive datetimes to UTC-aware
+        start_time = start_time.replace(tzinfo=timezone.utc)
+        end_time = end_time.replace(tzinfo=timezone.utc)
+        return (start_time, end_time, playlist_id)
+    return None
 
 # =======================
 # Playback Control Helpers
@@ -60,7 +75,12 @@ def get_nightmode_by_id(nightmode_id):
 def trigger_playback(playlist_id):
     try:
         print(f"[{datetime.now()}] Starting playback for playlist {playlist_id}")
-        response = requests.post(f"{API_URL}{playlist_id}/play")
+        response = requests.post(f"{API_URL}/playlist/{playlist_id}/start")
+        if response.status_code == 200:
+            print(f"Playback started successfully for playlist {playlist_id}")
+        else:
+            print(f"Failed to start playback: {response.status_code} {response.text}")
+            # Retry logic can be added here if needed
         print(f"Start response: {response.status_code} {response.text}")
     except Exception as e:
         print(f"Error starting playback: {e}")
@@ -78,9 +98,14 @@ def stop_playback(playlist_id):
 # =======================
 
 def schedule_playback(start_time, end_time, playlist_id, key=None):
-    now = datetime.now()
+    print(f"Scheduling playback for playlist {playlist_id} from {start_time} to {end_time}")
+    
+    now = datetime.now(timezone.utc) + timedelta(hours=2)
+    print(f"Current time: {now}")
     start_delay = (start_time - now).total_seconds()
     stop_delay = (end_time - now).total_seconds()
+    print(f"Start delay: {start_delay:.2f} seconds")
+    print(f"Stop delay: {stop_delay:.2f} seconds")
 
     timers = {}
 
@@ -110,6 +135,7 @@ def schedule_playback(start_time, end_time, playlist_id, key=None):
 
 @app.route("/schedule/timed-playback/<int:playback_id>", methods=["POST"])
 def schedule_endpoint(playback_id):
+    print(f"Scheduling playback for ID {playback_id}")
     row = get_playback_by_id(playback_id)
     if not row:
         return jsonify({"error": "Playback not found"}), 404
@@ -118,12 +144,7 @@ def schedule_endpoint(playback_id):
     key = f"timed_{playback_id}"
     threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id, key)).start()
     return jsonify({
-        "status": "scheduled",
-        "playback_id": playback_id,
-        "playlist_id": playlist_id,
-        "start_time": start_time.isoformat(),
-        "end_time": end_time.isoformat()
-    })
+        "status": "playback scheduled",})
 
 @app.route("/schedule/nightmode/<int:nightmode_id>", methods=["POST"])
 def schedule_nightmode_from_db(nightmode_id):

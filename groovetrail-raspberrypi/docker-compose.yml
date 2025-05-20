@@ -1,20 +1,20 @@
-version: "3.8"
+
 services:
 
-  ble:
-    build: ./src/ble
-    container_name: groovetrail-ble
-    privileged: true
-    volumes:
-      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
-      - logs:/var/log/groovetrail
-    environment:
-      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
-      - PYTHONUNBUFFERED=1
-      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
-      - LOG_TO_FILE=${LOG_TO_FILE}
-    networks:
-      - music-network
+  # ble:
+  #   build: ./src/ble
+  #   container_name: groovetrail-ble
+  #   privileged: true
+  #   volumes:
+  #     - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
+  #     - logs:/var/log/groovetrail
+  #   environment:
+  #     - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
+  #     - PYTHONUNBUFFERED=1
+  #     - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+  #     - LOG_TO_FILE=${LOG_TO_FILE}
+  #   networks:
+  #     - music-network
 
   api:
     build: ./src/api
@@ -31,10 +31,10 @@ services:
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - LOG_TO_FILE=${LOG_TO_FILE}
-    volumes:
-      - logs:/var/log/groovetrail
       - WEBSERVER_URL=${WEBSERVER_URL}
       - CONFIG_ID=${CONFIG_ID}
+    volumes:
+      - logs:/var/log/groovetrail
       - ./media/music:/app/music
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
@@ -109,8 +109,12 @@ services:
       - playback
     environment:
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - PYTHONUNBUFFERED=1
+      - API_PLAYBACK_URL=http://api:8000 
     networks:
       - music-network
+    ports:
+      - "6000:6000"
 
   logrotate:
     build: ./logrotate
