@@ -1,9 +1,9 @@
 import React from 'react';
 
-import { Button, Checkbox, DataTable, rolesBodyTemplate } from '@/components';
+import { useUser } from '@/Contexts';
 import { UserxDTO } from '@/generated-skeleton-api';
-import { Column, ColumnDef, Row } from '@tanstack/react-table';
-import { ArrowUpDown, LoaderCircle, SquareArrowOutUpRight, Trash2 } from 'lucide-react';
+import { LoaderCircle } from 'lucide-react';
+import { UserLine } from './UserLine';
 
 type TUserListProps = {
 	users: UserxDTO[];
@@ -20,82 +20,8 @@ type TUserListProps = {
  * @param onDeleteUser callback when a user is deleted
  */
 export const UserList: React.FC<TUserListProps> = ({ users, loading, onEditUser, onDeleteUser }) => {
-	/**
-	 * Renders the action buttons for a user.
-	 * @param rowData
-	 */
-	const renderActionButtons = (row: Row<UserxDTO>) => {
-		return (
-			<div className="flex gap-2">
-				<Button
-					variant="outline"
-					size="sm"
-					onClick={() => onEditUser(row.original)}
-				>
-					<SquareArrowOutUpRight />
-					Details
-				</Button>
-				<Button
-					variant="destructive"
-					size="sm"
-					onClick={() => onDeleteUser(row.original)}
-				>
-					<Trash2 />
-					Delete
-				</Button>
-			</div>
-		);
-	};
-
-	/**
-	 * Renders the column header with a sorting button.
-	 * @param rowData
-	 */
-	const renderSortableColumnHeader = (header: string, column: Column<UserxDTO, unknown>) => {
-		return (
-			<Button
-				variant="ghost"
-				onClick={() => column.toggleSorting(column.getIsSorted() === 'asc')}
-			>
-				{header}
-				<ArrowUpDown className="ml-2 h-4 w-4" />
-			</Button>
-		);
-	};
-
-	const columns: ColumnDef<UserxDTO>[] = [
-		{
-			accessorKey: 'username',
-			header: ({ column }) => renderSortableColumnHeader('Username', column),
-		},
-		{
-			accessorKey: 'firstName',
-			header: ({ column }) => renderSortableColumnHeader('First Name', column),
-		},
-		{
-			accessorKey: 'lastName',
-			header: ({ column }) => renderSortableColumnHeader('Last Name', column),
-		},
-		{
-			accessorKey: 'roles',
-			header: 'Roles',
-			cell: ({ row }) => rolesBodyTemplate(row.original),
-		},
-		{
-			accessorKey: 'enabled',
-			header: 'Enabled',
-			cell: ({ row }) => (
-				<Checkbox
-					checked={row.original.enabled ?? false}
-					disabled
-				/>
-			),
-		},
-		{
-			id: 'actions',
-			cell: ({ row }) => renderActionButtons(row),
-		},
-	];
+	const { getCurrentUser } = useUser();
+	const currentUser = getCurrentUser();
 
 	if (loading) {
 		return (
@@ -105,10 +31,21 @@ export const UserList: React.FC<TUserListProps> = ({ users, loading, onEditUser,
 		);
 	}
 
+	if (!users || users.length == 0) {
+		return <div className="mt-5 w-full text-center text-muted-foreground">No users yet.</div>;
+	}
+
 	return (
-		<DataTable
-			columns={columns}
-			data={users}
-		/>
+		<div className="overflow-hidden rounded-lg">
+			{users.map((user) => (
+				<UserLine
+					isMe={currentUser.username === user.username}
+					key={user.id}
+					user={user}
+					onEditUser={onEditUser}
+					onDeleteUser={onDeleteUser}
+				/>
+			))}
+		</div>
 	);
 };

@@ -4,15 +4,24 @@
  */
 import React, { useEffect, useState } from 'react';
 
-import { Button, Card, CardTitle, DeleteDialog, UserDialog, UserList } from '@/components';
-import { AdminControllerApi, UserxCreateDTO, UserxDTO } from '@/generated-skeleton-api';
+import {
+	Button,
+	DeleteDialog,
+	DropdownMenu,
+	DropdownMenuCheckboxItem,
+	DropdownMenuContent,
+	DropdownMenuTrigger,
+	rolesToPrettyName,
+	UserDialog,
+	UserList,
+} from '@/components';
+import { AdminControllerApi, UserxCreateDTO, UserxDTO, UserxRole } from '@/generated-skeleton-api';
 import { createUserxRoleArrayFromStrings } from '@/utilities';
 import { CheckedState } from '@radix-ui/react-checkbox';
-import { Plus } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 
-/**
- * Component for managing users.
- */
+const allRoles = Object.values(UserxRole);
+
 export const UserTable = () => {
 	const [users, setUsers] = useState<UserxDTO[]>([]);
 	const [loading, setLoading] = useState<boolean>(true);
@@ -21,9 +30,6 @@ export const UserTable = () => {
 	const [dialogVisible, setDialogVisible] = useState<boolean>(false);
 	const [deleteDialogVisible, setDeleteDialogVisible] = useState<boolean>(false);
 
-	/**
-	 * Fetch all users from the backend on mount once.
-	 */
 	useEffect(() => {
 		const fetchUsers = async () => {
 			try {
@@ -36,24 +42,17 @@ export const UserTable = () => {
 			} catch (error: any) {
 				console.error('Error fetching users:', error);
 			} finally {
-				setLoading(false); // Set loading to false regardless of success or failure
+				setLoading(false);
 			}
 		};
 		void fetchUsers();
-	}, []); // empty dependency array means this effect will only run once on mount
+	}, []);
 
-	/**
-	 * Validate the user object.
-	 * @param user
-	 */
 	const validateUser = (user: UserxDTO | null): boolean => {
 		if (!user) return false;
 		return user.firstName !== '' && user.lastName !== '' && user.username !== '';
 	};
 
-	/**
-	 * Handle the submit event for the user dialog.
-	 */
 	const handleSubmit = async () => {
 		if (!validateUser(selectedUser)) {
 			// Display an error message or handle the validation error
@@ -69,13 +68,9 @@ export const UserTable = () => {
 		hideDialog();
 	};
 
-	/**
-	 * Create a new user and update the state.
-	 */
 	const createUser = async () => {
 		if (!selectedUser) return;
 
-		// assert type of selectedUser to UserxCreateDTO
 		const userToCreate = selectedUser as UserxCreateDTO;
 
 		if (userToCreate.password === undefined) {
@@ -94,9 +89,6 @@ export const UserTable = () => {
 		}
 	};
 
-	/**
-	 * Update an existing user and update the state.
-	 */
 	const updateUser = async () => {
 		if (!selectedUser) return;
 
@@ -120,13 +112,9 @@ export const UserTable = () => {
 		}
 	};
 
-	/**
-	 * Delete a user and update the state.
-	 */
 	const deleteUser = async () => {
 		if (!selectedUser) return;
 
-		// assert type of selectedUser to UserxDTO
 		const userToDelete = selectedUser as UserxDTO;
 
 		if (userToDelete.id === undefined) return;
@@ -143,28 +131,17 @@ export const UserTable = () => {
 		setDeleteDialogVisible(false);
 	};
 
-	/**
-	 * Open the delete dialog for a user.
-	 * @param user
-	 */
 	const openDeleteDialog = (user: UserxDTO) => {
 		setSelectedUser(user);
 		setDeleteDialogVisible(true);
 	};
 
-	/**
-	 * Open the edit dialog for a user.
-	 * @param user
-	 */
 	const openEditDialog = (user: UserxDTO) => {
 		setSelectedUser(user);
 		setIsNewUser(false);
 		showDialog();
 	};
 
-	/**
-	 * Open the dialog for creating a new user.
-	 */
 	const openNewUserDialog = () => {
 		const newUser: UserxCreateDTO = {
 			username: '',
@@ -181,24 +158,14 @@ export const UserTable = () => {
 		setIsNewUser(true);
 	};
 
-	/**
-	 * Show the dialog.
-	 */
 	const showDialog = () => {
 		setDialogVisible(true);
 	};
 
-	/**
-	 * Hide the dialog.
-	 */
 	const hideDialog = () => {
 		setDialogVisible(false);
 	};
 
-	/**
-	 * Handle input changes for the user dialog.
-	 * @param event
-	 */
 	const handleInputChange = (event: React.ChangeEvent<HTMLInputElement>) => {
 		if (!selectedUser) return;
 
@@ -207,19 +174,11 @@ export const UserTable = () => {
 		setSelectedUser({ ...selectedUser, [name]: value });
 	};
 
-	/**
-	 * Handle user enabled change for the user dialog.
-	 * @param event
-	 */
 	const handleUserEnabledChange = (checked: CheckedState, fieldName: string) => {
 		if (!selectedUser) return;
 		setSelectedUser({ ...selectedUser, [fieldName]: checked });
 	};
 
-	/**
-	 * Handle roles change for the user dialog.
-	 * @param event
-	 */
 	const handleRolesChange = (event: { value: string[] }) => {
 		if (!selectedUser) return;
 
@@ -228,22 +187,63 @@ export const UserTable = () => {
 		setSelectedUser({ ...selectedUser, roles: roles });
 	};
 
+	const [selectedRoles, setSelectedRoles] = useState<string[]>(allRoles);
+	const [filteredUsers, setFilteredUsers] = useState<UserxDTO[]>(users);
+
+	useEffect(() => {
+		if (selectedRoles.length === 0) {
+			setFilteredUsers([]);
+		} else {
+			setFilteredUsers(users.filter((user) => user?.roles?.some((role) => selectedRoles.includes(role))));
+		}
+	}, [selectedRoles, users]);
+
+	const toggleRole = (role: string, checked: boolean) => {
+		setSelectedRoles((prev) => (checked ? [...prev, role] : prev.filter((r) => r !== role)));
+	};
+
 	return (
-		<Card>
-			<CardTitle>User List</CardTitle>
-			{/* Button that opens a new user dialog on click */}
-			<Button onClick={openNewUserDialog}>
-				<Plus />
-				Add User
-			</Button>
+		<div className="flex flex-col gap-4">
+			<div className="flex flex-row items-center justify-between">
+				<Button
+					className="w-fit"
+					onClick={openNewUserDialog}
+				>
+					<Plus />
+					Add User
+				</Button>
+
+				<DropdownMenu>
+					<DropdownMenuTrigger asChild>
+						<Button
+							variant="outline"
+							className="ml-auto"
+						>
+							Roles to show <ChevronDown className="ml-2 h-4 w-4" />
+						</Button>
+					</DropdownMenuTrigger>
+					<DropdownMenuContent align="end">
+						{allRoles.map((role) => (
+							<DropdownMenuCheckboxItem
+								key={role}
+								className="capitalize"
+								checked={selectedRoles.includes(role)}
+								onCheckedChange={(value) => toggleRole(role, value)}
+							>
+								{rolesToPrettyName[role] ?? role}
+							</DropdownMenuCheckboxItem>
+						))}
+					</DropdownMenuContent>
+				</DropdownMenu>
+			</div>
+
 			<UserList
-				users={users}
+				users={filteredUsers}
 				loading={loading}
 				onEditUser={openEditDialog}
 				onDeleteUser={openDeleteDialog}
 			/>
 
-			{/* Dialog for creating or editing a user */}
 			<UserDialog
 				visible={dialogVisible}
 				user={selectedUser}
@@ -256,7 +256,6 @@ export const UserTable = () => {
 				onRolesChange={handleRolesChange}
 				onUserEnabledChange={handleUserEnabledChange}
 			/>
-			{/* Dialog for deleting a user */}
 			<DeleteDialog
 				visible={deleteDialogVisible}
 				onHide={() => setDeleteDialogVisible(false)}
@@ -265,6 +264,6 @@ export const UserTable = () => {
 				}}
 				user={selectedUser}
 			/>
-		</Card>
+		</div>
 	);
 };
