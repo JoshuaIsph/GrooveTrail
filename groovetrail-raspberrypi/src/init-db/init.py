@@ -168,12 +168,12 @@ def save_cluster_data_to_database(session, data):
 # =========================
 # Initialization Routine
 # =========================
-def initialize_app(retry_delay=10, max_retries=5):
+def initialize_app(retry_delay=10, max_retries=5, sync_interval=300):
     try:
         engine = init_db()
         Session = sessionmaker(bind=engine)
-        session = Session()
 
+        # Initial retry-based fetch
         retries = 0
         data = None
 
@@ -183,19 +183,34 @@ def initialize_app(retry_delay=10, max_retries=5):
         while retries < max_retries:
             data = fetch_data_from_webserver()
             if data:
+                with Session() as session:
+                    save_cluster_data_to_database(session, data)
                 break
             retries += 1
             print(f"Retrying in {retry_delay} seconds... ({retries}/{max_retries})")
             time.sleep(retry_delay)
 
-        if data:
-            save_cluster_data_to_database(session, data)
-        else:
-            print("No data fetched after retries.")
+        if not data:
+            print("No data fetched after retries. Proceeding with periodic syncs anyway.")
+
+        # Periodic sync every `sync_interval` seconds (5 minutes)
+        while True:
+            print("Waiting for 5 minutes before next sync...")
+            time.sleep(sync_interval)
+            print("Performing periodic sync...")
+
+            try:
+                data = fetch_data_from_webserver()
+                if data:
+                    with Session() as session:
+                        save_cluster_data_to_database(session, data)
+                else:
+                    print("No data fetched in periodic sync.")
+            except Exception as e:
+                print(f"Periodic sync failed: {e}")
+
     except Exception as e:
         print(f"Initialization failed: {e}")
-    finally:
-        session.close()
 
 # =========================
 # Entry Point

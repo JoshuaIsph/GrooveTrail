@@ -1180,8 +1180,33 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
 
-# Refactor the main function to call the new function for each song
-@app.get("/fetch-playlist/{playlist_id}")
+# Refactor the main function to call the new function for each song ist, insert it into the database
+            print(f"[+] Playlist {playlist_id} not found. Inserting it into the database.")
+            cur.execute(
+                """
+                INSERT INTO playlists (id, name, description, state)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING;
+                """,
+                (
+                    playlist_data["id"],
+                    playlist_data["name"],
+                    playlist_data.get("description"),
+                    playlist_data.get("state"),
+                )
+            )
+
+        # Step 2: Process each song and download its MP3 file
+        for song in playlist_data.get("songs", []):
+            download_and_save_song(song, playlist_id, cur)
+
+        conn.commit()
+        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
+
+        return {"message": f"Playlist {playlist_id} fetched and saved successfully"}
+
+    except Exception as e:@app.get("/fetch-playlist/{playlist_id}")
+    
 def fetch_and_save_playlist(playlist_id: int):
     """
     Fetches a playlist from the webserver and saves it to the database with its songs.
@@ -1218,32 +1243,7 @@ def fetch_and_save_playlist(playlist_id: int):
             print(f"[+] Playlist {playlist_id} already exists in the database.")
             compare_songs(playlist_data, playlist_id, cur)  # Call the function to compare and update songs
         else:
-            # Playlist doesn't exist, insert it into the database
-            print(f"[+] Playlist {playlist_id} not found. Inserting it into the database.")
-            cur.execute(
-                """
-                INSERT INTO playlists (id, name, description, state)
-                VALUES (%s, %s, %s, %s)
-                ON CONFLICT (id) DO NOTHING;
-                """,
-                (
-                    playlist_data["id"],
-                    playlist_data["name"],
-                    playlist_data.get("description"),
-                    playlist_data.get("state"),
-                )
-            )
-
-        # Step 2: Process each song and download its MP3 file
-        for song in playlist_data.get("songs", []):
-            download_and_save_song(song, playlist_id, cur)
-
-        conn.commit()
-        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
-
-        return {"message": f"Playlist {playlist_id} fetched and saved successfully"}
-
-    except Exception as e:
+            # Playlist doesn't ex
         print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
         if 'conn' in locals():
             conn.rollback()

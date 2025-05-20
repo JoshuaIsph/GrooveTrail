@@ -136,24 +136,34 @@ def schedule_playback(start_time, end_time, playlist_id, key=None):
 @app.route("/schedule/timed-playback/<int:playback_id>", methods=["POST"])
 def schedule_endpoint(playback_id):
     print(f"Scheduling playback for ID {playback_id}")
+    key = f"timed_{playback_id}"
+    if key in scheduled_timers:
+        print(f"Playback {playback_id} is already scheduled.")
+        return jsonify({"status": "already scheduled", "playback_id": playback_id}), 409
+
     row = get_playback_by_id(playback_id)
     if not row:
         return jsonify({"error": "Playback not found"}), 404
 
     start_time, end_time, playlist_id = row
-    key = f"timed_{playback_id}"
     threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id, key)).start()
     return jsonify({
-        "status": "playback scheduled",})
+        "status": "playback scheduled",
+        "playback_id": playback_id
+    })
 
 @app.route("/schedule/nightmode/<int:nightmode_id>", methods=["POST"])
 def schedule_nightmode_from_db(nightmode_id):
+    key = f"night_{nightmode_id}"
+    if key in scheduled_timers:
+        print(f"Nightmode {nightmode_id} is already scheduled.")
+        return jsonify({"status": "already scheduled", "id": nightmode_id}), 409
+
     row = get_nightmode_by_id(nightmode_id)
     if not row:
         return jsonify({"error": "Nightmode not found"}), 404
 
     start_time, end_time, playlist_id = row
-    key = f"night_{nightmode_id}"
 
     print(f"Scheduling nightmode {nightmode_id} using playlist {playlist_id}")
     threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id, key)).start()
