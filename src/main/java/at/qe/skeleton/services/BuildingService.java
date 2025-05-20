@@ -44,6 +44,17 @@ public class BuildingService {
     }
 
     /**
+     * Get all rooms in a building
+     *
+     * @param id the id of the building
+     * @return the rooms inside the building
+     */
+    public List<Room> getRoomsByBuilding(long id) {
+        Building building = getBuilding(id);
+       return new ArrayList<>(building.getRooms());
+    }
+
+    /**
      * save a new building
      *
      * @param building the building to save
@@ -60,21 +71,23 @@ public class BuildingService {
      *
      * @param id the building id to update
      * @param updated the new building data to save. The building must exist.
-     * @return
+     * @return the updated building
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Building updateBuilding(Long id, Building updated) {
         Building current = getBuilding(id);
+        current.setName(updated.getName());
+        current.setDescription(updated.getDescription());
         current.setAddress(updated.getAddress());
         validateBuilding(current);
         return buildingRepository.save(current);
     }
 
     /**
-     * update a building
+     * add a new room to a building
      *
-     * @param buildingId the building id to update
-     * @param room the new room to set
+     * @param buildingId the building id to add the room to
+     * @param room the new room to create
      * @return the updated building
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
@@ -87,10 +100,10 @@ public class BuildingService {
     }
 
     /**
-     * update a building
+     * remove a new room from a building
      *
-     * @param buildingId the building id to update
-     * @param roomId the new room id to set
+     * @param buildingId the building id to remove the room from
+     * @param roomId the room id to delete
      * @return the updated building
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
@@ -121,6 +134,8 @@ public class BuildingService {
 
     private void validateBuilding(Building building) {
         validateCondition(building != null, "Building must not be null");
+        validateCondition(building.getName() != null, "Name must not be null");
+        validateCondition(!building.getName().isEmpty(), "Name must not be empty");
         validateCondition(building.getAddress() != null, "Building address must not be null");
         validateCondition(!building.getAddress().isEmpty(), "Building address must not be empty");
     }

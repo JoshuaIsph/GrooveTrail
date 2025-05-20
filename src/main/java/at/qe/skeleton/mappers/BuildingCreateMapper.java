@@ -14,6 +14,8 @@ public class BuildingCreateMapper implements DTOMapper<Building, BuildingCreateD
     @Override
     public Building mapFrom(BuildingCreateDTO dto) {
         Building building = new Building();
+        building.setName(dto.name());
+        building.setDescription(dto.description());
         building.setAddress(dto.address());
         return building;
     }

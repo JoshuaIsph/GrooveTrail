@@ -1,6 +1,7 @@
 package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.RoomDTO;
+import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.services.RoomService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,20 +11,20 @@ import org.springframework.stereotype.Service;
 @Service
 public class RoomMapper implements DTOMapper<Room, RoomDTO> {
 
-    private final RoomService roomService;
+    private final ModeConfigMapper modeConfigMapper;
 
     @Autowired
-    public RoomMapper(RoomService roomService) {
-        this.roomService = roomService;
+    public RoomMapper(ModeConfigMapper modeConfigMapper) {
+        this.modeConfigMapper = modeConfigMapper;
     }
 
     @Override
     public RoomDTO mapTo(Room room) {
         return new RoomDTO(
                 room.getId(),
-                room.isNightModeEnabled(),
-                room.getNightStartTime(),
-                room.getNightEndTime()
+                room.getName(),
+                room.getDescription(),
+                modeConfigMapper.mapTo(room.getModeConfig())
         );
     }
 
@@ -33,17 +34,12 @@ public class RoomMapper implements DTOMapper<Room, RoomDTO> {
             return null;
         }
 
-        Room room;
-        if (null != roomDto.id()) {
-            room = roomService.getRoom(roomDto.id());
-        } else {
-            room = new Room();
-        }
+        Room room = new Room();
 
         room.setId(roomDto.id());
-        room.setNightModeEnabled(roomDto.nightModeEnabled());
-        room.setNightStartTime(roomDto.nightStartTime());
-        room.setNightEndTime(roomDto.nightEndTime());
+        room.setName(roomDto.name());
+        room.setDescription(roomDto.description());
+        room.setModeConfig(modeConfigMapper.mapFrom(roomDto.modeConfig()));
 
         return room;
     }

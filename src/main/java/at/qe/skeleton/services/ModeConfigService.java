@@ -50,6 +50,7 @@ public class ModeConfigService {
      * @param updated  new ModeConfig data to save
      * @return the updated ModeConfig
      */
+    //currently unused method - handle update via the update methods of net/cluster/room service
     @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN')")
     public ModeConfig updateModeConfig(ModeConfig existing, ModeConfig updated) {
         validateModeConfig(updated);

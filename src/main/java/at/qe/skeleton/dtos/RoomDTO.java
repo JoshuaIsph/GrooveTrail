@@ -5,7 +5,7 @@ import java.time.LocalTime;
 
 public record RoomDTO(
         Long id,
-        boolean nightModeEnabled,
-        LocalTime nightStartTime,
-        LocalTime nightEndTime
+        String name,
+        String description,
+        ModeConfigDTO modeConfig
         ) {}

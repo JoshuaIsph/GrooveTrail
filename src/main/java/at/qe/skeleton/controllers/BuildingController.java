@@ -57,6 +57,16 @@ public class BuildingController {
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
+    @Operation(summary = "Get rooms of a building", description = "Get rooms of a building.")
+    @ApiResponse(responseCode = "200", description = "All rooms from the building returned.")
+    @GetMapping("/{id}/rooms")
+    public ResponseEntity<List<RoomDTO>> getRoomsByBuilding(@PathVariable Long id) {
+        List<RoomDTO> roomDTOList = buildingService.getRoomsByBuilding(id).stream()
+                .map(roomMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(roomDTOList);
+    }
+
     @Operation(summary = "Create a building", description = "Create a new building.")
     @ApiResponse(responseCode = "201", description = "Building created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -88,15 +98,6 @@ public class BuildingController {
     public ResponseEntity<BuildingDTO> updateBuilding(@PathVariable Long id, @RequestBody @Valid BuildingDTO dto) {
         Building updated = buildingService.updateBuilding(id, buildingMapper.mapFrom(dto));
         return ResponseEntity.ok(buildingMapper.mapTo(updated));
-    }
-
-    @Operation(summary = "Remove existing room from building", description = "Remove existing room from building.")
-    @ApiResponse(responseCode = "201", description = "Room removed from building.")
-    @ApiResponse(responseCode = "400", description = "Invalid input.")
-    @DeleteMapping("/{id}/rooms/{roomId}")
-    public ResponseEntity<BuildingDTO> removeRoomFromBuilding(@PathVariable Long id, @PathVariable Long roomId) {
-        Building building = buildingService.removeRoomFromBuilding(id, roomId);
-        return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
     @Operation(summary = "Delete a building", description = "Delete a building by ID.")
