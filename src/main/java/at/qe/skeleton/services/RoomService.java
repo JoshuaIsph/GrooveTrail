@@ -68,8 +68,6 @@ public class RoomService {
         existing.setName(updated.getName());
         existing.setDescription(updated.getDescription());
         existing.setModeConfig(updated.getModeConfig());
-        existing.setSensorStation(updated.getSensorStation());
-        existing.setBuilding(updated.getBuilding());
         return saveRoom(existing);
     }
 

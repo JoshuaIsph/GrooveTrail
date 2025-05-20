@@ -146,6 +146,7 @@ public class BuildingControllerUnitTest {
         ModeConfigDTO modeConfigDTO = new ModeConfigDTO(100, false, false, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), List.of());
         RoomDTO roomDTO = new RoomDTO(
                 ID,
+                testBuilding.getId(),
                 ROOM_NAME,
                 ROOM_DESCRIPTION,
                 modeConfigDTO

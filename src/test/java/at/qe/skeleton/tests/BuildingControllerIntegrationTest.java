@@ -166,7 +166,7 @@ public class BuildingControllerIntegrationTest {
     @Test
     void testAddRoomToBuilding() throws Exception {
         ModeConfigDTO modeConfigDTO = new ModeConfigDTO(100, false, false, LocalTime.parse("22:00:00"), LocalTime.parse("22:00:00"), List.of());
-        RoomDTO roomDto = new RoomDTO(null, "Test Room", "Test Room Description", modeConfigDTO);
+        RoomDTO roomDto = new RoomDTO(null, buildingId, "Test Room", "Test Room Description", modeConfigDTO);
 
         mockMvc.perform(post(BASE_URL + "/" + buildingId + "/rooms")
                 .contentType(MediaType.APPLICATION_JSON)

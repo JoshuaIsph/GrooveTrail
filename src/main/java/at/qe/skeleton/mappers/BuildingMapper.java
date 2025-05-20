@@ -31,11 +31,6 @@ public class BuildingMapper implements DTOMapper<Building, BuildingDTO> {
         building.setName(dto.name());
         building.setDescription(dto.description());
         building.setAddress(dto.address());
-        if (dto.rooms() != null) {
-            building.setRooms(dto.rooms().stream().map(roomMapper::mapFrom).toList());
-        } else {
-            building.setRooms(new java.util.ArrayList<>());
-        }
         return building;
     }
 }

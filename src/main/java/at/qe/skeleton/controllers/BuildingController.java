@@ -25,16 +25,18 @@ public class BuildingController {
     private final BuildingMapper buildingMapper;
     private final BuildingCreateMapper buildingCreateMapper;
     private final RoomMapper roomMapper;
+    private final RoomCreateMapper roomCreateMapper;
 
     @Autowired
     public BuildingController(
             BuildingService playlistService,
             BuildingMapper buildingMapper,
             BuildingCreateMapper buildingCreateMapper,
-            RoomMapper roomMapper) {
+            RoomMapper roomMapper, RoomCreateMapper roomCreateMapper) {
         this.buildingService = playlistService;
         this.buildingMapper = buildingMapper;
         this.buildingCreateMapper = buildingCreateMapper;
+        this.roomCreateMapper = roomCreateMapper;
         this.roomMapper = roomMapper;
     }
 
@@ -83,9 +85,9 @@ public class BuildingController {
     @PostMapping("/{id}/rooms")
     public ResponseEntity<BuildingDTO> addNewRoomToBuilding(
             @PathVariable Long id,
-            @RequestBody RoomDTO dto
+            @RequestBody RoomCreateDTO dto
     ) {
-        Room room = roomMapper.mapFrom(dto);
+        Room room = roomCreateMapper.mapFrom(dto);
         Building building = buildingService.addNewRoomToBuilding(id, room);
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
