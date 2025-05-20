@@ -1,4 +1,5 @@
-import { PlaylistDTO, PlaylistDTOStateEnum } from '@/generated-skeleton-api';
+import { PlaylistDTO } from '@/generated-skeleton-api';
+import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
 import { MoreHorizontal, PenLine, PlayCircle, Trash2 } from 'lucide-react';
 import {
@@ -18,12 +19,6 @@ import {
 	TooltipTrigger,
 } from '../ui';
 
-const stateColorMap: Record<PlaylistDTOStateEnum, string> = {
-	DRAFT: 'bg-gray-400',
-	PRIVATE: 'bg-yellow-500',
-	PUBLIC: 'bg-green-500',
-};
-
 type TPlaylistCardProps = {
 	playlist: PlaylistDTO;
 	onPlay: (playlist: PlaylistDTO) => void;
@@ -41,7 +36,7 @@ export function PlaylistCard({ playlist, onPlay, onEdit, onDelete }: TPlaylistCa
 							<TooltipProvider>
 								<Tooltip>
 									<TooltipTrigger asChild>
-										<span className={`h-3 w-3 rounded-full ${stateColorMap[playlist.state]}`} />
+										<span className={`h-3 w-3 rounded-sm ${stateColorMap[playlist.state]}`} />
 									</TooltipTrigger>
 									<TooltipContent>
 										<p className="capitalize">{playlist.state.toLowerCase()}</p>

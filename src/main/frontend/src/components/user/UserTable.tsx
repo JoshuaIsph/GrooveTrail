@@ -210,7 +210,7 @@ export const UserTable = () => {
 					onClick={openNewUserDialog}
 				>
 					<Plus />
-					Add User
+					Add New User
 				</Button>
 
 				<DropdownMenu>

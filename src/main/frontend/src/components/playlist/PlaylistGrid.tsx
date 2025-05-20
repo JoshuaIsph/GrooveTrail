@@ -67,6 +67,28 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 		}
 	};
 
+	const addSongAction = async (playlistId: number, songId: number) => {
+		if (!playlistId || !songId) return;
+
+		try {
+			const updatedPlaylist = await playlistControllerApi.addExistingSongToPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(updatedPlaylist.data);
+		} catch (error) {
+			console.error('Error adding song to playlist:', error);
+		}
+	};
+
+	const removeSongAction = async (playlistId: number, songId: number) => {
+		if (!playlistId || !songId) return;
+
+		try {
+			const updatedPlaylist = await playlistControllerApi.removeSongFromPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(updatedPlaylist.data);
+		} catch (error) {
+			console.error('Error removing song from playlist:', error);
+		}
+	};
+
 	if (!playlists || playlists.length === 0) {
 		return (
 			<div className="flex h-full items-center justify-center">
@@ -102,6 +124,8 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 						isOpen={showEditModal}
 						editAction={editAction}
 						onClose={handleClose}
+						addSongAction={addSongAction}
+						removeSongAction={removeSongAction}
 					/>
 
 					<PlaylistDeleteDialog
