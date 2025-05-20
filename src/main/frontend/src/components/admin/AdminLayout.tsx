@@ -1,7 +1,11 @@
 'use client';
 
-import { Network, Settings, Shield, Users } from 'lucide-react';
+import { useUser } from '@/Contexts';
+import { UserxRole } from '@/generated-skeleton-api';
+import { DashboardRoute } from '@/routes';
+import { ArrowLeft, Network, Shield, Users } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
+import { Link } from 'react-router-dom';
 import {
 	Alert,
 	AlertDescription,
@@ -15,20 +19,29 @@ import {
 	TabsList,
 	TabsTrigger,
 } from '../ui';
+import { UserTable } from '../user';
 import NetworkDetail from './NetworkDetails';
 import NetworkList from './NetworkList';
-import NetworkUsers from './NetworkUsers';
 
 type TAdminLayoutProps = {
 	children?: ReactNode;
 };
 
 export default function AdminLayout({ children }: TAdminLayoutProps) {
+	const { getCurrentUser } = useUser();
+	const currentUser = getCurrentUser();
+
 	const [activeTab, setActiveTab] = useState('networks');
 
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center gap-2">
+				<Link
+					className="mr-2 h-5 w-5"
+					to={DashboardRoute.url}
+				>
+					<ArrowLeft className="h-5 w-5" />
+				</Link>
 				<Shield className="h-5 w-5 text-destructive" />
 				<h1 className="text-2xl font-bold">System Administration</h1>
 			</div>
@@ -52,38 +65,25 @@ export default function AdminLayout({ children }: TAdminLayoutProps) {
 						<Network className="mr-2 h-4 w-4" />
 						Networks & Clusters
 					</TabsTrigger>
-					<TabsTrigger value="users">
-						<Users className="mr-2 h-4 w-4" />
-						User Management
-					</TabsTrigger>
-					<TabsTrigger value="settings">
-						<Settings className="mr-2 h-4 w-4" />
-						System Settings
-					</TabsTrigger>
+					{currentUser.roles?.includes(UserxRole.SYSTEM_ADMIN) && (
+						<TabsTrigger value="users">
+							<Users className="mr-2 h-4 w-4" />
+							User Management
+						</TabsTrigger>
+					)}
 				</TabsList>
 
 				<TabsContent value="networks">
 					<NetworkManagement />
 				</TabsContent>
 
-				<TabsContent value="users">
-					<UserManagement />
-				</TabsContent>
-
-				<TabsContent value="settings">
-					<Card>
-						<CardHeader>
-							<CardTitle>System Settings</CardTitle>
-							<CardDescription>Configure global system settings</CardDescription>
-						</CardHeader>
-						<CardContent>
-							<p className="text-muted-foreground">System settings configuration will be implemented here.</p>
-						</CardContent>
-					</Card>
-				</TabsContent>
+				{currentUser.roles?.includes(UserxRole.SYSTEM_ADMIN) && (
+					<TabsContent value="users">
+						<UserTable />
+					</TabsContent>
+				)}
+				{children}
 			</Tabs>
-
-			{children}
 		</div>
 	);
 }
@@ -118,43 +118,6 @@ function NetworkManagement() {
 						<NetworkDetail networkId={selectedNetwork} />
 					) : (
 						<p className="text-muted-foreground">Select a network from the list or create a new one.</p>
-					)}
-				</CardContent>
-			</Card>
-		</div>
-	);
-}
-
-function UserManagement() {
-	const [selectedNetwork, setSelectedNetwork] = useState<string | null>(null);
-
-	return (
-		<div className="grid gap-6 md:grid-cols-5">
-			<Card className="md:col-span-2">
-				<CardHeader>
-					<CardTitle>Networks</CardTitle>
-					<CardDescription>Select a network to manage users</CardDescription>
-				</CardHeader>
-				<CardContent>
-					<NetworkList
-						onNetworkSelect={setSelectedNetwork}
-						selectedNetwork={selectedNetwork}
-					/>
-				</CardContent>
-			</Card>
-
-			<Card className="md:col-span-3">
-				<CardHeader>
-					<CardTitle>Network Users</CardTitle>
-					<CardDescription>
-						{selectedNetwork ? 'Manage users for this network' : 'Select a network to manage its users'}
-					</CardDescription>
-				</CardHeader>
-				<CardContent>
-					{selectedNetwork ? (
-						<NetworkUsers networkId={selectedNetwork} />
-					) : (
-						<p className="text-muted-foreground">Select a network from the list to manage its users.</p>
 					)}
 				</CardContent>
 			</Card>
