@@ -1,10 +1,8 @@
 package at.qe.skeleton.tests;
 
-import at.qe.skeleton.dtos.BuildingCreateDTO;
-import at.qe.skeleton.dtos.RoomDTO;
+import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
-import at.qe.skeleton.repositories.BuildingRepository;
-import at.qe.skeleton.repositories.RoomRepository;
+import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.BuildingService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -49,6 +47,8 @@ public class BuildingControllerIntegrationTest {
     private ObjectMapper objectMapper;
 
     private static final String BASE_URL = "/api/buildings";
+    private static final String NAME = "Test Building";
+    private static final String DESCRIPTION = "Test Building Description";
     private static final String ADDRESS = "Test Address";
 
     private Long buildingId;
@@ -71,15 +71,17 @@ public class BuildingControllerIntegrationTest {
         roomRepository.findAll().forEach(song -> roomRepository.delete(song));
 
         Building building = new Building();
+        building.setName(NAME);
+        building.setDescription(DESCRIPTION);
         building.setAddress(ADDRESS);
         building = buildingService.saveBuilding(building);
         buildingId = building.getId();
 
         Room room = new Room();
         room.setBuilding(building);
-        room.setNightModeEnabled(false);
-        room.setNightStartTime(LocalTime.of( 1, 1, 22, 0));
-        room.setNightEndTime(LocalTime.of( 1, 2, 6, 0));
+        room.setName("Test Room");
+        room.setDescription("Test Room Description");
+        room.setModeConfig(new ModeConfig());
         room = roomRepository.save(room);
         roomId = room.getId();
     }
@@ -109,21 +111,23 @@ public class BuildingControllerIntegrationTest {
     @Test
     void testCreateBuilding() throws Exception {
         final String ADDRESS_NEW = "New Address";
-        BuildingCreateDTO dto = new BuildingCreateDTO(ADDRESS_NEW);
+    BuildingCreateDTO dto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_NEW);
 
         mockMvc.perform(post(BASE_URL)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(dto)))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.id").isNumber())
-            .andExpect(jsonPath("$.address").value(ADDRESS_NEW));
+                .andExpect(jsonPath("$.name").value(NAME))
+                .andExpect(jsonPath("$.description").value(DESCRIPTION))
+                .andExpect(jsonPath("$.address").value(ADDRESS_NEW));
     }
 
     @Test
     void testCreateBuildingWithNoAdmin() throws Exception {
         authenticateAs("user2", "NET_USER");
         final String ADDRESS_NEW = "New Address";
-        BuildingCreateDTO dto = new BuildingCreateDTO(ADDRESS_NEW);
+        BuildingCreateDTO dto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_NEW);
 
         mockMvc.perform(post(BASE_URL)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -135,13 +139,15 @@ public class BuildingControllerIntegrationTest {
     void testUpdateBuilding() throws Exception {
         final String ADDRESS_UPDATED = "Updated Address";
 
-        BuildingCreateDTO updateDto = new BuildingCreateDTO(ADDRESS_UPDATED);
+        BuildingCreateDTO updateDto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_UPDATED);
 
         mockMvc.perform(put(BASE_URL + "/" + buildingId)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(updateDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(buildingId))
+                .andExpect(jsonPath("$.name").value(NAME))
+                .andExpect(jsonPath("$.description").value(DESCRIPTION))
                 .andExpect(jsonPath("$.address").value(ADDRESS_UPDATED));
     }
 
@@ -149,7 +155,7 @@ public class BuildingControllerIntegrationTest {
     void testUpdateBuildingWithNoAdmin() throws Exception {
         authenticateAs("user2", "NET_USER");
         final String ADDRESS_UPDATED = "Updated Address";
-        BuildingCreateDTO updateDto = new BuildingCreateDTO(ADDRESS_UPDATED);
+        BuildingCreateDTO updateDto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_UPDATED);
 
         mockMvc.perform(put(BASE_URL + "/" + buildingId)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -159,29 +165,18 @@ public class BuildingControllerIntegrationTest {
 
     @Test
     void testAddRoomToBuilding() throws Exception {
-
-        RoomDTO roomDto = new RoomDTO(null, true, LocalTime.parse("22:00:00"), LocalTime.parse("06:00:00") );
+        ModeConfigDTO modeConfigDTO = new ModeConfigDTO(100, false, false, LocalTime.parse("22:00:00"), LocalTime.parse("22:00:00"), List.of());
+        RoomDTO roomDto = new RoomDTO(null, buildingId, "Test Room", "Test Room Description", modeConfigDTO);
 
         mockMvc.perform(post(BASE_URL + "/" + buildingId + "/rooms")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(roomDto)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(buildingId))
-                .andExpect(jsonPath("$.rooms[1].nightModeEnabled").value(true))
-                .andExpect(jsonPath("$.rooms[1].nightStartTime").value("22:00:00"))
-                .andExpect(jsonPath("$.rooms[1].nightEndTime").value("06:00:00"));
+                .andExpect(jsonPath("$.rooms[0].id").value(roomId))
+                .andExpect(jsonPath("$.rooms[0].name").value("Test Room"))
+                .andExpect(jsonPath("$.rooms[0].description").value("Test Room Description"));
     }
-
-    @Test
-    void testRemoveRoomFromBuilding() throws Exception {
-        mockMvc.perform(post(BASE_URL + "/" + buildingId + "/rooms" + roomId));
-
-        mockMvc.perform(delete(BASE_URL + "/" + buildingId + "/rooms/" + roomId))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.rooms").isArray())
-                .andExpect(jsonPath("$.rooms.length()").value(0));
-    }
-
 
     @Test
     void testDeleteBuilding() throws Exception {

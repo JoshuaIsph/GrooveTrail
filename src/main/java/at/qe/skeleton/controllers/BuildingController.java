@@ -25,16 +25,18 @@ public class BuildingController {
     private final BuildingMapper buildingMapper;
     private final BuildingCreateMapper buildingCreateMapper;
     private final RoomMapper roomMapper;
+    private final RoomCreateMapper roomCreateMapper;
 
     @Autowired
     public BuildingController(
             BuildingService playlistService,
             BuildingMapper buildingMapper,
             BuildingCreateMapper buildingCreateMapper,
-            RoomMapper roomMapper) {
+            RoomMapper roomMapper, RoomCreateMapper roomCreateMapper) {
         this.buildingService = playlistService;
         this.buildingMapper = buildingMapper;
         this.buildingCreateMapper = buildingCreateMapper;
+        this.roomCreateMapper = roomCreateMapper;
         this.roomMapper = roomMapper;
     }
 
@@ -57,6 +59,16 @@ public class BuildingController {
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
+    @Operation(summary = "Get rooms of a building", description = "Get rooms of a building.")
+    @ApiResponse(responseCode = "200", description = "All rooms from the building returned.")
+    @GetMapping("/{id}/rooms")
+    public ResponseEntity<List<RoomDTO>> getRoomsByBuilding(@PathVariable Long id) {
+        List<RoomDTO> roomDTOList = buildingService.getRoomsByBuilding(id).stream()
+                .map(roomMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(roomDTOList);
+    }
+
     @Operation(summary = "Create a building", description = "Create a new building.")
     @ApiResponse(responseCode = "201", description = "Building created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -73,9 +85,9 @@ public class BuildingController {
     @PostMapping("/{id}/rooms")
     public ResponseEntity<BuildingDTO> addNewRoomToBuilding(
             @PathVariable Long id,
-            @RequestBody RoomDTO dto
+            @RequestBody RoomCreateDTO dto
     ) {
-        Room room = roomMapper.mapFrom(dto);
+        Room room = roomCreateMapper.mapFrom(dto);
         Building building = buildingService.addNewRoomToBuilding(id, room);
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
@@ -88,15 +100,6 @@ public class BuildingController {
     public ResponseEntity<BuildingDTO> updateBuilding(@PathVariable Long id, @RequestBody @Valid BuildingDTO dto) {
         Building updated = buildingService.updateBuilding(id, buildingMapper.mapFrom(dto));
         return ResponseEntity.ok(buildingMapper.mapTo(updated));
-    }
-
-    @Operation(summary = "Remove existing room from building", description = "Remove existing room from building.")
-    @ApiResponse(responseCode = "201", description = "Room removed from building.")
-    @ApiResponse(responseCode = "400", description = "Invalid input.")
-    @DeleteMapping("/{id}/rooms/{roomId}")
-    public ResponseEntity<BuildingDTO> removeRoomFromBuilding(@PathVariable Long id, @PathVariable Long roomId) {
-        Building building = buildingService.removeRoomFromBuilding(id, roomId);
-        return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
     @Operation(summary = "Delete a building", description = "Delete a building by ID.")

@@ -4,17 +4,13 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.*;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.scheduling.TaskScheduler;
-import org.springframework.scheduling.concurrent.ThreadPoolTaskScheduler;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledFuture;
 
@@ -47,8 +43,7 @@ public class PlaybackService {
 
         Room room = roomService.getRoom(roomId);
 
-        SensorStation sensorStation = room.getSensorStations().stream().findFirst()
-                .orElseThrow(() -> new EntityNotFoundException("No sensor station found for room with id: " + roomId));
+        SensorStation sensorStation = room.getSensorStation();
 
         Raspberry raspberry = sensorStation.getRaspberry();
 
@@ -71,7 +66,7 @@ public class PlaybackService {
         Room initiatingRoom = roomService.getRoom(roomId);
 
         // Get the raspberry and cluster
-        Raspberry raspberry = initiatingRoom.getSensorStations().getFirst().getRaspberry();
+        Raspberry raspberry = initiatingRoom.getSensorStation().getRaspberry();
 
         Cluster cluster = raspberry.getCluster();
 

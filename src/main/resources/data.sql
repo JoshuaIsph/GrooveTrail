@@ -38,24 +38,28 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
 -- ===================================================
 
 -- Zuerst die Building-Tabelle befüllen (mit address statt name)
-INSERT INTO BUILDING (ADDRESS)
-VALUES ('Musterstraße 1, 6020 Innsbruck')
+INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS)
+VALUES ('My House', 'Building for Testing Purposes','Musterstraße 1, 6020 Innsbruck')
 ON CONFLICT (ID) DO NOTHING;
 
 -- Dann die Room-Tabelle befüllen
-INSERT INTO ROOM (NIGHT_MODE_ENABLED, NIGHT_START_TIME, NIGHT_END_TIME, BUILDING_ID)
+    INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
+        VALUES  (300, '22:00:00', '08:00:00', false, false),
+                (300, '23:00:00', '07:00:00', false, false);
+
+INSERT INTO room (building_id, name, description , mode_config_id)
 VALUES
     (
-        FALSE,
-        '22:00:00',  -- NightMode Startzeit (22:00)
-        '08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
+        1,
+        'Kitchen',
+        'The room where the cooking is done.',
         1
     ),
     (
-        TRUE,
-        '23:00:00',  -- Spätere Startzeit
-        '07:00:00',  -- Frühere Endzeit
-        1
+        1,
+        'Living Room',  -- Spätere Startzeit
+        'The room where the living is done.',
+        2
     )
 ON CONFLICT (ID) DO NOTHING;
 

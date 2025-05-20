@@ -1,8 +1,6 @@
 package at.qe.skeleton.tests;
 
 import at.qe.skeleton.exceptions.EntityNotFoundException;
-import at.qe.skeleton.mappers.BuildingCreateMapper;
-import at.qe.skeleton.mappers.BuildingUpdateMapper;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.BuildingRepository;
 import at.qe.skeleton.repositories.RoomRepository;
@@ -17,7 +15,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalTime;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -30,26 +27,22 @@ public class BuildingServiceTest {
     private BuildingService buildingService;
 
     @Autowired
-    private BuildingCreateMapper buildingCreateMapper;
-
-    @Autowired
-    private BuildingUpdateMapper buildingUpdateMapper;
-
-    @Autowired
     private BuildingRepository buildingRepository;
 
     @Autowired
     private RoomRepository roomRepository;
 
     private static final String ADDRESS = "Test Address";
-    private static final String START_TIME = "22:00";
-    private static final String END_TIME = "06:00";
+    private static final String NAME = "Test Building Name";
+    private static final String DESCRIPTION = "Test Building Description";
 
     private Building testBuilding;
     private Long testBuildingId;
 
-    Building createBuilding(String address) {
+    Building createBuilding(String name, String description, String address) {
         Building building = new Building();
+        building.setName(name);
+        building.setDescription(description);
         building.setAddress(address);
         return buildingService.saveBuilding(building);
     }
@@ -57,9 +50,9 @@ public class BuildingServiceTest {
     Room createRoom() {
         Room room = new Room();
         room.setBuilding(testBuilding);
-        room.setNightModeEnabled(false);
-        room.setNightStartTime(LocalTime.parse(START_TIME));
-        room.setNightEndTime(LocalTime.parse(END_TIME));
+        room.setName("Test Room");
+        room.setDescription("Test Room Description");
+        room.setModeConfig(new ModeConfig());
         return roomRepository.save(room);
     }
 
@@ -79,28 +72,32 @@ public class BuildingServiceTest {
         buildingRepository.findAll().forEach(playlist -> buildingRepository.delete(playlist));
         roomRepository.findAll().forEach(song -> roomRepository.delete(song));
 
-        testBuilding = createBuilding(ADDRESS);
+        testBuilding = createBuilding(NAME, DESCRIPTION, ADDRESS);
         testBuildingId = testBuilding.getId();
     }
 
     @Test
     public void testCreateBuilding() {
-        Building newBuilding = createBuilding(ADDRESS);
+        Building newBuilding = createBuilding(NAME, DESCRIPTION, ADDRESS);
         Building saved = buildingService.saveBuilding(newBuilding);
 
         assertNotNull(saved.getId());
+        assertEquals(NAME, saved.getName());
+        assertEquals(DESCRIPTION, saved.getDescription());
         assertEquals(ADDRESS, saved.getAddress());
     }
 
     @Test
     public void testCreateBuildingAsNonAdminThrows() {
         authenticateAs("user1", "NET_USER");
-        assertThrows(AuthorizationDeniedException.class, () -> createBuilding(ADDRESS));
+        assertThrows(AuthorizationDeniedException.class, () -> createBuilding(NAME, DESCRIPTION, ADDRESS));
     }
 
     @Test
     void testGetBuildingById() {
         Building result = buildingService.getBuilding(testBuildingId);
+        assertEquals(NAME, result.getName());
+        assertEquals(DESCRIPTION, result.getDescription());
         assertEquals(ADDRESS, result.getAddress());
     }
 
@@ -118,7 +115,9 @@ public class BuildingServiceTest {
     @Test
     void testUpdateBuilding() {
         final String ADDRESS_UPDATED = "Updated Address";
-        Building updated = createBuilding(ADDRESS_UPDATED);
+        Building updated = createBuilding(NAME, DESCRIPTION, ADDRESS_UPDATED);
+        assertEquals(NAME, updated.getName());
+        assertEquals(DESCRIPTION, updated.getDescription());
         assertEquals(ADDRESS_UPDATED, updated.getAddress());
     }
 
