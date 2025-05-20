@@ -5,9 +5,8 @@ import {
 	PlaylistDTOStateEnum,
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
-import { Save } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 import { useState } from 'react';
-import { SongsList } from '../songs';
 import {
 	Button,
 	Dialog,
@@ -31,19 +30,9 @@ type TPlaylistEditProps = {
 	playlist?: PlaylistDTO;
 	createAction?: (newPlaylist: PlaylistCreateDTO) => Promise<void>;
 	editAction?: (playlist: PlaylistDTO) => Promise<void>;
-	addSongAction?: (playlistId: number, songId: number) => Promise<void>;
-	removeSongAction?: (playlistId: number, songId: number) => Promise<void>;
 };
 
-export function PlaylistCreateDialog({
-	isOpen,
-	onClose,
-	playlist,
-	createAction,
-	editAction,
-	addSongAction,
-	removeSongAction,
-}: TPlaylistEditProps) {
+export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, editAction }: TPlaylistEditProps) {
 	const [isEditMode] = useState(!!playlist);
 
 	const [name, setName] = useState(playlist?.name ?? '');
@@ -55,7 +44,7 @@ export function PlaylistCreateDialog({
 			open={isOpen}
 			onOpenChange={onClose}
 		>
-			<DialogContent className={isEditMode ? 'min-h-[60vh]' : ''}>
+			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>{isEditMode ? 'Edit' : 'Create'} a Playlist</DialogTitle>
 				</DialogHeader>
@@ -123,26 +112,6 @@ export function PlaylistCreateDialog({
 							rows={3}
 						/>
 					</div>
-
-					{isEditMode && (
-						<>
-							{playlist && addSongAction && removeSongAction && (
-								<div className="space-y-1">
-									<Label
-										htmlFor="edit-playlist-state"
-										className="text-sm font-medium"
-									>
-										Songs
-									</Label>
-									<SongsList
-										playlist={playlist}
-										addSongAction={addSongAction}
-										removeSongAction={removeSongAction}
-									/>
-								</div>
-							)}
-						</>
-					)}
 				</div>
 
 				<DialogFooter>
@@ -150,6 +119,7 @@ export function PlaylistCreateDialog({
 						variant="outline"
 						onClick={onClose}
 					>
+						<X />
 						Cancel
 					</Button>
 
@@ -159,8 +129,8 @@ export function PlaylistCreateDialog({
 								void createAction({ name, description, state });
 							}}
 						>
-							<Save className="mr-2 h-4 w-4" />
-							Save Playlist
+							<Check />
+							Create
 						</Button>
 					)}
 					{editAction && (
@@ -174,8 +144,8 @@ export function PlaylistCreateDialog({
 								} as PlaylistDTO);
 							}}
 						>
-							<Save className="mr-2 h-4 w-4" />
-							Save Changes
+							<Check />
+							Save
 						</Button>
 					)}
 				</DialogFooter>
