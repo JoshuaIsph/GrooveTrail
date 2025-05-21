@@ -535,7 +535,7 @@ def start_playlist(playlist_id: int):
     Returns:
         dict: A response message or the result of the corresponding handler function based on the playlist state.
     """
-     try:
+    try:
         conn = get_db_connection()
         cur = conn.cursor()
 
