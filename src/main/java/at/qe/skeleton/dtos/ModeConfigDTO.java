@@ -1,10 +1,13 @@
 package at.qe.skeleton.dtos;
 
-import at.qe.skeleton.model.ModeType;
+import java.time.LocalTime;
+import java.util.List;
 
 public record ModeConfigDTO(
-        ModeType activeMode,
-        Integer timeout,
-        Long timedTimeframeId,
-        Long nightTimeframeId
+                Integer timeout,
+                boolean eco,
+                boolean nightMode,
+                LocalTime nightStartTime,
+                LocalTime nightEndTime,
+                List<TimedPlaybackDTO> assignedTimedPlaybacks
 ) {}

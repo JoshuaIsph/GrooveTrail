@@ -2,7 +2,7 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.RoomDTO;
 import at.qe.skeleton.model.Room;
-import at.qe.skeleton.services.RoomService;
+import at.qe.skeleton.services.BuildingService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,20 +10,23 @@ import org.springframework.stereotype.Service;
 @Service
 public class RoomMapper implements DTOMapper<Room, RoomDTO> {
 
-    private final RoomService roomService;
+    private final ModeConfigMapper modeConfigMapper;
+    private final BuildingService buildingService;
 
     @Autowired
-    public RoomMapper(RoomService roomService) {
-        this.roomService = roomService;
+    public RoomMapper(ModeConfigMapper modeConfigMapper, BuildingService buildingService) {
+        this.modeConfigMapper = modeConfigMapper;
+        this.buildingService = buildingService;
     }
 
     @Override
     public RoomDTO mapTo(Room room) {
         return new RoomDTO(
                 room.getId(),
-                room.isNightModeEnabled(),
-                room.getNightStartTime(),
-                room.getNightEndTime()
+                room.getBuilding().getId(),
+                room.getName(),
+                room.getDescription(),
+                modeConfigMapper.mapTo(room.getModeConfig())
         );
     }
 
@@ -33,17 +36,13 @@ public class RoomMapper implements DTOMapper<Room, RoomDTO> {
             return null;
         }
 
-        Room room;
-        if (null != roomDto.id()) {
-            room = roomService.getRoom(roomDto.id());
-        } else {
-            room = new Room();
-        }
+        Room room = new Room();
 
         room.setId(roomDto.id());
-        room.setNightModeEnabled(roomDto.nightModeEnabled());
-        room.setNightStartTime(roomDto.nightStartTime());
-        room.setNightEndTime(roomDto.nightEndTime());
+        room.setName(roomDto.name());
+        room.setDescription(roomDto.description());
+        room.setBuilding(buildingService.getBuilding(roomDto.buildingId()));
+        room.setModeConfig(modeConfigMapper.mapFrom(roomDto.modeConfig()));
 
         return room;
     }

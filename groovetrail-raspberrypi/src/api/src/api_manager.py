@@ -103,6 +103,8 @@ UPLOAD_FOLDER = "/app/music"
 
 RASPI_ID = os.getenv("CONFIG_ID")
 
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
+
 
 # -------------------------------
 # Helper Functions
@@ -455,6 +457,68 @@ async def update_next_timed_playback_times(request: Request):
 # -------------------------------
 # Playlist Management 
 # -------------------------------
+
+# --------------------------------
+# Playlist Management Helpers
+# --------------------------------
+
+def is_playlist_playing(playlist_id: int) -> bool:
+    try:
+        resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
+        if resp.status_code == 200:
+            current_id = resp.json().get("current_playlist_id")
+            return current_id == playlist_id
+    except Exception as e:
+        print(f"Error checking current playlist: {e}")
+    return False
+
+
+def get_playlist_info(playlist_id: int, cur) -> tuple[bool, bool]:
+    cur.execute('SELECT id, "default" FROM playlists WHERE id = %s;', (playlist_id,))
+    row = cur.fetchone()
+    return (row is not None, row[1] if row else False)
+
+
+def handle_playlist_not_in_db(playlist_id: int, cur) -> dict:
+    print(f"Playlist {playlist_id} not found in DB, fetching and saving it ....")
+    stop()
+
+    print("Deleting all playlists except the default ....")
+    cur.execute('SELECT id FROM playlists WHERE NOT "default";')
+    for pid, in cur.fetchall():
+        delete_playlist(pid)
+
+    print(f"Fetching and saving playlist {playlist_id} ....")
+    if fetch_and_save_playlist(playlist_id):
+        print(f"Playlist {playlist_id} fetched and saved successfully.")
+        play(playlist_id)
+        return {"message": f"Playlist {playlist_id} fetched, saved, and started."}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
+
+
+def compare_and_reload_if_same(playlist_id: int, cur) -> dict:
+    try:
+        response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=HEADERS)
+        compare_songs(response, playlist_id, cur)
+        reload(playlist_id)
+        return {"message": f"Playlist {playlist_id} is already playing."}
+    except Exception as e:
+        print(f"Error during playlist sync: {e}")
+        return {"message": f"Playlist {playlist_id} is already playing, but sync failed."}
+
+
+def start_playlist_from_db(playlist_id: int, cur) -> dict:
+    try:
+        response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=HEADERS)
+        compare_songs(response, playlist_id, cur)
+    except Exception as e:
+        print(f"Error during playlist sync: {e}")
+    stop()
+    play(playlist_id)
+    return {"message": f"Playback started for playlist {playlist_id}."}
+
+
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
     """
@@ -471,8 +535,7 @@ def start_playlist(playlist_id: int):
     Returns:
         dict: A response message or the result of the corresponding handler function based on the playlist state.
     """
-    
-    try:
+     try:
         conn = get_db_connection()
         cur = conn.cursor()
 
@@ -487,98 +550,164 @@ def start_playlist(playlist_id: int):
         playlist_exists, is_default = get_playlist_info(playlist_id, cur)
         currently_playing = is_playlist_playing(playlist_id)
 
-        if not playlist_exists:
-            # Fetch and save the playlist if it doesn't exist
-            if fetch_and_save_playlist(playlist_id):
-                print(f"Playlist {playlist_id} fetched and saved successfully.")
-                time.sleep(10)
-            else:
-                raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
+        if not playlist_exists and not currently_playing:
+            return handle_playlist_not_in_db(playlist_id, cur)
+        elif playlist_exists and currently_playing:
+            return compare_and_reload_if_same(playlist_id, cur)
+        elif playlist_exists and not currently_playing:
+            return start_playlist_from_db(playlist_id, cur)
         else:
-            print(f"Playlist {playlist_id} already exists in the database. Skipping fetch.")
-        
-        # Send a play request to the music player
-        play(playlist_id)
+            return {"message": "Unhandled state."}
+
     finally:
-        cur.close()
-        conn.close()
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
 def delete_playlist(playlist_id: int):
     """
     Deletes a playlist and removes all songs that are not associated with any other playlist.
     Also deletes the MP3 files of orphaned songs from the file system.
-    - Receives: `playlist_id` (int) - The ID of the playlist to delete.
-    - Returns: A JSON object indicating the result of the deletion.
+
+    Args:
+        playlist_id (int): The ID of the playlist to delete.
+
+    Returns:
+        dict: A message indicating the result of the deletion.
     """
+    print(f"Deleting playlist {playlist_id} ....")
+    conn = cur = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Step 1: Find orphaned songs before deleting the playlist
-        cur.execute("""
-            SELECT s.file_path
-            FROM songs s
-            LEFT JOIN playlist_song_association psa ON s.id = psa.song_id
-            WHERE psa.playlist_id = %s
-            AND NOT EXISTS (
-                SELECT 1 FROM playlist_song_association WHERE song_id = s.id AND playlist_id != %s
-            );
-        """, (playlist_id, playlist_id))
-        orphaned_songs = [row[0] for row in cur.fetchall()]
+        # Prevent deletion of default playlists
+        if is_default_playlist(cur, playlist_id):
+            raise HTTPException(status_code=400, detail="Default playlist cannot be deleted.")
 
-        # Step 2: Delete the playlist from the playlist_song_association table
-        cur.execute("DELETE FROM playlist_song_association WHERE playlist_id = %s;", (playlist_id,))
-
-        # Step 3: Delete the playlist from the playlists table
-        cur.execute("DELETE FROM playlists WHERE id = %s;", (playlist_id,))
-
-        # Step 4: Delete orphaned songs from the database
-        cur.execute("""
-            DELETE FROM songs
-            WHERE id NOT IN (
-                SELECT DISTINCT song_id
-                FROM playlist_song_association
-            );
-        """)
-
+        orphaned_songs = find_orphaned_songs(cur, playlist_id)
+        remove_playlist_from_db(cur, playlist_id)
         conn.commit()
 
-        # Step 5: Delete orphaned MP3 files from the file system
-        for file_path in orphaned_songs:
-            if file_path and os.path.exists(file_path):
-                try:
-                    os.remove(file_path)
-                    print(f"Deleted MP3 file: {file_path}")
-                except Exception as e:
-                    print(f"Failed to delete MP3 file {file_path}: {e}")
+        delete_orphaned_files(orphaned_songs)
 
-        cur.close()
-        conn.close()
-        reload(playlist_id)  # Reload the playlist after deletion
+        if is_playlist_playing(playlist_id):
+            print(f"Stopping playback for playlist {playlist_id} ....")
+            stop_playlist(playlist_id)
+
         return {"message": f"Playlist {playlist_id} and orphaned songs deleted successfully"}
 
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"Error deleting playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete playlist")
-
-@app.post("/playlist/{playlist_id}/addSong/{song_id}")
-async def add_song_to_playlist(playlist_id: int, song_id: int):
-    try:
-        conn = get_db_connection()
-        cur = conn.cursor()
-        download_and_save_song(playlist_id, song_id, cur)
-        conn.commit()
-        reload(playlist_id)  # Reload the playlist after adding a song
-        return {"message": "Song added to playlist successfully."}
-    except Exception as e:
-        print("Error adding song to playlist")
-        raise HTTPException(status_code=500, detail="Internal server error")
     finally:
         if cur:
             cur.close()
         if conn:
             conn.close()
+
+def is_default_playlist(cur, playlist_id: int) -> bool:
+    """
+    Checks if the playlist has the 'default' flag set to TRUE.
+    """
+    cur.execute('SELECT "default" FROM playlists WHERE id = %s;', (playlist_id,))
+    row = cur.fetchone()
+    return row is not None and row[0] is True
+def find_orphaned_songs(cur, playlist_id: int) -> list[str]:
+    """
+    Returns file paths of orphaned songs from the given playlist that are not associated with any other playlist.
+    """
+    cur.execute("""
+        SELECT s.file_path
+        FROM songs s
+        LEFT JOIN playlist_song_association psa ON s.id = psa.song_id
+        WHERE psa.playlist_id = %s
+        AND NOT EXISTS (
+            SELECT 1 FROM playlist_song_association WHERE song_id = s.id AND playlist_id != %s
+        );
+    """, (playlist_id, playlist_id))
+    return [row[0] for row in cur.fetchall()]
+def remove_playlist_from_db(cur, playlist_id: int):
+    """
+    Removes playlist from associations and the playlists table.
+    Also deletes orphaned songs from the database.
+    """
+    cur.execute("DELETE FROM playlist_song_association WHERE playlist_id = %s;", (playlist_id,))
+    cur.execute("DELETE FROM playlists WHERE id = %s;", (playlist_id,))
+    cur.execute("""
+        DELETE FROM songs
+        WHERE id NOT IN (
+            SELECT DISTINCT song_id FROM playlist_song_association
+        );
+    """)
+def delete_orphaned_files(file_paths: list[str]):
+    """
+    Deletes MP3 files from the file system for the given list of file paths.
+    """
+    for file_path in file_paths:
+        if file_path and os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+                print(f"Deleted MP3 file: {file_path}")
+            except Exception as e:
+                print(f"Failed to delete MP3 file {file_path}: {e}")
+
+@app.post("/playlist/{playlist_id}/addSong/{song_id}")
+async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request):
+    """
+    Adds a song to the specified playlist if it is not already associated.
+    Expects full song metadata in JSON format in the request body.
+    """
+    print(f"Adding song {song_id} to playlist {playlist_id} ....")
+    conn = cur = None
+    try:
+        # Step 1: Parse JSON body for song metadata
+        song_data = await request.json()
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Step 2: Check if song is already in playlist
+        if is_song_in_playlist(cur, playlist_id, song_id):
+            print(f"Song {song_id} is already in playlist {playlist_id}.")
+            return {"message": "Song is already in the playlist."}
+
+        # Step 3: Download and save the song using provided metadata
+        print(f"Song {song_id} not in playlist {playlist_id}, downloading and saving ....")
+        download_and_save_song(song_data, playlist_id, cur)
+
+        conn.commit()
+
+        # Step 4: Reload playlist
+        print(f"Reloading playlist {playlist_id} ....")
+        reload(playlist_id)
+
+        return {"message": "Song added to playlist successfully."}
+
+    except Exception as e:
+        print(f"Error adding song {song_id} to playlist {playlist_id}: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+def is_song_in_playlist(cur, playlist_id: int, song_id: int) -> bool:
+    """
+    Checks whether the song is already associated with the given playlist.
+    """
+    cur.execute("""
+        SELECT 1 FROM playlist_song_association
+        WHERE playlist_id = %s AND song_id = %s
+        LIMIT 1;
+    """, (playlist_id, song_id))
+    return cur.fetchone() is not None
 
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
@@ -634,16 +763,60 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
         print(f"Error deleting song {song_id} from playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete song from playlist")
 
-@app.get("/playlists/{playlist_id}/stop")
+@app.get("/playlist/{playlist_id}/stop")
 def stop_playlist(playlist_id: int):
     """
     Stop the playback of a specific playlist.
     """
-    print(f"Stopping playback for playlist {playlist_id} ....")
-    response = requests.post(f"{PLAYBACK_SERVICE_URL}/stop")
-    if response.status_code == 200:
-        return {"message": f"Playback stopped for playlist {playlist_id}"}
-    return {"message": f"Failed to stop playback for playlist {playlist_id}"}, 400
+    try:
+        resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
+        if resp.status_code == 200:
+            current_id = resp.json().get("current_playlist_id")
+        else:
+            current_id = None
+    except Exception as e:
+        print(f"Error checking current playlist: {e}")
+        current_id = None
+
+    if current_id != playlist_id:
+        return {"message": f"Playlist {playlist_id} is not currently playing."}
+    else:
+        stop()
+        return {"message": f"Playback stopped for playlist {playlist_id}."}
+
+@app.put("/playlist/{playlist_id}/set-default")
+def set_default_playlist(playlist_id: int):
+    print(f"Setting playlist {playlist_id} as default ....")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Check if playlist exists
+        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+        exists = cur.fetchone() is not None
+
+        if not exists:
+            print(f"playlist not found in db, fetching ...")
+            # Fetch and save the playlist if it doesn't exist
+            fetch_and_save_playlist(playlist_id)
+            # After fetching, check again (should exist now)
+            cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+            if cur.fetchone() is None:
+                raise HTTPException(status_code=500, detail="Playlist could not be fetched and saved.")
+
+        # Set default = false for all playlists
+        cur.execute("UPDATE playlists SET \"default\" = false;")
+        # Set default = true for the selected playlist
+        cur.execute("UPDATE playlists SET \"default\" = true WHERE id = %s;", (playlist_id,))
+        conn.commit()
+        print(f"Playlist {playlist_id} is now the default playlist.")
+        return {"message": f"Playlist {playlist_id} is now the default playlist."}
+    except Exception as e:
+        print(f"Error setting default playlist: {e}")
+        raise HTTPException(status_code=500, detail="Failed to set default playlist")
+    finally:
+        cur.close()
+        conn.close()
 # -------------------------------
 # WebApp Connection Endpoints
 # -------------------------------
@@ -714,7 +887,6 @@ def toggle_night_mode(room_id: str):
     except requests.exceptions.RequestException as e:
         print("Fehler bei Anfrage an Nightmode-Service:", e)
         raise HTTPException(status_code=500, detail="Interner Verbindungsfehler")
-
 
 @app.get("/nightmode-status-info/{room_id}")
 def fetch_nightmode_status_info(room_id: str):
@@ -873,7 +1045,6 @@ def fetch_nightmode_time_info(room_id: str):
             print("Fehler beim Abrufen der Datenbankdaten:", db_error)
             raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
 
-
 @app.get("/ecomode-info")
 def fetch_ecomode_info():
     try:
@@ -999,6 +1170,7 @@ def fetch_next_timed_playback_info(room_id: str):
 
 @app.get("/current-playlist-name")
 def fetch_current_playlist_name():
+
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -1015,8 +1187,78 @@ def fetch_current_playlist_name():
     except Exception as e:
         print("Fehler beim Abrufen des Playlist-Namens:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-
 # -------------------------------
+# Timed Playback Management
+# -------------------------------
+
+@app.post("/set-timed-playback")
+async def set_timed_playback(request: Request):
+    print("Setting timed playback ....")
+    try:
+        body = await request.json()
+        room_id = body["room_id"]
+        start_time = body["start_time"]
+        end_time = body["end_time"]
+        playlist_id = body["playlist_id"]
+        tp_id = body["id"]
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+        if not ensure_playlist_exists(playlist_id, cur):
+            fetch_and_save_playlist(playlist_id)
+            
+
+        cur.execute(
+            "INSERT INTO timedplaybacks (id, room_id, start_time, end_time, playlist_id) VALUES (%s, %s, %s, %s, %s);",
+            (tp_id, room_id, start_time, end_time, playlist_id)
+        )
+        conn.commit()
+        print(f"Timed playback set for room {room_id} from {start_time} to {end_time} with playlist {playlist_id}")
+
+        # Optional: schedule the playback
+        requests.post(f"{SCHEDULE_URL}/{tp_id}")
+        return {"message": "Timed playback scheduled successfully"}
+    except Exception as e:
+        print(f"Error scheduling timed playback: {e}")
+        raise HTTPException(status_code=500, detail="Error scheduling timed playback")
+
+def ensure_playlist_exists(playlist_id: int, cur) -> bool:
+    """
+    Checks if the playlist exists in the database.
+    If not, tries to fetch and save it from the webapp.
+    Returns True if the playlist exists (after fetch if needed), otherwise False.
+    """
+    cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+    exists = cur.fetchone() is not None
+    if not exists:
+        print(f"Playlist {playlist_id} not found in DB, fetching ...")
+        try:
+            fetch_and_save_playlist(playlist_id)
+            cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+            exists = cur.fetchone() is not None
+        except Exception as e:
+            print(f"Failed to fetch and save playlist {playlist_id}: {e}")
+            exists = False
+    return exists
+
+@app.delete("/delete-timed-playback/{timed_playback_id}")
+def delete_timed_playback(timed_playback_id: int):
+    print(f"Deleting timed playback with ID {timed_playback_id} ....")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        requests.delete(f"{SCHEDULE_URL}/{timed_playback_id}")
+    
+        # Delete the timed playback from the database
+        cur.execute("DELETE FROM timedplaybacks WHERE id = %s;", (timed_playback_id,))
+        conn.commit()
+        print(f"Timed playback with ID {timed_playback_id} deleted successfully.")
+        return {"message": f"Timed playback with ID {timed_playback_id} deleted successfully"}
+    except Exception as e:
+        print(f"Error deleting timed playback with ID {timed_playback_id}: {e}")
+        raise HTTPException(status_code=500, detail="Error deleting timed playback")
+
+# ------------------------------
 # Motion Detection
 # -------------------------------
 
@@ -1080,17 +1322,17 @@ def fetch_timeout_duration():
         return {"timeoutDuration": timeout_duration, "source": "default"}
 
 # -------------------------------
-# WebApp Sync Endpoint
+#TO  WebApp Sync Endpoint
 # -------------------------------
 @app.get("/sync")
 def sync_with_webapp():
     """
     Sends a sync request to the webapp with token authentication.
+    Does NOT handle downloading songs or saving playlists.
     """
     print("Sending sync request to the webapp...")
 
     try:
-        # Get the token from the token manager
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Authentication token not available")
@@ -1099,11 +1341,9 @@ def sync_with_webapp():
             "Authorization": f"Bearer {token}"
         }
 
-        # Send sync request to the webapp with the token
-        response = requests.get(f"{WEBAPP_URL}/api/raspis/{RASPI_ID}/sync", headers=headers, timeout=5)
-        # Assuming it's JSON
-        #print("Response JSON:", response.json())
-
+        response = requests.get(f"{WEBAPP_URL}/api/raspberries/{RASPI_ID}/sync", headers=headers, timeout=5)
+        print(f"Sync Response Status Code: {response.status_code}")
+        print(f"Sync Response JSON: {response.json()}")
         if response.status_code == 200:
             return {
                 "message": "Sync request sent successfully",
@@ -1120,15 +1360,15 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
 
-# Refactor the main function to call the new function for each song
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int):
     """
     Fetches a playlist from the webserver and saves it to the database with its songs.
+    Downloads MP3 files only if playlist is new.
     """
     print(f"Fetching playlist {playlist_id} from webserver...")
+
     try:
-        # Get access token
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Authentication token not available")
@@ -1138,14 +1378,14 @@ def fetch_and_save_playlist(playlist_id: int):
             "Content-Type": "application/json"
         }
 
-        # Fetch the playlist from the webserver
         response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=headers)
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
 
         playlist_data = response.json()
+        print(f"Response Status Code: {response.status_code}")
+        #print(f"Response JSON: {playlist_data}")
 
-        # Step 1: Check if the playlist exists in the database
         conn = get_db_connection()
         cur = conn.cursor()
 
@@ -1153,11 +1393,9 @@ def fetch_and_save_playlist(playlist_id: int):
         existing_playlist = cur.fetchone()
 
         if existing_playlist:
-            # Playlist exists, call compare_songs function
             print(f"[+] Playlist {playlist_id} already exists in the database.")
-            compare_songs(playlist_data, playlist_id, cur)  # Call the function to compare and update songs
+            compare_songs(playlist_data, playlist_id, cur)  # Only update differences
         else:
-            # Playlist doesn't exist, insert it into the database
             print(f"[+] Playlist {playlist_id} not found. Inserting it into the database.")
             cur.execute(
                 """
@@ -1173,9 +1411,9 @@ def fetch_and_save_playlist(playlist_id: int):
                 )
             )
 
-        # Step 2: Process each song and download its MP3 file
-        for song in playlist_data.get("songs", []):
-            download_and_save_song(song, playlist_id, cur)
+            # Download and insert songs only if playlist is new
+            for song in playlist_data.get("songs", []):
+                download_and_save_song(song, playlist_id, cur)
 
         conn.commit()
         print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
@@ -1187,6 +1425,7 @@ def fetch_and_save_playlist(playlist_id: int):
         if 'conn' in locals():
             conn.rollback()
         raise HTTPException(status_code=500, detail="Internal server error")
+
     finally:
         if 'cur' in locals():
             cur.close()
@@ -1315,3 +1554,223 @@ def compare_songs(playlist_data, playlist_id, cur):
             VALUES (%s, %s)
             ON CONFLICT DO NOTHING;
         """, (playlist_id, song_id))
+
+# ----------- Cluster Endpunkte -----------
+
+@app.post("/clusters")
+async def create_cluster(request: Request):
+    data = await request.json()
+    mode = data.get("mode")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("INSERT INTO clusters (mode) VALUES (%s) RETURNING id;", (mode,))
+        cluster_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": cluster_id, "mode": mode}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/clusters/{cluster_id}")
+async def update_cluster(cluster_id: int, request: Request):
+    data = await request.json()
+    mode = data.get("mode")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("UPDATE clusters SET mode=%s WHERE id=%s;", (mode, cluster_id))
+        conn.commit()
+        return {"id": cluster_id, "mode": mode}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/clusters/{cluster_id}")
+def delete_cluster(cluster_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM clusters WHERE id=%s;", (cluster_id,))
+        conn.commit()
+        return {"message": f"Cluster {cluster_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+# ----------- Room Endpunkte -----------
+
+@app.post("/rooms")
+async def create_room(request: Request):
+    data = await request.json()
+    name = data.get("name")
+    cluster_id = data.get("cluster_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("INSERT INTO rooms (name, cluster_id) VALUES (%s, %s) RETURNING id;", (name, cluster_id))
+        room_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": room_id, "name": name, "cluster_id": cluster_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/rooms/{room_id}")
+async def update_room(room_id: int, request: Request):
+    data = await request.json()
+    name = data.get("name")
+    cluster_id = data.get("cluster_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("UPDATE rooms SET name=%s, cluster_id=%s WHERE id=%s;", (name, cluster_id, room_id))
+        conn.commit()
+        return {"id": room_id, "name": name, "cluster_id": cluster_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/rooms/{room_id}")
+def delete_room(room_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM rooms WHERE id=%s;", (room_id,))
+        conn.commit()
+        return {"message": f"Room {room_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+# ----------- Speaker Endpunkte -----------
+
+@app.post("/speakers")
+async def create_speaker(request: Request):
+    data = await request.json()
+    name = data.get("name")
+    room_id = data.get("room_id")
+    bluetooth_mac_address = data.get("bluetooth_mac_address")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO speakers (name, room_id, bluetooth_mac_address) VALUES (%s, %s, %s) RETURNING id;",
+            (name, room_id, bluetooth_mac_address)
+        )
+        speaker_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": speaker_id, "name": name, "room_id": room_id, "bluetooth_mac_address": bluetooth_mac_address}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/speakers/{speaker_id}")
+async def update_speaker(speaker_id: int, request: Request):
+    data = await request.json()
+    name = data.get("name")
+    room_id = data.get("room_id")
+    bluetooth_mac_address = data.get("bluetooth_mac_address")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE speakers SET name=%s, room_id=%s, bluetooth_mac_address=%s WHERE id=%s;",
+            (name, room_id, bluetooth_mac_address, speaker_id)
+        )
+        conn.commit()
+        return {"id": speaker_id, "name": name, "room_id": room_id, "bluetooth_mac_address": bluetooth_mac_address}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/speakers/{speaker_id}")
+def delete_speaker(speaker_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM speakers WHERE id=%s;", (speaker_id,))
+        conn.commit()
+        return {"message": f"Speaker {speaker_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+# ----------- SensorStation Endpunkte -----------
+
+@app.post("/sensorstations")
+async def create_sensorstation(request: Request):
+    data = await request.json()
+    sensor_type = data.get("sensor_type")
+    status = data.get("status", False)
+    room_id = data.get("room_id")
+    speaker_id = data.get("speaker_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "INSERT INTO sensor_stations (sensor_type, status, room_id, speaker_id) VALUES (%s, %s, %s, %s) RETURNING id;",
+            (sensor_type, status, room_id, speaker_id)
+        )
+        sensor_id = cur.fetchone()[0]
+        conn.commit()
+        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id, "speaker_id": speaker_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.put("/sensorstations/{sensor_id}")
+async def update_sensorstation(sensor_id: int, request: Request):
+    data = await request.json()
+    sensor_type = data.get("sensor_type")
+    status = data.get("status", False)
+    room_id = data.get("room_id")
+    speaker_id = data.get("speaker_id")
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE sensor_stations SET sensor_type=%s, status=%s, room_id=%s, speaker_id=%s WHERE id=%s;",
+            (sensor_type, status, room_id, speaker_id, sensor_id)
+        )
+        conn.commit()
+        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id, "speaker_id": speaker_id}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()
+
+@app.delete("/sensorstations/{sensor_id}")
+def delete_sensorstation(sensor_id: int):
+    try:
+        conn = get_db_connection()
+        cur = conn.cursor()
+        cur.execute("DELETE FROM sensor_stations WHERE id=%s;", (sensor_id,))
+        conn.commit()
+        return {"message": f"SensorStation {sensor_id} deleted"}
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        cur.close()
+        conn.close()

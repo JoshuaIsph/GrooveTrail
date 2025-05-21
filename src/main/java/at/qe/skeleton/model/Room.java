@@ -4,8 +4,6 @@ import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
-import java.time.LocalTime;
-import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -14,31 +12,45 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    //TODO: add logic to toggle boolean if planed starttime and endtime occurs
     @Column(nullable = false)
-    private boolean nightModeEnabled = false;
+    private String name;
 
-    @Column(nullable = false)
-    private LocalTime nightStartTime;
-
-    @Column(nullable = false)
-    private LocalTime nightEndTime;
+    @Column(nullable = true)
+    private String description;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "building_id", nullable = false)
     private  Building building;
 
-    public List<SensorStation> getSensorStations() {
-        return sensorStations;
+    @OneToOne(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    private SensorStation sensorStation;
+
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    private ModeConfig modeConfig;
+
+    public Long getId() {
+        return id;
     }
 
-    public void setSensorStations(List<SensorStation> sensorStations) {
-        this.sensorStations = sensorStations;
+    public void setId(Long id) {
+        this.id = id;
     }
 
-    @OneToMany(mappedBy = "room", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<SensorStation> sensorStations;
+    public String getName() {
+        return name;
+    }
 
+    public void setName(String name) {
+        this.name = name;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
 
     public Building getBuilding() {
         return building;
@@ -48,8 +60,21 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
         this.building = building;
     }
 
-    public Long getId() {
-        return id;
+    public SensorStation getSensorStation() {
+        return sensorStation;
+    }
+
+    public void setSensorStation(SensorStation sensorStation) {
+        this.sensorStation = sensorStation;
+    }
+
+
+    public ModeConfig getModeConfig() {
+        return modeConfig;
+    }
+
+    public void setModeConfig(ModeConfig modeConfig) {
+        this.modeConfig = modeConfig;
     }
 
     @Override
@@ -57,42 +82,12 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
         return this.id == null;
     }
 
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public LocalTime getNightStartTime() {
-        return nightStartTime;
-    }
-
-    public void setNightStartTime(LocalTime nightStartTime) {
-        this.nightStartTime = nightStartTime;
-    }
-
-    public LocalTime getNightEndTime() {
-        return nightEndTime;
-    }
-
-    public void setNightEndTime(LocalTime nightEndTime) {
-        this.nightEndTime = nightEndTime;
-    }
-
-    public boolean isNightModeEnabled() {
-        return nightModeEnabled;
-    }
-
-    public void setNightModeEnabled(boolean nightModeEnabled) {
-        this.nightModeEnabled = nightModeEnabled;
-    }
-
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
         if (!(o instanceof Room)) return false;
         Room room = (Room) o;
-        return Objects.equals(id, room.id) &&
-                Objects.equals(nightStartTime, room.nightStartTime) &&
-                Objects.equals(nightEndTime, room.nightEndTime);
+        return Objects.equals(id, room.id);
     }
 
     @Override
@@ -102,6 +97,6 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
 
     @Override
     public int hashCode() {
-        return Objects.hash(id, nightStartTime, nightEndTime);
+        return Objects.hash(id, name, description, building, sensorStation, modeConfig);
     }
 }

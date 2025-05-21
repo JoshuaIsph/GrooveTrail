@@ -33,23 +33,6 @@ type TDeleteDialogProps = {
  * @returns the delete dialog
  */
 export const DeleteDialog: React.FC<TDeleteDialogProps> = ({ visible, onHide, onDelete, user }) => {
-	/**
-	 * Renders the contents of the delete dialog.
-	 */
-	const renderDeleteDialogContents = () => {
-		return (
-			<div>
-				<h2>
-					{user?.firstName} {user?.lastName}
-				</h2>
-				<h5>
-					<span className="p-text-secondary">{user?.username}</span>
-				</h5>
-				<p>Are you sure you want to delete this user?</p>
-			</div>
-		);
-	};
-
 	return (
 		<Dialog
 			open={visible}
@@ -60,11 +43,18 @@ export const DeleteDialog: React.FC<TDeleteDialogProps> = ({ visible, onHide, on
 					<DialogTitle>Delete User</DialogTitle>
 					<DialogDescription>This action cannot be undone. This will permanently delete the user.</DialogDescription>
 				</DialogHeader>
-				{renderDeleteDialogContents()}
+
+				<div>
+					Are you sure you want to <span className="font-semibold">permanently delete</span> the user @{user?.username}{' '}
+					<span className="text-muted-foreground">
+						({user?.firstName} {user?.lastName})
+					</span>
+				</div>
+
 				<DialogFooter>
 					<Button
 						onClick={onHide}
-						className="p-button-text"
+						variant="outline"
 					>
 						<X />
 						Cancel
@@ -72,6 +62,7 @@ export const DeleteDialog: React.FC<TDeleteDialogProps> = ({ visible, onHide, on
 					<Button
 						onClick={onDelete}
 						autoFocus
+						variant="destructive"
 					>
 						<Trash2 />
 						Delete
