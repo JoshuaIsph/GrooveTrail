@@ -2,11 +2,11 @@
 
 import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
 import { ClusterCreateDTO, ClusterDTO } from '@/generated-skeleton-api';
-import { Cpu, PenLine, Plus, Trash2 } from 'lucide-react';
+import { Grape, PenLine, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
+import { RaspberriesSection } from '../raspberries/RaspberriesSection';
 import { ClusterDeleteDialog } from './ClusterDeleteDialog';
 import { ClusterDialog } from './ClusterDialog';
-// import { RaspberriesSection } from './RaspberriesSection';
 
 type TClusterListProps = {
 	clusters: ClusterDTO[];
@@ -91,14 +91,14 @@ export function ClustersList({ clusters, netId, onAddCluster, onUpdateCluster, o
 												)}
 										</div>
 									</TableCell>
-									<TableCell>{cluster.raspberryIds?.size ?? 0}</TableCell>
+									<TableCell>{Array(cluster.raspberryIds).length ?? 0}</TableCell>
 									<TableCell className="flex justify-end space-x-2">
 										<Button
 											size="sm"
 											variant="outline"
 											onClick={() => setExpandedId(isExpanded ? null : (cluster.id ?? null))}
 										>
-											<Cpu className="h-4 w-4" />
+											<Grape className="h-4 w-4" />
 										</Button>
 										<Button
 											size="sm"
@@ -125,7 +125,9 @@ export function ClustersList({ clusters, netId, onAddCluster, onUpdateCluster, o
 
 								{isExpanded && (
 									<TableRow className="bg-muted">
-										<TableCell colSpan={5}>{/* <RaspberriesSection clusterId={cluster.id!} /> */}</TableCell>
+										<TableCell colSpan={5}>
+											<RaspberriesSection clusterId={cluster.id!} />
+										</TableCell>
 									</TableRow>
 								)}
 							</Fragment>
