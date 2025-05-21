@@ -7,7 +7,7 @@ import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMe
 type TUserLineProps = {
 	isMe: boolean;
 	user: UserxDTO;
-	onEditUser: (user: UserxDTO) => void;
+	onEditUser?: (user: UserxDTO) => void;
 	onDeleteUser: (user: UserxDTO) => void;
 };
 
@@ -47,10 +47,12 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end">
-					<DropdownMenuItem onClick={() => onEditUser(user)}>
-						<PenLine className="mr-2 h-4 w-4" />
-						Edit
-					</DropdownMenuItem>
+					{onEditUser && (
+						<DropdownMenuItem onClick={() => onEditUser(user)}>
+							<PenLine className="mr-2 h-4 w-4" />
+							Edit
+						</DropdownMenuItem>
+					)}
 					{!isMe && (
 						<DropdownMenuItem
 							className="text-destructive"

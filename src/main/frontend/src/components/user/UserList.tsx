@@ -8,7 +8,7 @@ import { UserLine } from './UserLine';
 type TUserListProps = {
 	users: UserxDTO[];
 	loading: boolean;
-	onEditUser: (user: UserxDTO) => void;
+	onEditUser?: (user: UserxDTO) => void;
 	onDeleteUser: (user: UserxDTO) => void;
 };
 

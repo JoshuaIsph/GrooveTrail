@@ -18,6 +18,7 @@ import {
 import {
 	BuildingControllerApi,
 	NetControllerApi,
+	UserxDTO,
 	// UserxDTO,
 	type BuildingDTO,
 	// type ClusterDTO,
@@ -32,6 +33,7 @@ import { useNavigate, useParams } from 'react-router-dom';
 import { BuildingsList } from '../buildings';
 // import { ClustersList } from '../cluster/ClusterList';
 import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
+import { MembersSection } from './MembersSection';
 import NetDeleteDialog from './NetDeleteDialog';
 import { NetUDDialog } from './NetUDDialog';
 
@@ -45,7 +47,7 @@ export function NetDetailsPage() {
 	const [net, setNet] = useState<NetDTO | null>(null);
 	const [buildings, setBuildings] = useState<BuildingDTO[]>([]);
 	// const [clusters, setClusters] = useState<ClusterDTO[]>([]);
-	// const [members, setMembers] = useState<UserxDTO[]>([]);
+	const [members, setMembers] = useState<UserxDTO[]>([]);
 	const [loading, setLoading] = useState(true);
 
 	const [showEditModal, setShowEditModal] = useState(false);
@@ -73,17 +75,17 @@ export function NetDetailsPage() {
 	//   }
 	// }, []);
 
-	// const fetchMembers = useCallback(
-	//   async (netId: number) => {
-	//     try {
-	//       const res = await netControllerApi.getMembersOfNetById({ id: netId });
-	//       setMembers(res.data?.members ?? []);
-	//     } catch (error) {
-	//       console.error('Error fetching members:', error);
-	//     }
-	//   },
-	//   [netControllerApi]
-	// );
+	const fetchMembers = useCallback(
+		async (netId: number) => {
+			try {
+				const res = await netControllerApi.getMembersOfNetById({ id: netId });
+				setMembers(res.data?.members ?? []);
+			} catch (error) {
+				console.error('Error fetching members:', error);
+			}
+		},
+		[netControllerApi]
+	);
 
 	useEffect(() => {
 		const fetchNet = async () => {
@@ -96,7 +98,7 @@ export function NetDetailsPage() {
 
 				await fetchBuildings();
 				// await fetchClusters(Number(id));
-				// await fetchMembers(Number(id));
+				await fetchMembers(Number(id));
 			} catch (err) {
 				console.error('Failed to load net', err);
 			} finally {
@@ -105,7 +107,7 @@ export function NetDetailsPage() {
 		};
 
 		void fetchNet();
-	}, [id, netControllerApi, fetchBuildings]);
+	}, [id, netControllerApi, fetchBuildings, fetchMembers]);
 
 	const editAction = async (net: NetDTO) => {
 		if (!net.id) return;
@@ -144,9 +146,8 @@ export function NetDetailsPage() {
 	};
 
 	const handleAddBuilding = async (building: BuildingDTO) => {
+		if (!net?.id) return;
 		try {
-			if (!net?.id) return;
-
 			const res = await buildingControllerApi.createBuilding({ buildingCreateDTO: building });
 			setBuildings([...buildings, res.data]);
 		} catch (error) {
@@ -155,9 +156,8 @@ export function NetDetailsPage() {
 	};
 
 	const handleUpdateBuilding = async (building: BuildingDTO) => {
+		if (!net?.id || !building.id) return;
 		try {
-			if (!net?.id || !building.id) return;
-
 			const res = await buildingControllerApi.updateBuilding({ id: building.id, buildingDTO: building });
 			const updatedBuildings = buildings.map((b) => (b.id === res.data.id ? res.data : b));
 			setBuildings(updatedBuildings);
@@ -167,14 +167,33 @@ export function NetDetailsPage() {
 	};
 
 	const handleDeleteBuilding = async (buildingId: number) => {
+		if (!net?.id) return;
 		try {
-			if (!net?.id) return;
-
 			await buildingControllerApi.deleteBuilding({ id: buildingId });
 			const filteredBuildings = buildings.filter((b) => b.id !== buildingId);
 			setBuildings(filteredBuildings);
 		} catch (error) {
 			console.error('Error deleting building:', error);
+		}
+	};
+
+	const handleAddMember = async (userId: number) => {
+		if (!net?.id || !userId) return;
+		try {
+			const res = await netControllerApi.addMemberToNet({ netId: net.id, userId });
+			setMembers(res.data?.members ?? []);
+		} catch (error) {
+			console.error('Error adding member:', error);
+		}
+	};
+
+	const handleRemoveMember = async (userId: number) => {
+		if (!net?.id || !userId) return;
+		try {
+			const res = await netControllerApi.removeMemberFromNet({ netId: net.id, userId });
+			setMembers(res.data?.members ?? []);
+		} catch (error) {
+			console.error('Error removing member:', error);
 		}
 	};
 
@@ -384,23 +403,18 @@ export function NetDetailsPage() {
 						onUpdateCluster={handleUpdateCluster}
 						onDeleteCluster={handleDeleteCluster}
 					/>
-				</TabsContent>
+				</TabsContent> */}
 
-				<TabsContent value="members" className="space-y-4">
-          <div className="flex justify-between items-center">
-            <h3 className="text-xl font-semibold">Members</h3>
-            <Button onClick={() => setShowMembersDialog(true)}>
-              <Plus className="h-4 w-4 mr-2" />
-              Manage Members
-            </Button>
-          </div>
-          <MembersList
-            members={members}
-            netId={net.id!}
-            onEditMember={() => setShowMembersDialog(true)}
-            onDeleteMember={() => setShowMembersDialog(true)}
-          />
-        </TabsContent> */}
+				<TabsContent
+					value="members"
+					className="space-y-4"
+				>
+					<MembersSection
+						members={members}
+						onAddMember={handleAddMember}
+						onRemoveMember={handleRemoveMember}
+					/>
+				</TabsContent>
 
 				<TabsContent
 					value="settings"
