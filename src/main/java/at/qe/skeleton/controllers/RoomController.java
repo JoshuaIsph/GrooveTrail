@@ -52,7 +52,7 @@ public class RoomController {
     @ApiResponse(responseCode = "204", description = "Room deleted.")
     @ApiResponse(responseCode = "404", description = "No room found.")
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteBuilding(@PathVariable Long id) {
+    public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
         roomService.deleteRoom(id);
         return ResponseEntity.noContent().build();
     }
