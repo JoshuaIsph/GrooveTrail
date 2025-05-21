@@ -128,7 +128,7 @@ export function TimedPlaybacksList({
 				))}
 			</div>
 
-			<div className="hidden overflow-x-auto rounded-md border md:block">
+			<div className="hidden overflow-x-auto rounded-md md:block">
 				<Table className="min-w-[500px]">
 					<TableHeader>
 						<TableRow>

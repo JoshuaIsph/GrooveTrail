@@ -147,7 +147,7 @@ export function BuildingsList({
 				))}
 			</div>
 
-			<div className="hidden overflow-x-auto rounded-md border md:block">
+			<div className="hidden overflow-x-auto rounded-md md:block">
 				<Table className="min-w-[600px]">
 					<TableHeader>
 						<TableRow>

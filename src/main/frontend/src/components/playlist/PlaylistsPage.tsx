@@ -60,7 +60,7 @@ export function PlaylistPage() {
 		<>
 			<div className="mb-4 flex items-center">
 				<Button
-					className="w-fit"
+					className="w-fit max-md:w-full"
 					onClick={() => setShowCreateModal(true)}
 				>
 					<Plus />
