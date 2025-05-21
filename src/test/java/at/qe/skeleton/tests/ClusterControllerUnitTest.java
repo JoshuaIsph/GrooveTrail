@@ -88,7 +88,6 @@ public class ClusterControllerUnitTest {
                 Net net = new Net();
                 net.setId(10L);
                 baseCluster.setNet(net);
-                NetDTO netDTO = new NetDTO(10L, "Test Net", null, null, null);
 
                 Playlist playlist = new Playlist();
                 playlist.setId(20L);
@@ -116,7 +115,7 @@ public class ClusterControllerUnitTest {
                 raspberryIds = Set.of(101L, 102L);
 
                 // Use the actual constructor format for your DTO
-                baseClusterDTO = new ClusterDTO(1L, "Base Cluster", netDTO, playlistDTO, null, raspberryIds,
+                baseClusterDTO = new ClusterDTO(1L, "Base Cluster", 10L, playlistDTO, null, raspberryIds,
                                 baseConfigDTO);
 
                 // Use the actual constructor format for your CreateDTO
@@ -146,7 +145,7 @@ public class ClusterControllerUnitTest {
                                 new ArrayList<>() // assignedTimedPlaybacks
                 );
 
-                ecoClusterDTO = new ClusterDTO(2L, "Eco Cluster", netDTO, playlistDTO, null, raspberryIds,
+                ecoClusterDTO = new ClusterDTO(2L, "Eco Cluster", 10L, playlistDTO, null, raspberryIds,
                                 ecoConfigDTO);
 
                 // For eco create DTO - set proper constructor
@@ -201,7 +200,7 @@ public class ClusterControllerUnitTest {
                 );
 
                 // These DTOs need to match the structure expected by the controller
-                timedClusterDTO = new ClusterDTO(3L, "Timed Cluster", netDTO, playlistDTO, null, raspberryIds,
+                timedClusterDTO = new ClusterDTO(3L, "Timed Cluster", 10L, playlistDTO, null, raspberryIds,
                                 timedConfigDTO);
 
                 timedClusterCreateDTO = new ClusterCreateDTO("Timed Cluster", 10L, 20L, raspberryIds);
@@ -246,8 +245,8 @@ public class ClusterControllerUnitTest {
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$", Matchers.hasSize(2)))
-                                .andExpect(jsonPath("$[0].net.id").value(10))
-                                .andExpect(jsonPath("$[1].net.id").value(10));
+                                .andExpect(jsonPath("$[0].netId").value(10))
+                                .andExpect(jsonPath("$[1].netId").value(10));
         }
 
         @Test
@@ -274,7 +273,7 @@ public class ClusterControllerUnitTest {
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.id").value(1))
                                 .andExpect(jsonPath("$.name").value("Base Cluster"))
-                                .andExpect(jsonPath("$.net.id").value(10))
+                                .andExpect(jsonPath("$.netId").value(10))
                                 .andExpect(jsonPath("$.defaultPlaylist.id").value(20))
                                 .andExpect(jsonPath("$.raspberryIds").isArray())
                                 .andExpect(jsonPath("$.raspberryIds", Matchers.hasSize(2)));
@@ -749,7 +748,7 @@ public class ClusterControllerUnitTest {
                 );
 
                 ClusterDTO nightModeClusterDTO = new ClusterDTO(4L, "Night Mode Cluster",
-                                baseClusterDTO.net(), baseClusterDTO.defaultPlaylist(), null, raspberryIds,
+                                baseClusterDTO.netId(), baseClusterDTO.defaultPlaylist(), null, raspberryIds,
                                 nightModeConfigDTO);
 
                 Mockito.when(clusterService.getCluster(clusterId)).thenReturn(baseCluster);

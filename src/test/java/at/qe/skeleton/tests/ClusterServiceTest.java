@@ -167,13 +167,11 @@ public class ClusterServiceTest {
                 // Create test raspberries
                 testRaspberry = new Raspberry();
                 testRaspberry.setCluster(testCluster);
-                testRaspberry.setWebAppLp(8080);
                 testRaspberry.setAddress("127.0.0.1");
                 raspberryRepository.save(testRaspberry);
 
                 secondRaspberry = new Raspberry();
                 secondRaspberry.setCluster(testCluster);
-                secondRaspberry.setWebAppLp(8081);
                 secondRaspberry.setAddress("127.0.0.2");
                 raspberryRepository.save(secondRaspberry);
 

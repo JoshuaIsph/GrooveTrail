@@ -13,64 +13,30 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
     private Long id;
 
     @Column(nullable = false)
-    private int webAppLp;
-
-    @Column(nullable = false)
     private String address;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "cluster_id", nullable = false)
     private Cluster cluster;
 
-    public List<SensorStation> getSensorStations() {
-        return sensorStations;
-    }
-
-    public void setSensorStations(List<SensorStation> sensorStations) {
-        this.sensorStations = sensorStations;
-    }
-
     @OneToMany(mappedBy = "raspberry", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<SensorStation> sensorStations;
-
-
-
-    private String ipAddress;
-
-    public String getIpAddress() {
-        return ipAddress;
-    }
-
-    public void setIpAddress(String ipAddress) {
-        this.ipAddress = ipAddress;
-    }
-
-
-    @Override
-    public int compareTo(Raspberry o) {
-        return 0;
-    }
 
     @Override
     public Long getId() {
         return id;
     }
 
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String ipAddress) {
+        this.address = ipAddress;
+    }
+
     public void setId(Long id) {
         this.id = id;
-    }
-
-    @Override
-    public boolean isNew() {
-        return this.id == null;
-    }
-
-    public int getWebAppLp() {
-        return webAppLp;
-    }
-
-    public void setWebAppLp(int webAppLp) {
-        this.webAppLp = webAppLp;
     }
 
     public Cluster getCluster() {
@@ -81,10 +47,23 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
         this.cluster = cluster;
     }
 
-    public String getAddress() { return address; }
+    public List<SensorStation> getSensorStations() {
+        return sensorStations;
+    }
 
-    public void setAddress(String address) { this.address = address; }
+    public void setSensorStations(List<SensorStation> sensorStations) {
+        this.sensorStations = sensorStations;
+    }
 
+    @Override
+    public boolean isNew() {
+        return this.id == null;
+    }
+
+    @Override
+    public int compareTo(Raspberry o) {
+        return 0;
+    }
 
     @Override
     public boolean equals(Object o) {

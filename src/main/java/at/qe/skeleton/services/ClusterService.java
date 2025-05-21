@@ -77,6 +77,19 @@ public class ClusterService {
 	}
 
 	/**
+	 * Get all raspberries inside a cluster
+	 *
+	 * @param id the cluster ID
+	 * @return list of raspberries inside the cluster, or an empty list
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public List<Raspberry> getRaspberriesByClusterId(Long id) {
+		Cluster cluster = getCluster(id);
+
+		return cluster.getRaspberries() == null ? new ArrayList<>() : new ArrayList<>(cluster.getRaspberries());
+	}
+
+	/**
 	 * Save or update a cluster
 	 *
 	 * @param cluster the cluster to save

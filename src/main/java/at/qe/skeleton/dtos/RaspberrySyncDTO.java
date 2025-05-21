@@ -1,9 +1,10 @@
 package at.qe.skeleton.dtos;
 
-public record RaspberrySyncResponseDTO(
+import java.util.List;
+
+public record RaspberrySyncDTO(
         Long clusterId,
-        String clusterMode,
-        String timedPlayback,
+        List<RoomDTO> rooms,
         PlaylistDTO defaultPlaylist,
         PlaylistDTO currentPlaylist
 ) {
