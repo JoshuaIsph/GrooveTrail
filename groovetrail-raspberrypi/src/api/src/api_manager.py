@@ -758,6 +758,7 @@ def stop_playlist(playlist_id: int):
 
 @app.put("/playlist/{playlist_id}/set-default")
 def set_default_playlist(playlist_id: int):
+    print(f"Setting playlist {playlist_id} as default ....")
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -767,6 +768,7 @@ def set_default_playlist(playlist_id: int):
         exists = cur.fetchone() is not None
 
         if not exists:
+            print(f"playlist not found in db, fetching ...")
             # Fetch and save the playlist if it doesn't exist
             fetch_and_save_playlist(playlist_id)
             # After fetching, check again (should exist now)
@@ -775,11 +777,11 @@ def set_default_playlist(playlist_id: int):
                 raise HTTPException(status_code=500, detail="Playlist could not be fetched and saved.")
 
         # Set default = false for all playlists
-        cur.execute("UPDATE playlists SET default = false;")
+        cur.execute("UPDATE playlists SET \"default\" = false;")
         # Set default = true for the selected playlist
-        cur.execute("UPDATE playlists SET default = true WHERE id = %s;", (playlist_id,))
+        cur.execute("UPDATE playlists SET \"default\" = true WHERE id = %s;", (playlist_id,))
         conn.commit()
-
+        print(f"Playlist {playlist_id} is now the default playlist.")
         return {"message": f"Playlist {playlist_id} is now the default playlist."}
     except Exception as e:
         print(f"Error setting default playlist: {e}")
