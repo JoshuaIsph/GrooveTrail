@@ -1,5 +1,5 @@
 from sqlalchemy.orm import declarative_base, relationship
-from sqlalchemy import Table, Column, Integer, String, Boolean, Time, ForeignKey
+from sqlalchemy import Table, Column, Integer, String, Boolean, DateTime,Time, ForeignKey
 Base = declarative_base()  # ✅ Declare this FIRST
 
 # Association table for many-to-many relationship between playlists and songs
@@ -89,15 +89,14 @@ class TimedPlayback(Base):
     __tablename__ = "timedplaybacks"
 
     id = Column(Integer, primary_key=True)
-    start_time = Column(Time, nullable=False)
-    end_time = Column(Time, nullable=False)
+    start_time = Column(DateTime, nullable=False)
+    end_time = Column(DateTime, nullable=False)
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=True)
     room = relationship("Room", back_populates="timed_playbacks")
 
     playlist_id = Column(Integer, ForeignKey("playlists.id"), nullable=False)
     playlist = relationship("Playlist", back_populates="timed_playbacks")
-
 
 class Speaker(Base):
     __tablename__ = "speakers"
