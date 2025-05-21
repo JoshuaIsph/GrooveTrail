@@ -626,23 +626,60 @@ def delete_orphaned_files(file_paths: list[str]):
             except Exception as e:
                 print(f"Failed to delete MP3 file {file_path}: {e}")
 
+from fastapi import Request
+
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
-async def add_song_to_playlist(playlist_id: int, song_id: int):
+async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request):
+    """
+    Adds a song to the specified playlist if it is not already associated.
+    Expects full song metadata in JSON format in the request body.
+    """
+    print(f"Adding song {song_id} to playlist {playlist_id} ....")
+    conn = cur = None
     try:
+        # Step 1: Parse JSON body for song metadata
+        song_data = await request.json()
+
         conn = get_db_connection()
         cur = conn.cursor()
-        download_and_save_song(playlist_id, song_id, cur)
+
+        # Step 2: Check if song is already in playlist
+        if is_song_in_playlist(cur, playlist_id, song_id):
+            print(f"Song {song_id} is already in playlist {playlist_id}.")
+            return {"message": "Song is already in the playlist."}
+
+        # Step 3: Download and save the song using provided metadata
+        print(f"Song {song_id} not in playlist {playlist_id}, downloading and saving ....")
+        download_and_save_song(song_data, playlist_id, cur)
+
         conn.commit()
-        reload(playlist_id)  # Reload the playlist after adding a song
+
+        # Step 4: Reload playlist
+        print(f"Reloading playlist {playlist_id} ....")
+        reload(playlist_id)
+
         return {"message": "Song added to playlist successfully."}
+
     except Exception as e:
-        print("Error adding song to playlist")
+        print(f"Error adding song {song_id} to playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
+
     finally:
         if cur:
             cur.close()
         if conn:
             conn.close()
+
+def is_song_in_playlist(cur, playlist_id: int, song_id: int) -> bool:
+    """
+    Checks whether the song is already associated with the given playlist.
+    """
+    cur.execute("""
+        SELECT 1 FROM playlist_song_association
+        WHERE playlist_id = %s AND song_id = %s
+        LIMIT 1;
+    """, (playlist_id, song_id))
+    return cur.fetchone() is not None
 
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
