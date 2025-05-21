@@ -82,23 +82,17 @@ VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1),
        ('Predefined Timed Playback', '12:00:00', '13:00:00', 1)
 ON CONFLICT DO NOTHING;
 
-WITH new_config AS (
-    INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
-        VALUES (300, '22:00:00', '06:00:00', false, false)
-        RETURNING id
-)
+INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
+VALUES  (300, '22:00:00', '08:00:00', false, false), -- net
+        (300, '23:00:00', '07:00:00', false, false), -- cluster
+        (300, '23:00:00', '07:00:00', false, false), -- room1
+        (300, '23:00:00', '07:00:00', false, false); -- room2
+
 INSERT INTO net (name, default_playlist_id, mode_config_id)
 SELECT
     'test net',
     (SELECT id FROM playlist WHERE name = 'Piano Pieces'),
-    id FROM new_config;
-
--- 1. Create ModeConfig
-WITH new_config AS (
-    INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
-        VALUES (300, '22:00:00', '06:00:00', false, false)
-        RETURNING id
-)
+    1;
 
 -- 2. Create Cluster
 INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id)
@@ -106,11 +100,7 @@ SELECT
     'Test EcoCluster',
     (SELECT id FROM net WHERE name = 'test net'),
     (SELECT id FROM playlist WHERE name = 'Piano Pieces'),
-    new_config.id
-FROM new_config
-WHERE NOT EXISTS (
-    SELECT 1 FROM cluster WHERE name = 'Test EcoCluster'
-);
+    2;
 
 -- Zuerst die Building-Tabelle befüllen (mit address statt name)
 INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS, net_id)
@@ -118,9 +108,7 @@ VALUES ('My House', 'Building for Testing Purposes','Musterstraße 1, 6020 Innsb
 ON CONFLICT (ID) DO NOTHING;
 
 -- Dann die Room-Tabelle befüllen
-INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
-VALUES  (300, '22:00:00', '08:00:00', false, false),
-        (300, '23:00:00', '07:00:00', false, false);
+
 
 INSERT INTO room (building_id, name, description , mode_config_id)
 VALUES
@@ -128,13 +116,13 @@ VALUES
         1,
         'Kitchen',
         'The room where the cooking is done.',
-        1
+        3
     ),
     (
         1,
         'Living Room',  -- Spätere Startzeit
         'The room where the living is done.',
-        2
+        4
     )
 ON CONFLICT (ID) DO NOTHING;
 
