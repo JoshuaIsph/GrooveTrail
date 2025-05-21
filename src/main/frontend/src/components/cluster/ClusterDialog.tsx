@@ -5,75 +5,126 @@ import {
 	Dialog,
 	DialogClose,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
+	Input,
+	Label,
 } from '@/components/ui';
-import type { ClusterDTO } from '@/generated-skeleton-api';
+import { ClusterCreateDTO, ClusterDTO, ModeConfigDTO, PlaylistDTO } from '@/generated-skeleton-api';
 import { Check, X } from 'lucide-react';
-import type React from 'react';
-import { ClusterForm } from './ClusterForm';
+import { useEffect, useState } from 'react';
+import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
+import { PlaylistAddToEntity } from '../playlist/PlaylistAddToEntity';
 
 type TClusterDialogProps = {
-	visible: boolean;
+	isOpen: boolean;
 	cluster: ClusterDTO | null;
 	netId: number;
-	isNewCluster: boolean;
-	onHide: () => void;
-	onSubmit: (cluster: ClusterDTO) => Promise<void>;
+	isNew: boolean;
+	onClose: () => void;
+	onSubmit: (dto: ClusterCreateDTO | ClusterDTO) => Promise<void>;
 	isLoading?: boolean;
 };
 
-export const ClusterDialog: React.FC<TClusterDialogProps> = ({
-	visible,
+export function ClusterDialog({
+	isOpen,
 	cluster,
 	netId,
-	isNewCluster,
-	onHide,
+	isNew,
+	onClose,
 	onSubmit,
 	isLoading = false,
-}) => {
+}: TClusterDialogProps) {
+	const [name, setName] = useState('');
+	const [playlistId, setPlaylistId] = useState<number | undefined>(undefined);
+
+	const [modeConfig, setModeConfig] = useState<ModeConfigDTO | undefined>(undefined);
+
+	useEffect(() => {
+		if (cluster && !isNew) {
+			setName(cluster.name ?? '');
+			setPlaylistId(cluster.defaultPlaylist?.id);
+			setModeConfig(cluster.modeConfig ?? {});
+		} else {
+			setName('');
+			setPlaylistId(undefined);
+			setModeConfig(undefined);
+		}
+	}, [cluster, isNew]);
+
+	const handleSubmit = () => {
+		if (isNew) {
+			const createDto: ClusterCreateDTO = {
+				name,
+				netId,
+				playlistId: playlistId!,
+			};
+			void onSubmit(createDto);
+		} else if (cluster) {
+			const updateDto: ClusterDTO = {
+				...cluster,
+				name,
+				defaultPlaylist: { id: playlistId } as PlaylistDTO,
+				modeConfig,
+			};
+			void onSubmit(updateDto);
+		}
+	};
+
 	return (
 		<Dialog
-			open={visible}
-			onOpenChange={(isOpen) => !isOpen && onHide()}
+			open={isOpen}
+			onOpenChange={(o) => !o && onClose()}
 		>
 			<DialogContent className="sm:max-w-[600px]">
 				<DialogHeader>
-					<DialogTitle>{isNewCluster ? 'Create New Cluster' : 'Edit Cluster'}</DialogTitle>
-					<DialogDescription>
-						{isNewCluster ? 'Add a new cluster to the network' : 'Update the cluster information'}
-					</DialogDescription>
+					<DialogTitle>{isNew ? 'Add' : 'Edit'} Cluster</DialogTitle>
 				</DialogHeader>
-				{(cluster ?? isNewCluster) && (
-					<ClusterForm
-						cluster={cluster ?? {}}
-						netId={netId}
-						onSubmit={onSubmit}
-						isLoading={isLoading}
+
+				<div className="space-y-4">
+					<div className="space-y-1">
+						<Label htmlFor="cluster-name">Name</Label>
+						<Input
+							id="cluster-name"
+							value={name}
+							onChange={(e) => setName(e.target.value)}
+						/>
+					</div>
+
+					<PlaylistAddToEntity
+						selectedPlaylistId={playlistId}
+						addPlaylistAction={(id) => setPlaylistId(id)}
+						removePlaylistAction={() => setPlaylistId(undefined)}
+						setDefaultPlaylist={(pl: PlaylistDTO | null) => setPlaylistId(pl?.id)}
 					/>
-				)}
+
+					{!isNew && modeConfig !== undefined && (
+						<ModeConfigPanel
+							modeConfig={modeConfig}
+							onSave={(cfg) => setModeConfig(cfg)}
+						/>
+					)}
+				</div>
+
 				<DialogFooter>
 					<DialogClose asChild>
 						<Button
-							type="button"
 							variant="outline"
+							type="button"
 						>
-							<X className="mr-2 h-4 w-4" />
-							Cancel
+							<X /> Cancel
 						</Button>
 					</DialogClose>
 					<Button
-						form="cluster-form"
-						type="submit"
+						onClick={handleSubmit}
 						disabled={isLoading}
+						type="button"
 					>
-						<Check className="mr-2 h-4 w-4" />
-						{isNewCluster ? 'Create' : 'Save'}
+						<Check /> {isNew ? 'Create' : 'Save'}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
-};
+}

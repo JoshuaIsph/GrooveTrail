@@ -54,6 +54,9 @@ export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) 
 							<div className="flex flex-col gap-1 text-xs">
 								{room.modeConfig?.eco && <div>Eco Mode: On</div>}
 								{room.modeConfig?.nightMode && <div>Night Mode: On</div>}
+								{room.modeConfig?.assignedTimedPlaybacks && room.modeConfig?.assignedTimedPlaybacks.length > 0 && (
+									<div>Assigned Playbacks: {room.modeConfig?.assignedTimedPlaybacks?.length}</div>
+								)}
 							</div>
 						</TableCell>
 						<TableCell className="text-right">
