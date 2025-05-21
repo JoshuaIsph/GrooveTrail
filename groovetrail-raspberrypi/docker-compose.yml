@@ -1,20 +1,20 @@
 
 services:
 
-  # ble:
-  #   build: ./src/ble
-  #   container_name: groovetrail-ble
-  #   privileged: true
-  #   volumes:
-  #     - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
-  #     - logs:/var/log/groovetrail
-  #   environment:
-  #     - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
-  #     - PYTHONUNBUFFERED=1
-  #     - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
-  #     - LOG_TO_FILE=${LOG_TO_FILE}
-  #   networks:
-  #     - music-network
+  ble:
+    build: ./src/ble
+    container_name: groovetrail-ble
+    privileged: true
+    volumes:
+      - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
+      - logs:/var/log/groovetrail
+    environment:
+      - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
+      - PYTHONUNBUFFERED=1
+      - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
+      - LOG_TO_FILE=${LOG_TO_FILE}
+    networks:
+      - music-network
 
   api:
     build: ./src/api
