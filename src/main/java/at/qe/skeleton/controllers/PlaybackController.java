@@ -17,15 +17,17 @@ public class PlaybackController {
         this.playbackService = playbackService;
     }
 
-    @PostMapping("/start/cluster/{id}")
-    public ResponseEntity<Void> startClusterPlayback(@PathVariable Long id) {
-        playbackService.startPlayback(PlayType.CLUSTER, id);
+    @PostMapping("/start/{playlistId}/cluster/{id}")
+    public ResponseEntity<Void> startClusterPlayback(@PathVariable Long id,
+                                                     @PathVariable Long playlistId){
+        playbackService.startPlayback(PlayType.CLUSTER, id, playlistId);
         return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/start/net/{id}")
-    public ResponseEntity<Void> startNetPlayback(@PathVariable Long id) {
-        playbackService.startPlayback(PlayType.NET, id);
+    @PostMapping("/start/{playlistId}/net/{id}")
+    public ResponseEntity<Void> startNetPlayback(@PathVariable Long id,
+                                                 @PathVariable Long playlistId) {
+        playbackService.startPlayback(PlayType.NET, id, playlistId);
         return ResponseEntity.ok().build();
     }
 

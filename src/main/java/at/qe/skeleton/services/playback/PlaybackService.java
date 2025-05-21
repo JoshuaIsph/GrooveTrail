@@ -55,7 +55,7 @@ public class PlaybackService {
      * @param playType flag for cluster or net
      * @param id the ID of the cluster or net
      */
-    public void startPlayback(PlayType playType, Long id) {
+    public void startPlayback(PlayType playType, Long id, Long playlistId) {
         PlaybackStrategy strategy = playbackStrategies.get(playType);
         if (strategy == null) {
             throw new IllegalArgumentException("Unknown playback type: " + playType);
@@ -65,7 +65,7 @@ public class PlaybackService {
 
         for (Raspberry raspberry : raspberries) {
             String address = raspberry.getAddress();
-            String url = "http://" + address + ":8000/start";
+            String url = "http://" + address + ":8000/start/" + playlistId;
 
             // send a request to start playback
             raspberryService.postToRaspberry(url, null);

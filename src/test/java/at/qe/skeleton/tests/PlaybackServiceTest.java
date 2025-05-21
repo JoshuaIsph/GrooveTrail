@@ -67,14 +67,15 @@ public class PlaybackServiceTest {
         // Arrange
         List<Raspberry> clusterRaspberries = Arrays.asList(raspberry1);
         when(clusterStrategy.getTargetRaspberries(clusterId)).thenReturn(clusterRaspberries);
+        Long playlistId = 10L;
 
         // Act
-        playbackService.startPlayback(PlayType.CLUSTER, clusterId);
+        playbackService.startPlayback(PlayType.CLUSTER, clusterId, playlistId);
 
         // Assert
         verify(clusterStrategy).getTargetRaspberries(clusterId);
-        verify(raspberryService).postToRaspberry(eq("http://192.168.1.1:8000/start"), eq(null));
-        verify(raspberryService, never()).postToRaspberry(eq("http://192.168.1.2:8000/start"), any());
+        verify(raspberryService).postToRaspberry(eq("http://192.168.1.1:8000/start/" + playlistId), eq(null));
+        verify(raspberryService, never()).postToRaspberry(eq("http://192.168.1.2:8000/start/" + playlistId), any());
     }
 
     @Test
@@ -82,14 +83,15 @@ public class PlaybackServiceTest {
         // Arrange
         List<Raspberry> netRaspberries = Arrays.asList(raspberry1, raspberry2);
         when(netStrategy.getTargetRaspberries(netId)).thenReturn(netRaspberries);
+        Long playlistId = 10L;
 
         // Act
-        playbackService.startPlayback(PlayType.NET, netId);
+        playbackService.startPlayback(PlayType.NET, netId, playlistId);
 
         // Assert
         verify(netStrategy).getTargetRaspberries(netId);
-        verify(raspberryService).postToRaspberry(eq("http://192.168.1.1:8000/start"), eq(null));
-        verify(raspberryService).postToRaspberry(eq("http://192.168.1.2:8000/start"), eq(null));
+        verify(raspberryService).postToRaspberry(eq("http://192.168.1.1:8000/start/" + playlistId), eq(null));
+        verify(raspberryService).postToRaspberry(eq("http://192.168.1.2:8000/start/" + playlistId), eq(null));
     }
 
     @Test
@@ -161,6 +163,7 @@ public class PlaybackServiceTest {
         ReflectionTestUtils.setField(playbackService, "playbackStrategies", strategies);
 
         // Act & Assert
-        assertThrows(IllegalArgumentException.class, () -> playbackService.startPlayback(PlayType.NET, netId));
+        Long playlistId = 10L;
+        assertThrows(IllegalArgumentException.class, () -> playbackService.startPlayback(PlayType.NET, netId, playlistId));
     }
 }
