@@ -390,7 +390,7 @@ export function NetDetailsPage() {
 				defaultValue="buildings"
 				className="h-fit w-full"
 			>
-				<TabsList className="mb-4 w-full overflow-scroll max-md:h-fit max-md:py-2">
+				<TabsList className="mb-4 w-full max-md:h-fit max-md:overflow-scroll max-md:py-2">
 					<TabsTrigger
 						value="buildings"
 						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
