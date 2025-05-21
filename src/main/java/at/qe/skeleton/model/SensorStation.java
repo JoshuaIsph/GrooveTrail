@@ -20,7 +20,7 @@ public class SensorStation implements Comparable<SensorStation>, Persistable<Lon
     private Raspberry raspberry;
 
     @OneToOne
-    @JoinColumn(name = "room_id", nullable = false)
+    @JoinColumn(name = "room_id", nullable = false, unique = true)
     private Room room;
 
     @Override
@@ -69,8 +69,7 @@ public class SensorStation implements Comparable<SensorStation>, Persistable<Lon
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;
-        if (!(o instanceof SensorStation)) return false;
-        SensorStation that = (SensorStation) o;
+        if (!(o instanceof SensorStation that)) return false;
         return id.equals(that.id);
     }
 
