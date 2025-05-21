@@ -4,6 +4,9 @@ import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.BuildingService;
+import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
+import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,7 +23,9 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalTime;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -46,6 +51,15 @@ public class BuildingControllerIntegrationTest {
     @Autowired
     private ObjectMapper objectMapper;
 
+    @Autowired
+    private NetService netService;
+
+    @Autowired
+    private PlaylistService playlistService;
+
+    @Autowired
+    private UserxService userxService;
+
     private static final String BASE_URL = "/api/buildings";
     private static final String NAME = "Test Building";
     private static final String DESCRIPTION = "Test Building Description";
@@ -65,12 +79,32 @@ public class BuildingControllerIntegrationTest {
         );
     }
 
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
+    Net createNet(String name, ModeConfig modeConfig) {
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        return netService.saveNet(net);
+    }
+
     @BeforeEach
     void setup() {
         buildingRepository.findAll().forEach(playlist -> buildingRepository.delete(playlist));
         roomRepository.findAll().forEach(song -> roomRepository.delete(song));
 
         Building building = new Building();
+        building.setNet(createNet("Test Net", new ModeConfig()));
         building.setName(NAME);
         building.setDescription(DESCRIPTION);
         building.setAddress(ADDRESS);
@@ -111,7 +145,7 @@ public class BuildingControllerIntegrationTest {
     @Test
     void testCreateBuilding() throws Exception {
         final String ADDRESS_NEW = "New Address";
-    BuildingCreateDTO dto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_NEW);
+    BuildingCreateDTO dto = new BuildingCreateDTO(1L, NAME, DESCRIPTION, ADDRESS_NEW);
 
         mockMvc.perform(post(BASE_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,7 +161,7 @@ public class BuildingControllerIntegrationTest {
     void testCreateBuildingWithNoAdmin() throws Exception {
         authenticateAs("user2", "NET_USER");
         final String ADDRESS_NEW = "New Address";
-        BuildingCreateDTO dto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_NEW);
+        BuildingCreateDTO dto = new BuildingCreateDTO(1L, NAME, DESCRIPTION, ADDRESS_NEW);
 
         mockMvc.perform(post(BASE_URL)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -139,7 +173,7 @@ public class BuildingControllerIntegrationTest {
     void testUpdateBuilding() throws Exception {
         final String ADDRESS_UPDATED = "Updated Address";
 
-        BuildingCreateDTO updateDto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_UPDATED);
+        BuildingCreateDTO updateDto = new BuildingCreateDTO(1L, NAME, DESCRIPTION, ADDRESS_UPDATED);
 
         mockMvc.perform(put(BASE_URL + "/" + buildingId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -155,7 +189,7 @@ public class BuildingControllerIntegrationTest {
     void testUpdateBuildingWithNoAdmin() throws Exception {
         authenticateAs("user2", "NET_USER");
         final String ADDRESS_UPDATED = "Updated Address";
-        BuildingCreateDTO updateDto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_UPDATED);
+        BuildingCreateDTO updateDto = new BuildingCreateDTO( 1L, NAME, DESCRIPTION, ADDRESS_UPDATED);
 
         mockMvc.perform(put(BASE_URL + "/" + buildingId)
                 .contentType(MediaType.APPLICATION_JSON)

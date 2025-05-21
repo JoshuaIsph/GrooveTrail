@@ -44,6 +44,17 @@ public class BuildingService {
     }
 
     /**
+     * Get all buildings for a specific net
+     *
+     * @param netId the id of the net
+     * @return the buildings inside the net
+     */
+    public List<Building> getBuildingsByNet(Long netId) {
+        return buildingRepository.findByNet_Id(netId);
+    }
+
+
+    /**
      * Get all rooms in a building
      *
      * @param id the id of the building
@@ -79,6 +90,7 @@ public class BuildingService {
         current.setName(updated.getName());
         current.setDescription(updated.getDescription());
         current.setAddress(updated.getAddress());
+        current.setNet(updated.getNet());
         validateBuilding(current);
         return buildingRepository.save(current);
     }

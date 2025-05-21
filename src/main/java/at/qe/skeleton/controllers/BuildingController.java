@@ -59,6 +59,20 @@ public class BuildingController {
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
+
+    @Operation(summary = "Get buildings by Net ID")
+    @ApiResponse(responseCode = "200", description = "List of buildings returned.")
+    @GetMapping("/by-net/{netId}")
+    public ResponseEntity<List<BuildingDTO>> getBuildingsByNet(@PathVariable Long netId) {
+        List<Building> buildings = buildingService.getBuildingsByNet(netId);
+        List<BuildingDTO> result = buildings.stream()
+                .map(buildingMapper::mapTo)
+                .toList();
+
+        return ResponseEntity.ok(result);
+    }
+
+
     @Operation(summary = "Get rooms of a building", description = "Get rooms of a building.")
     @ApiResponse(responseCode = "200", description = "All rooms from the building returned.")
     @GetMapping("/{id}/rooms")

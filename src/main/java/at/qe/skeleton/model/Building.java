@@ -26,6 +26,18 @@ public class Building implements Comparable<Building>, Persistable<Long>, Serial
     @OneToMany(mappedBy = "building", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Room> rooms = new ArrayList<>();
 
+    @ManyToOne(optional = false, fetch = FetchType.LAZY)
+    @JoinColumn(name = "net_id", nullable = false)
+    private Net net;
+
+    public Net getNet() {
+        return net;
+    }
+
+    public void setNet(Net net) {
+        this.net = net;
+    }
+
     @Override
     public Long getId() {
         return id;
