@@ -1311,7 +1311,7 @@ def sync_with_webapp():
             "Authorization": f"Bearer {token}"
         }
 
-        response = requests.get(f"{WEBAPP_URL}/api/raspis/{RASPI_ID}/sync", headers=headers, timeout=5)
+        response = requests.get(f"{WEBAPP_URL}/api/raspberries/{RASPI_ID}/sync", headers=headers, timeout=5)
 
         if response.status_code == 200:
             return {
