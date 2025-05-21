@@ -1294,41 +1294,157 @@ def fetch_timeout_duration():
 # -------------------------------
 #TO  WebApp Sync Endpoint
 # -------------------------------
-@app.get("/sync")
-def sync_with_webapp():
+
+def save_cluster_data_to_database(conn, data):
+   # data = data.get("response")
+    try:
+        if data is None:
+            raise ValueError("No data received from webapp (data is None).")
+        if "clusterId" not in data:
+            raise ValueError("Invalid data format. Missing 'clusterId'.")
+
+        with conn.cursor() as cur:
+            # Save cluster info
+            cur.execute("""
+                INSERT INTO clusters (id, mode)
+                VALUES (%s, %s)
+                ON CONFLICT (id) DO UPDATE SET mode = EXCLUDED.mode
+            """, (data["clusterId"], data.get("clusterMode")))
+            print("Cluster data merged into the database.")
+
+            # Save default playlist
+            default_playlist = data.get("defaultPlaylist")
+            if default_playlist:
+                playlist_id = default_playlist["id"]
+                print(f"Fetching default playlist {playlist_id}...")
+                fetch_and_save_playlist(playlist_id)
+                # Assume the playlist gets inserted by some sync job
+                for _ in range(5):
+                    cur.execute("SELECT id FROM playlists WHERE id = %s", (playlist_id,))
+                    if cur.fetchone():
+                        break
+                    time.sleep(1)
+
+                cur.execute("""
+                    UPDATE playlists SET "default" = TRUE WHERE id = %s
+                """, (playlist_id,))
+                print(f"Set playlist {playlist_id} as default in the database.")
+            else:
+                print("Default Playlist not provided.")
+
+            # Save current playlist
+            current_playlist = data.get("currentPlaylist")
+            if current_playlist:
+                playlist_id = current_playlist["id"]
+                print(f"Fetching current playlist {playlist_id}...")
+                fetch_and_save_playlist(playlist_id)
+                
+
+            # Save rooms and timed playbacks
+            rooms = data.get("rooms", [])
+            for room_data in rooms:
+                room_id = room_data["id"]
+                room_name = room_data.get("name", f"Room {room_id}")
+                cur.execute("""
+                    INSERT INTO rooms (id, name)
+                    VALUES (%s, %s)
+                    ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name
+                """, (room_id, room_name))
+
+                for tp in room_data.get("timedPlayback", []):
+                    cur.execute("""
+                        INSERT INTO timed_playbacks (id, start_time, end_time, room_id, playlist_id)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (id) DO UPDATE SET
+                            start_time = EXCLUDED.start_time,
+                            end_time = EXCLUDED.end_time,
+                            room_id = EXCLUDED.room_id,
+                            playlist_id = EXCLUDED.playlist_id
+                    """, (
+                        tp["id"],
+                        tp["start_time"],
+                        tp["end_time"],
+                        room_id,
+                        tp["playlist_id"]
+                    ))
+
+                    try:
+                        response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
+                        if response.status_code == 200:
+                            print(f"Scheduled TimedPlayback {tp['id']}")
+                        else:
+                            print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+                    except Exception as e:
+                        print(f"Error while scheduling playback {tp['id']}: {e}")
+
+        conn.commit()
+        print("Cluster data successfully saved to the database.")
+
+    except Exception as e:
+        conn.rollback()
+        print(f"Error saving cluster data to the database: {e}")
+        raise
+
+def fetch_cluster_data_from_webapp():
     """
-    Sends a sync request to the webapp with token authentication.
-    Does NOT handle downloading songs or saving playlists.
+    Sends a sync request to the webapp and returns the parsed JSON.
     """
     print("Sending sync request to the webapp...")
-
     try:
         token = token_manager.get_token()
         if not token:
-            raise HTTPException(status_code=401, detail="Authentication token not available")
+            raise Exception("Authentication token not available")
 
         headers = {
             "Authorization": f"Bearer {token}"
         }
 
-        response = requests.get(f"{WEBAPP_URL}/api/raspberries/{RASPI_ID}/sync", headers=headers, timeout=5)
+        response = requests.get(
+            f"{WEBAPP_URL}/api/raspberries/{RASPI_ID}/sync", headers=headers, timeout=5
+        )
+
         print(f"Sync Response Status Code: {response.status_code}")
         print(f"Sync Response JSON: {response.json()}")
+
         if response.status_code == 200:
-            return {
-                "message": "Sync request sent successfully",
-                "response": response.json()
-            }
+            return response.json()
         else:
-            return {
-                "message": "Failed to sync with webapp",
-                "status_code": response.status_code,
-                "response": response.text
-            }, response.status_code
+            raise Exception(f"Failed sync: {response.status_code} - {response.text}")
 
     except requests.RequestException as e:
         print("Error while sending sync request:", e)
-        raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
+        raise Exception("Failed to connect to the webapp")
+
+@app.get("/update-cluster")
+def update_cluster():
+    print("Updating cluster data from webapp...")
+    conn = None
+    try:
+        conn = get_db_connection()
+        data = fetch_cluster_data_from_webapp()
+        if data is None:
+            raise HTTPException(status_code=500, detail="No data received from webapp")
+        # If your webapp wraps the response:
+        if "response" in data:
+            data = data["response"]
+        save_cluster_data_to_database(conn, data)
+        print("Cluster data successfully updated.")
+        return {"message": "Cluster updated"}
+    except Exception as e:
+        print(f"Unexpected error during cluster update: {e}")
+        raise HTTPException(status_code=500, detail="Internal server error")
+    finally:
+        if conn:
+            conn.close()
+
+@app.get("/sync")
+def sync_route():
+    try:
+        data = fetch_cluster_data_from_webapp()
+        return {"message": "Sync successful", "response": data}
+    except Exception as e:
+
+        raise HTTPException(status_code=500, detail=str(e))
 
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int):

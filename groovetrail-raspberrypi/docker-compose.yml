@@ -100,6 +100,8 @@ services:
       - ./conf:/app/conf
       - logs:/var/log/groovetrail
       - ./media/music:/app/music
+    ports:
+      - "5001:5001"  # Optional but useful for testing
 
   scheduler:
     build: ./src/scheduler
