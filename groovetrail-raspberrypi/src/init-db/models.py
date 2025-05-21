@@ -92,7 +92,7 @@ class TimedPlayback(Base):
     start_time = Column(DateTime, nullable=False)
     end_time = Column(DateTime, nullable=False)
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=True)
     room = relationship("Room", back_populates="timed_playbacks")
 
     playlist_id = Column(Integer, ForeignKey("playlists.id"), nullable=False)

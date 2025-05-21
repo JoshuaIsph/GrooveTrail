@@ -626,8 +626,6 @@ def delete_orphaned_files(file_paths: list[str]):
             except Exception as e:
                 print(f"Failed to delete MP3 file {file_path}: {e}")
 
-from fastapi import Request
-
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
 async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request):
     """
@@ -1165,6 +1163,7 @@ def fetch_current_playlist_name():
 
 @app.post("/set-timed-playback")
 async def set_timed_playback(request: Request):
+    print("Setting timed playback ....")
     try:
         body = await request.json()
         room_id = body["room_id"]
@@ -1175,11 +1174,16 @@ async def set_timed_playback(request: Request):
 
         conn = get_db_connection()
         cur = conn.cursor()
+        if not ensure_playlist_exists(playlist_id, cur):
+            fetch_and_save_playlist(playlist_id)
+            
+
         cur.execute(
             "INSERT INTO timedplaybacks (id, room_id, start_time, end_time, playlist_id) VALUES (%s, %s, %s, %s, %s);",
             (tp_id, room_id, start_time, end_time, playlist_id)
         )
         conn.commit()
+        print(f"Timed playback set for room {room_id} from {start_time} to {end_time} with playlist {playlist_id}")
 
         # Optional: schedule the playback
         requests.post(f"{SCHEDULE_URL}/{tp_id}")
@@ -1188,13 +1192,37 @@ async def set_timed_playback(request: Request):
         print(f"Error scheduling timed playback: {e}")
         raise HTTPException(status_code=500, detail="Error scheduling timed playback")
 
-@app.get("/delte_timed-playback/{timed_playback_id}")
+def ensure_playlist_exists(playlist_id: int, cur) -> bool:
+    """
+    Checks if the playlist exists in the database.
+    If not, tries to fetch and save it from the webapp.
+    Returns True if the playlist exists (after fetch if needed), otherwise False.
+    """
+    cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+    exists = cur.fetchone() is not None
+    if not exists:
+        print(f"Playlist {playlist_id} not found in DB, fetching ...")
+        try:
+            fetch_and_save_playlist(playlist_id)
+            cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+            exists = cur.fetchone() is not None
+        except Exception as e:
+            print(f"Failed to fetch and save playlist {playlist_id}: {e}")
+            exists = False
+    return exists
+
+@app.delete("/delete-timed-playback/{timed_playback_id}")
 def delete_timed_playback(timed_playback_id: int):
+    print(f"Deleting timed playback with ID {timed_playback_id} ....")
     try:
         conn = get_db_connection()
         cur = conn.cursor()
+        requests.delete(f"{SCHEDULE_URL}/{timed_playback_id}")
+    
+        # Delete the timed playback from the database
         cur.execute("DELETE FROM timedplaybacks WHERE id = %s;", (timed_playback_id,))
         conn.commit()
+        print(f"Timed playback with ID {timed_playback_id} deleted successfully.")
         return {"message": f"Timed playback with ID {timed_playback_id} deleted successfully"}
     except Exception as e:
         print(f"Error deleting timed playback with ID {timed_playback_id}: {e}")
