@@ -7,7 +7,7 @@ import {
 	RaspberryCreateDTO,
 	RaspberryDTO,
 } from '@/generated-skeleton-api';
-import { Database, PenLine, Plus, Trash2 } from 'lucide-react';
+import { PenLine, Plus, ScanEye, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
 import { RaspberryDeleteDialog } from './RaspberryDeleteDialog';
@@ -91,9 +91,9 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 
 	return (
 		<>
-			{/* Add Raspberry button */}
 			<div className="mb-4 flex">
 				<Button
+					className="max-md:w-full"
 					type="button"
 					size="sm"
 					onClick={() => setShowAdd(true)}
@@ -105,7 +105,7 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 			<Table className="overflow-hidden rounded-md">
 				<TableHeader className="border-b">
 					<TableRow>
-						<TableHead>ID: IP</TableHead>
+						<TableHead>IP</TableHead>
 						<TableHead className="text-right">Actions</TableHead>
 					</TableRow>
 				</TableHeader>
@@ -115,9 +115,7 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 						return (
 							<Fragment key={r.id}>
 								<TableRow>
-									<TableCell>
-										{r.id}: {r.ipAddress}
-									</TableCell>
+									<TableCell>{r.ipAddress}</TableCell>
 
 									<TableCell className="flex justify-end gap-2">
 										<Button
@@ -126,7 +124,8 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 											variant="outline"
 											onClick={() => setExpandedId(isExpanded ? null : r.id!)}
 										>
-											<Database />
+											<ScanEye />
+											Sensors
 										</Button>
 										<Button
 											size="sm"

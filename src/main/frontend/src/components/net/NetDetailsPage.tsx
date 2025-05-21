@@ -26,7 +26,6 @@ import {
 	TimedPlaybackDTO,
 	UserxDTO,
 	type BuildingDTO,
-	// type ClusterDTO,
 	type ModeConfigDTO,
 	type NetDTO,
 } from '@/generated-skeleton-api';
@@ -36,7 +35,6 @@ import { Building, Clock, Cpu, Network, PenLine, Settings, Trash2, Users } from 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BuildingsList } from '../buildings';
-// import { ClustersList } from '../cluster/ClusterList';
 import { ClustersList } from '../cluster/ClusterList';
 import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
 import { TimedPlaybacksList } from '../modeConfig/TimedPlaybacksList';
@@ -323,12 +321,6 @@ export function NetDetailsPage() {
 					<CardHeader>
 						<div className="flex items-center justify-between">
 							<CardTitle className="text-lg">Default Playlist</CardTitle>
-							<Button
-								variant="ghost"
-								size="sm"
-							>
-								View Details
-							</Button>
 						</div>
 					</CardHeader>
 					<CardContent>
@@ -360,14 +352,6 @@ export function NetDetailsPage() {
 					<CardHeader>
 						<div className="flex items-center justify-between">
 							<CardTitle className="text-lg">Current Playlist</CardTitle>
-							{net.currentPlaylist?.id && (
-								<Button
-									variant="ghost"
-									size="sm"
-								>
-									View Details
-								</Button>
-							)}
 						</div>
 					</CardHeader>
 					<CardContent>
@@ -404,40 +388,40 @@ export function NetDetailsPage() {
 
 			<Tabs
 				defaultValue="buildings"
-				className="w-full"
+				className="h-fit w-full"
 			>
-				<TabsList className="mb-4 w-full">
+				<TabsList className="mb-4 w-full overflow-scroll max-md:h-fit max-md:py-2">
 					<TabsTrigger
 						value="buildings"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Building className="h-4 w-4" />
 						Buildings
 					</TabsTrigger>
 					<TabsTrigger
 						value="clusters"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Cpu className="h-4 w-4" />
 						Clusters
 					</TabsTrigger>
 					<TabsTrigger
 						value="timedPlaybacks"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Clock className="h-4 w-4" />
 						Timed Playbacks
 					</TabsTrigger>
 					<TabsTrigger
 						value="members"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Users className="h-4 w-4" />
 						Members
 					</TabsTrigger>
 					<TabsTrigger
 						value="settings"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Settings className="h-4 w-4" />
 						Mode Config

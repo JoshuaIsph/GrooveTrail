@@ -88,6 +88,7 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 		<>
 			<div className="mb-2 flex items-center justify-between">
 				<Button
+					className="max-md:w-full"
 					size="sm"
 					onClick={() => setShowAddDialog(true)}
 				>

@@ -12,7 +12,7 @@ import {
 	TableRow,
 } from '@/components/ui';
 import type { RoomDTO } from '@/generated-skeleton-api';
-import { Database, DoorOpen, PenLine, Trash2 } from 'lucide-react';
+import { DoorOpen, PenLine, ScanEye, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
 import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
 
@@ -39,78 +39,133 @@ export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) 
 	}
 
 	return (
-		<Table>
-			<TableHeader className="border-b">
-				<TableRow>
-					<TableHead>Name</TableHead>
-					<TableHead>Mode Config</TableHead>
-					<TableHead className="text-right">Actions</TableHead>
-				</TableRow>
-			</TableHeader>
-			<TableBody>
+		<>
+			<div className="space-y-4 md:hidden">
 				{rooms.map((room) => {
 					const isExpanded = expandedRoomId === room.id;
 					return (
-						<Fragment key={room.id}>
-							<TableRow>
-								<TableCell className="flex max-w-[40%] flex-col gap-1">
-									<div>{room.name}</div>
-									<div className="text-sm text-muted-foreground">{room.description}</div>
-								</TableCell>
-
-								<TableCell>
-									<div className="flex flex-col gap-1 text-xs">
-										{room.modeConfig?.eco && <div>Eco Mode: On</div>}
-										{room.modeConfig?.nightMode && <div>Night Mode: On</div>}
-										{room.modeConfig?.assignedTimedPlaybacks && room.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
-											<div>Assigned Playbacks: {room.modeConfig.assignedTimedPlaybacks.length}</div>
-										)}
+						<Card
+							key={room.id}
+							className="overflow-hidden"
+						>
+							<CardContent>
+								<div className="flex justify-between">
+									<div>
+										<h3 className="font-medium">{room.name}</h3>
+										<p className="text-sm text-muted-foreground">{room.description}</p>
+										<div className="mt-2 space-y-1 text-xs text-muted-foreground">
+											{room.modeConfig?.eco && <div>Eco Mode: On</div>}
+											{room.modeConfig?.nightMode && <div>Night Mode: On</div>}
+											{room.modeConfig?.assignedTimedPlaybacks &&
+												room.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
+													<div>Playbacks: {room.modeConfig.assignedTimedPlaybacks.length}</div>
+												)}
+										</div>
 									</div>
-								</TableCell>
-
-								<TableCell className="text-right">
-									<div className="flex justify-end gap-2">
+									<div className="flex flex-col space-y-2">
 										<Button
-											type="button"
 											size="sm"
 											variant="outline"
 											onClick={() => setExpandedRoomId(isExpanded ? null : room.id!)}
 										>
-											<Database />
+											<ScanEye className="h-4 w-4" /> Sensors
 										</Button>
 										<Button
-											type="button"
-											variant="outline"
 											size="sm"
+											variant="outline"
 											onClick={() => onEditRoom(room)}
 										>
 											<PenLine className="h-4 w-4" />
-											<span className="sr-only">Edit</span>
 										</Button>
 										<Button
-											type="button"
-											variant="destructive"
 											size="sm"
+											variant="destructive"
 											onClick={() => onDeleteRoom(room)}
 										>
 											<Trash2 className="h-4 w-4" />
-											<span className="sr-only">Delete</span>
 										</Button>
 									</div>
-								</TableCell>
-							</TableRow>
+								</div>
 
-							{isExpanded && (
-								<TableRow className="bg-background">
-									<TableCell colSpan={4}>
+								{isExpanded && (
+									<div className="mt-4">
 										<SensorStationsSection roomId={room.id} />
-									</TableCell>
-								</TableRow>
-							)}
-						</Fragment>
+									</div>
+								)}
+							</CardContent>
+						</Card>
 					);
 				})}
-			</TableBody>
-		</Table>
+			</div>
+
+			<div className="hidden overflow-x-auto rounded-md border md:block">
+				<Table className="min-w-[600px]">
+					<TableHeader className="border-b">
+						<TableRow>
+							<TableHead>Name</TableHead>
+							<TableHead>Mode Config</TableHead>
+							<TableHead className="text-right">Actions</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{rooms.map((room) => {
+							const isExpanded = expandedRoomId === room.id;
+							return (
+								<Fragment key={room.id}>
+									<TableRow>
+										<TableCell className="flex flex-col gap-1">
+											<div>{room.name}</div>
+											<div className="text-sm text-muted-foreground">{room.description}</div>
+										</TableCell>
+										<TableCell>
+											<div className="flex flex-col gap-1 text-xs text-muted-foreground">
+												{room.modeConfig?.eco && <div>Eco Mode: On</div>}
+												{room.modeConfig?.nightMode && <div>Night Mode: On</div>}
+												{room.modeConfig?.assignedTimedPlaybacks &&
+													room.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
+														<div>Playbacks: {room.modeConfig.assignedTimedPlaybacks.length}</div>
+													)}
+											</div>
+										</TableCell>
+										<TableCell className="space-x-2 text-right">
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => setExpandedRoomId(isExpanded ? null : room.id!)}
+											>
+												<ScanEye className="h-4 w-4" />
+												Sensors
+											</Button>
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => onEditRoom(room)}
+											>
+												<PenLine className="h-4 w-4" />
+											</Button>
+											<Button
+												size="sm"
+												variant="destructive"
+												onClick={() => onDeleteRoom(room)}
+											>
+												<Trash2 className="h-4 w-4" />
+											</Button>
+										</TableCell>
+									</TableRow>
+
+									{isExpanded && (
+										<TableRow className="bg-muted">
+											<TableCell colSpan={3}>
+												<SensorStationsSection roomId={room.id} />
+											</TableCell>
+										</TableRow>
+									)}
+								</Fragment>
+							);
+						})}
+					</TableBody>
+				</Table>
+			</div>
+		</>
 	);
 }

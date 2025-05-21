@@ -69,6 +69,7 @@ export function SensorStationsSection({ raspberryId, roomId }: TSensorStationSec
 		<>
 			<div className="mb-4 flex">
 				<Button
+					className="max-md:w-full"
 					type="button"
 					size="sm"
 					onClick={() => setShowAdd(true)}
