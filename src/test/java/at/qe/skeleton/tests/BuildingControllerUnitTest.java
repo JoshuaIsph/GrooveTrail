@@ -76,8 +76,8 @@ public class BuildingControllerUnitTest {
     @BeforeEach
     void setup() {
         testBuilding = createBuilding(ADDRESS);
-        buildingDTO = new BuildingDTO(ID, NAME, DESCRIPTION, ADDRESS, List.of());
-        buildingCreateDTO = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS);
+        buildingDTO = new BuildingDTO(ID, 1L, NAME, DESCRIPTION, ADDRESS, List.of());
+        buildingCreateDTO = new BuildingCreateDTO(1L, NAME, DESCRIPTION, ADDRESS);
     }
 
     @Test
@@ -152,7 +152,7 @@ public class BuildingControllerUnitTest {
                 modeConfigDTO
         );
 
-        BuildingDTO buildingWithRoomDTO = new BuildingDTO(ID, NAME, DESCRIPTION, ADDRESS, List.of(roomDTO));
+        BuildingDTO buildingWithRoomDTO = new BuildingDTO(ID, 1L, NAME, DESCRIPTION, ADDRESS, List.of(roomDTO));
 
         testBuilding.setRooms(List.of(room));
 

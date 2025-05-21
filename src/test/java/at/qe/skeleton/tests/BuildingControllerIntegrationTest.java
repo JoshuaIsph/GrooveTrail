@@ -111,7 +111,7 @@ public class BuildingControllerIntegrationTest {
     @Test
     void testCreateBuilding() throws Exception {
         final String ADDRESS_NEW = "New Address";
-    BuildingCreateDTO dto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_NEW);
+    BuildingCreateDTO dto = new BuildingCreateDTO(1L, NAME, DESCRIPTION, ADDRESS_NEW);
 
         mockMvc.perform(post(BASE_URL)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -127,7 +127,7 @@ public class BuildingControllerIntegrationTest {
     void testCreateBuildingWithNoAdmin() throws Exception {
         authenticateAs("user2", "NET_USER");
         final String ADDRESS_NEW = "New Address";
-        BuildingCreateDTO dto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_NEW);
+        BuildingCreateDTO dto = new BuildingCreateDTO(1L, NAME, DESCRIPTION, ADDRESS_NEW);
 
         mockMvc.perform(post(BASE_URL)
                 .contentType(MediaType.APPLICATION_JSON)
@@ -139,7 +139,7 @@ public class BuildingControllerIntegrationTest {
     void testUpdateBuilding() throws Exception {
         final String ADDRESS_UPDATED = "Updated Address";
 
-        BuildingCreateDTO updateDto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_UPDATED);
+        BuildingCreateDTO updateDto = new BuildingCreateDTO(1L, NAME, DESCRIPTION, ADDRESS_UPDATED);
 
         mockMvc.perform(put(BASE_URL + "/" + buildingId)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -155,7 +155,7 @@ public class BuildingControllerIntegrationTest {
     void testUpdateBuildingWithNoAdmin() throws Exception {
         authenticateAs("user2", "NET_USER");
         final String ADDRESS_UPDATED = "Updated Address";
-        BuildingCreateDTO updateDto = new BuildingCreateDTO(NAME, DESCRIPTION, ADDRESS_UPDATED);
+        BuildingCreateDTO updateDto = new BuildingCreateDTO( 1L, NAME, DESCRIPTION, ADDRESS_UPDATED);
 
         mockMvc.perform(put(BASE_URL + "/" + buildingId)
                 .contentType(MediaType.APPLICATION_JSON)

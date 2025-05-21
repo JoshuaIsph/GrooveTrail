@@ -37,31 +37,7 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
 -- Testing Nightmode toggle:
 -- ===================================================
 
--- Zuerst die Building-Tabelle befüllen (mit address statt name)
-INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS)
-VALUES ('My House', 'Building for Testing Purposes','Musterstraße 1, 6020 Innsbruck')
-ON CONFLICT (ID) DO NOTHING;
 
--- Dann die Room-Tabelle befüllen
-    INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
-        VALUES  (300, '22:00:00', '08:00:00', false, false),
-                (300, '23:00:00', '07:00:00', false, false);
-
-INSERT INTO room (building_id, name, description , mode_config_id)
-VALUES
-    (
-        1,
-        'Kitchen',
-        'The room where the cooking is done.',
-        1
-    ),
-    (
-        1,
-        'Living Room',  -- Spätere Startzeit
-        'The room where the living is done.',
-        2
-    )
-ON CONFLICT (ID) DO NOTHING;
 
 -- ===================================================
 -- Create Playlists for Testing
@@ -135,6 +111,32 @@ FROM new_config
 WHERE NOT EXISTS (
     SELECT 1 FROM cluster WHERE name = 'Test EcoCluster'
 );
+
+-- Zuerst die Building-Tabelle befüllen (mit address statt name)
+INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS, net_id)
+VALUES ('My House', 'Building for Testing Purposes','Musterstraße 1, 6020 Innsbruck', 1)
+ON CONFLICT (ID) DO NOTHING;
+
+-- Dann die Room-Tabelle befüllen
+INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
+VALUES  (300, '22:00:00', '08:00:00', false, false),
+        (300, '23:00:00', '07:00:00', false, false);
+
+INSERT INTO room (building_id, name, description , mode_config_id)
+VALUES
+    (
+        1,
+        'Kitchen',
+        'The room where the cooking is done.',
+        1
+    ),
+    (
+        1,
+        'Living Room',  -- Spätere Startzeit
+        'The room where the living is done.',
+        2
+    )
+ON CONFLICT (ID) DO NOTHING;
 
 
 
