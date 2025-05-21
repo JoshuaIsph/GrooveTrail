@@ -79,7 +79,7 @@ class PlaylistManager:
 
             if not playlist_exists:
                 print("[!] Playlist not found or ID is 0. Loading default playlist.")
-                cur.execute("SELECT id FROM playlists WHERE default = TRUE LIMIT 1;")
+                cur.execute('SELECT id FROM playlists WHERE "default" = TRUE LIMIT 1;')
                 default_playlist = cur.fetchone()
                 if not default_playlist:
                     print("[!] No default playlist found in the database.")

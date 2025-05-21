@@ -177,8 +177,6 @@ def initialize_app(retry_delay=10, max_retries=5, sync_interval=300):
         retries = 0
         data = None
 
-        print("Sleeping for 10 seconds before fetching data...")
-        time.sleep(retry_delay)
 
         while retries < max_retries:
             data = fetch_data_from_webserver()

@@ -432,124 +432,199 @@ async def update_next_timed_playback_times(request: Request):
 # -------------------------------
 # Playlist Management 
 # -------------------------------
+
+# --------------------------------
+# Playlist Management Helpers
+# --------------------------------
+
+def is_playlist_playing(playlist_id: int) -> bool:
+    try:
+        resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
+        if resp.status_code == 200:
+            current_id = resp.json().get("current_playlist_id")
+            return current_id == playlist_id
+    except Exception as e:
+        print(f"Error checking current playlist: {e}")
+    return False
+
+
+def get_playlist_info(playlist_id: int, cur) -> tuple[bool, bool]:
+    cur.execute('SELECT id, "default" FROM playlists WHERE id = %s;', (playlist_id,))
+    row = cur.fetchone()
+    return (row is not None, row[1] if row else False)
+
+
+def handle_playlist_not_in_db(playlist_id: int, cur) -> dict:
+    print(f"Playlist {playlist_id} not found in DB, fetching and saving it ....")
+    stop()
+
+    print("Deleting all playlists except the default ....")
+    cur.execute('SELECT id FROM playlists WHERE NOT "default";')
+    for pid, in cur.fetchall():
+        delete_playlist(pid)
+
+    print(f"Fetching and saving playlist {playlist_id} ....")
+    if fetch_and_save_playlist(playlist_id):
+        print(f"Playlist {playlist_id} fetched and saved successfully.")
+        play(playlist_id)
+        return {"message": f"Playlist {playlist_id} fetched, saved, and started."}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
+
+
+def compare_and_reload_if_same(playlist_id: int, cur) -> dict:
+    try:
+        response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=HEADERS)
+        compare_songs(response, playlist_id, cur)
+        reload(playlist_id)
+        return {"message": f"Playlist {playlist_id} is already playing."}
+    except Exception as e:
+        print(f"Error during playlist sync: {e}")
+        return {"message": f"Playlist {playlist_id} is already playing, but sync failed."}
+
+
+def start_playlist_from_db(playlist_id: int, cur) -> dict:
+    try:
+        response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=HEADERS)
+        compare_songs(response, playlist_id, cur)
+    except Exception as e:
+        print(f"Error during playlist sync: {e}")
+    stop()
+    play(playlist_id)
+    return {"message": f"Playback started for playlist {playlist_id}."}
+
+
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
-    try:
-        # 1. Check if the playlist is currently playing
-        try:
-            resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
-            if resp.status_code == 200:
-                current_id = resp.json().get("current_playlist_id")
-            else:
-                current_id = None
-        except Exception as e:
-            print(f"Error checking current playlist: {e}")
-            current_id = None
+    """
+    Starts playback of the specified playlist.
 
+    This endpoint handles the logic for starting a playlist based on its existence
+    in the database and whether it is currently playing. Depending on the state,
+    it may handle missing playlists, reload the currently playing playlist,
+    or start a new playlist from the database.
+
+    Args:
+        playlist_id (int): The ID of the playlist to start.
+
+    Returns:
+        dict: A response message or the result of the corresponding handler function based on the playlist state.
+    """
+    if playlist_id == 0:
+        print("Playlist ID is 0, starting default playback ....")
+        play(0)
+    try:
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # 2. Check if the playlist is in the database and if it's the default
-        cur.execute('SELECT id, "default" FROM playlists WHERE id = %s;', (playlist_id,))
-        row = cur.fetchone()
-        playlist_exists = row is not None
-        is_default = row[1] if row else False
+        playlist_exists, is_default = get_playlist_info(playlist_id, cur)
+        currently_playing = is_playlist_playing(playlist_id)
 
-        # 3. If not in DB and not playing: delete all playlists except the default, fetch and save new one
-        if not playlist_exists and current_id != playlist_id:
-            print(f"Playlist {playlist_id} not found in DB, fetching and saving it ....")
-            stop()
-            # Delete all playlists except the default
-            print("Deleting all playlists except the default ....")
-            cur.execute('SELECT id FROM playlists WHERE NOT "default";')
-            to_delete = [r[0] for r in cur.fetchall()]
-            for pid in to_delete:
-                delete_playlist(pid)
-            # Fetch and save the new playlist
-            print(f"Fetching and saving playlist {playlist_id} ....")
-            if fetch_and_save_playlist(playlist_id):
-                print(f"Playlist {playlist_id} fetched and saved successfully.")
-                time.sleep(2)
-                # Now call play
-                play(playlist_id)
-                result = {"message": f"Playlist {playlist_id} fetched, saved, and started."}
-            else:
-                raise HTTPException(status_code=500, detail="Failed to fetch and save playlist")
-        # 4. If in DB and playing: do nothing
-        elif playlist_exists and current_id == playlist_id:
-            result = {"message": f"Playlist {playlist_id} is already playing."}
-        # 5. If in DB and not playing: call play
-        elif playlist_exists and current_id != playlist_id:
-            print(f"Playlist {playlist_id} found in DB, starting playback ....")
-            stop()
-            play(playlist_id)
-            result = {"message": f"Playback started for playlist {playlist_id}."}
+        if not playlist_exists and not currently_playing:
+            return handle_playlist_not_in_db(playlist_id, cur)
+        elif playlist_exists and currently_playing:
+            return compare_and_reload_if_same(playlist_id, cur)
+        elif playlist_exists and not currently_playing:
+            return start_playlist_from_db(playlist_id, cur)
         else:
-            result = {"message": "Unhandled state."}
+            return {"message": "Unhandled state."}
 
-        return result
     finally:
-        cur.close()
-        conn.close()
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
 
 @app.delete("/playlist/{playlist_id}/delete")
 def delete_playlist(playlist_id: int):
     """
     Deletes a playlist and removes all songs that are not associated with any other playlist.
     Also deletes the MP3 files of orphaned songs from the file system.
-    - Receives: `playlist_id` (int) - The ID of the playlist to delete.
-    - Returns: A JSON object indicating the result of the deletion.
+
+    Args:
+        playlist_id (int): The ID of the playlist to delete.
+
+    Returns:
+        dict: A message indicating the result of the deletion.
     """
+    print(f"Deleting playlist {playlist_id} ....")
+    conn = cur = None
     try:
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Step 1: Find orphaned songs before deleting the playlist
-        cur.execute("""
-            SELECT s.file_path
-            FROM songs s
-            LEFT JOIN playlist_song_association psa ON s.id = psa.song_id
-            WHERE psa.playlist_id = %s
-            AND NOT EXISTS (
-                SELECT 1 FROM playlist_song_association WHERE song_id = s.id AND playlist_id != %s
-            );
-        """, (playlist_id, playlist_id))
-        orphaned_songs = [row[0] for row in cur.fetchall()]
+        # Prevent deletion of default playlists
+        if is_default_playlist(cur, playlist_id):
+            raise HTTPException(status_code=400, detail="Default playlist cannot be deleted.")
 
-        # Step 2: Delete the playlist from the playlist_song_association table
-        cur.execute("DELETE FROM playlist_song_association WHERE playlist_id = %s;", (playlist_id,))
-
-        # Step 3: Delete the playlist from the playlists table
-        cur.execute("DELETE FROM playlists WHERE id = %s;", (playlist_id,))
-
-        # Step 4: Delete orphaned songs from the database
-        cur.execute("""
-            DELETE FROM songs
-            WHERE id NOT IN (
-                SELECT DISTINCT song_id
-                FROM playlist_song_association
-            );
-        """)
-
+        orphaned_songs = find_orphaned_songs(cur, playlist_id)
+        remove_playlist_from_db(cur, playlist_id)
         conn.commit()
 
-        # Step 5: Delete orphaned MP3 files from the file system
-        for file_path in orphaned_songs:
-            if file_path and os.path.exists(file_path):
-                try:
-                    os.remove(file_path)
-                    print(f"Deleted MP3 file: {file_path}")
-                except Exception as e:
-                    print(f"Failed to delete MP3 file {file_path}: {e}")
+        delete_orphaned_files(orphaned_songs)
 
-        cur.close()
-        conn.close()
-        reload(playlist_id)  # Reload the playlist after deletion
+        if is_playlist_playing(playlist_id):
+            print(f"Stopping playback for playlist {playlist_id} ....")
+            stop_playlist(playlist_id)
+
         return {"message": f"Playlist {playlist_id} and orphaned songs deleted successfully"}
 
+    except HTTPException:
+        raise
     except Exception as e:
         print(f"Error deleting playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete playlist")
+    finally:
+        if cur:
+            cur.close()
+        if conn:
+            conn.close()
+
+def is_default_playlist(cur, playlist_id: int) -> bool:
+    """
+    Checks if the playlist has the 'default' flag set to TRUE.
+    """
+    cur.execute('SELECT "default" FROM playlists WHERE id = %s;', (playlist_id,))
+    row = cur.fetchone()
+    return row is not None and row[0] is True
+def find_orphaned_songs(cur, playlist_id: int) -> list[str]:
+    """
+    Returns file paths of orphaned songs from the given playlist that are not associated with any other playlist.
+    """
+    cur.execute("""
+        SELECT s.file_path
+        FROM songs s
+        LEFT JOIN playlist_song_association psa ON s.id = psa.song_id
+        WHERE psa.playlist_id = %s
+        AND NOT EXISTS (
+            SELECT 1 FROM playlist_song_association WHERE song_id = s.id AND playlist_id != %s
+        );
+    """, (playlist_id, playlist_id))
+    return [row[0] for row in cur.fetchall()]
+def remove_playlist_from_db(cur, playlist_id: int):
+    """
+    Removes playlist from associations and the playlists table.
+    Also deletes orphaned songs from the database.
+    """
+    cur.execute("DELETE FROM playlist_song_association WHERE playlist_id = %s;", (playlist_id,))
+    cur.execute("DELETE FROM playlists WHERE id = %s;", (playlist_id,))
+    cur.execute("""
+        DELETE FROM songs
+        WHERE id NOT IN (
+            SELECT DISTINCT song_id FROM playlist_song_association
+        );
+    """)
+def delete_orphaned_files(file_paths: list[str]):
+    """
+    Deletes MP3 files from the file system for the given list of file paths.
+    """
+    for file_path in file_paths:
+        if file_path and os.path.exists(file_path):
+            try:
+                os.remove(file_path)
+                print(f"Deleted MP3 file: {file_path}")
+            except Exception as e:
+                print(f"Failed to delete MP3 file {file_path}: {e}")
 
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
 async def add_song_to_playlist(playlist_id: int, song_id: int):
@@ -623,30 +698,28 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
         print(f"Error deleting song {song_id} from playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete song from playlist")
 
-@app.get("/playlists/{playlist_id}/stop")
+@app.get("/playlist/{playlist_id}/stop")
 def stop_playlist(playlist_id: int):
     """
     Stop the playback of a specific playlist.
     """
     try:
-            resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
-            if resp.status_code == 200:
-                current_id = resp.json().get("current_playlist_id")
-            else:
-                current_id = None
-        except Exception as e:
-            print(f"Error checking current playlist: {e}")
+        resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
+        if resp.status_code == 200:
+            current_id = resp.json().get("current_playlist_id")
+        else:
             current_id = None
+    except Exception as e:
+        print(f"Error checking current playlist: {e}")
+        current_id = None
+
     if current_id != playlist_id:
         return {"message": f"Playlist {playlist_id} is not currently playing."}
     else:
-        print(f"Stopping playback for playlist {playlist_id} ....")
-        response = requests.post(f"{PLAYBACK_SERVICE_URL}/stop")
-    if response.status_code == 200:
-        return {"message": f"Playback stopped for playlist {playlist_id}"}
-    return {"message": f"Failed to stop playback for playlist {playlist_id}"}, 400
+        stop()
+        return {"message": f"Playback stopped for playlist {playlist_id}."}
 
-@app.put("/playlists/{playlist_id}/set-default")
+@app.put("/playlist/{playlist_id}/set-default")
 def set_default_playlist(playlist_id: int):
     try:
         conn = get_db_connection()
@@ -1158,11 +1231,11 @@ def fetch_timeout_duration():
 def sync_with_webapp():
     """
     Sends a sync request to the webapp with token authentication.
+    Does NOT handle downloading songs or saving playlists.
     """
     print("Sending sync request to the webapp...")
 
     try:
-        # Get the token from the token manager
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Authentication token not available")
@@ -1171,10 +1244,7 @@ def sync_with_webapp():
             "Authorization": f"Bearer {token}"
         }
 
-        # Send sync request to the webapp with the token
         response = requests.get(f"{WEBAPP_URL}/api/raspis/{RASPI_ID}/sync", headers=headers, timeout=5)
-        # Assuming it's JSON
-        #print("Response JSON:", response.json())
 
         if response.status_code == 200:
             return {
@@ -1192,7 +1262,42 @@ def sync_with_webapp():
         print("Error while sending sync request:", e)
         raise HTTPException(status_code=500, detail="Failed to connect to the webapp (not reached)")
 
-# Refactor the main function to call the new function for each song ist, insert it into the database
+@app.get("/fetch-playlist/{playlist_id}")
+def fetch_and_save_playlist(playlist_id: int):
+    """
+    Fetches a playlist from the webserver and saves it to the database with its songs.
+    Downloads MP3 files only if playlist is new.
+    """
+    print(f"Fetching playlist {playlist_id} from webserver...")
+
+    try:
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication token not available")
+
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+
+        response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=headers)
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
+
+        playlist_data = response.json()
+        print(f"Response Status Code: {response.status_code}")
+        #print(f"Response JSON: {playlist_data}")
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
+        existing_playlist = cur.fetchone()
+
+        if existing_playlist:
+            print(f"[+] Playlist {playlist_id} already exists in the database.")
+            compare_songs(playlist_data, playlist_id, cur)  # Only update differences
+        else:
             print(f"[+] Playlist {playlist_id} not found. Inserting it into the database.")
             cur.execute(
                 """
@@ -1208,58 +1313,21 @@ def sync_with_webapp():
                 )
             )
 
-        # Step 2: Process each song and download its MP3 file
-        for song in playlist_data.get("songs", []):
-            download_and_save_song(song, playlist_id, cur)
+            # Download and insert songs only if playlist is new
+            for song in playlist_data.get("songs", []):
+                download_and_save_song(song, playlist_id, cur)
 
         conn.commit()
         print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
 
         return {"message": f"Playlist {playlist_id} fetched and saved successfully"}
 
-    except Exception as e:@app.get("/fetch-playlist/{playlist_id}")
-    
-def fetch_and_save_playlist(playlist_id: int):
-    """
-    Fetches a playlist from the webserver and saves it to the database with its songs.
-    """
-    print(f"Fetching playlist {playlist_id} from webserver...")
-    try:
-        # Get access token
-        token = token_manager.get_token()
-        if not token:
-            raise HTTPException(status_code=401, detail="Authentication token not available")
-
-        headers = {
-            "Authorization": f"Bearer {token}",
-            "Content-Type": "application/json"
-        }
-
-        # Fetch the playlist from the webserver
-        response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=headers)
-        if response.status_code != 200:
-            raise HTTPException(status_code=response.status_code, detail="Failed to fetch playlist")
-        print(f"Response Status Code: {response.status_code}")
-        print(f"Response JSON: {response.json()}")
-        playlist_data = response.json()
-
-        # Step 1: Check if the playlist exists in the database
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        cur.execute("SELECT id FROM playlists WHERE id = %s;", (playlist_id,))
-        existing_playlist = cur.fetchone()
-
-        if existing_playlist:
-            # Playlist exists, call compare_songs function
-            print(f"[+] Playlist {playlist_id} already exists in the database.")
-            compare_songs(playlist_data, playlist_id, cur)  # Call the function to compare and update songs
-        else:
-            # Playlist doesn't ex
+    except Exception as e:
         print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
         if 'conn' in locals():
             conn.rollback()
         raise HTTPException(status_code=500, detail="Internal server error")
+
     finally:
         if 'cur' in locals():
             cur.close()
