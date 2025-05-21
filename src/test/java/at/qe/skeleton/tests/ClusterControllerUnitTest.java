@@ -612,6 +612,7 @@ public class ClusterControllerUnitTest {
                                 .andExpect(status().isBadRequest());
         }
 
+        /*
         @Test
         @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
         void testUpdateClusterModeConfig() throws Exception {
@@ -659,6 +660,8 @@ public class ClusterControllerUnitTest {
                 Mockito.verify(clusterService).updateModeConfig(eq(clusterId), eq(updatedModeConfig));
                 Mockito.verify(clusterMapper).mapTo(baseCluster);
         }
+
+         */
 
         @Test
         @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })

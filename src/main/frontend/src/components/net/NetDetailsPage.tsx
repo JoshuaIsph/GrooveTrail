@@ -1,33 +1,91 @@
-import { NetControllerApi, NetDTO } from '@/generated-skeleton-api';
-import { stateColorMap } from '@/lib';
-import { formatDuration } from '@/utilities';
-import { Network, PenLine, Trash2 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+'use client';
+
 import {
 	Button,
 	Card,
 	CardContent,
 	CardHeader,
 	CardTitle,
+	Tabs,
+	TabsContent,
+	TabsList,
+	TabsTrigger,
 	Tooltip,
 	TooltipContent,
 	TooltipProvider,
 	TooltipTrigger,
-} from '../ui';
+} from '@/components/ui';
+import {
+	BuildingControllerApi,
+	NetControllerApi,
+	UserxDTO,
+	// UserxDTO,
+	type BuildingDTO,
+	// type ClusterDTO,
+	type ModeConfigDTO,
+	type NetDTO,
+} from '@/generated-skeleton-api';
+import { stateColorMap } from '@/lib';
+import { formatDuration } from '@/utilities';
+import { Building, Cpu, Network, PenLine, Settings, Trash2, Users } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { BuildingsList } from '../buildings';
+// import { ClustersList } from '../cluster/ClusterList';
+import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
+import { MembersSection } from './MembersSection';
 import NetDeleteDialog from './NetDeleteDialog';
 import { NetUDDialog } from './NetUDDialog';
 
 export function NetDetailsPage() {
 	const { id } = useParams();
 	const navigate = useNavigate();
+
 	const netControllerApi = useMemo(() => new NetControllerApi(), []);
+	const buildingControllerApi = useMemo(() => new BuildingControllerApi(), []);
 
 	const [net, setNet] = useState<NetDTO | null>(null);
+	const [buildings, setBuildings] = useState<BuildingDTO[]>([]);
+	// const [clusters, setClusters] = useState<ClusterDTO[]>([]);
+	const [members, setMembers] = useState<UserxDTO[]>([]);
 	const [loading, setLoading] = useState(true);
 
 	const [showEditModal, setShowEditModal] = useState(false);
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
+	// const [showMembersDialog, setShowMembersDialog] = useState(false);
+
+	const fetchBuildings = useCallback(async () => {
+		try {
+			const res = await buildingControllerApi.getAllBuildings();
+			setBuildings(res.data);
+			console.log('Buildings:', res.data);
+		} catch (error) {
+			console.error('Error fetching buildings:', error);
+		}
+	}, [buildingControllerApi]);
+
+	// const fetchClusters = useCallback(async (netId: number) => {
+	//   try {
+	//     setClusters([
+	//       { id: 1, name: 'Cluster A', raspberryIds: new Set([1, 2, 3]), modeConfig: {} },
+	//       { id: 2, name: 'Cluster B', raspberryIds: new Set([4, 5]), modeConfig: {} },
+	//     ]);
+	//   } catch (error) {
+	//     console.error('Error fetching clusters:', error);
+	//   }
+	// }, []);
+
+	const fetchMembers = useCallback(
+		async (netId: number) => {
+			try {
+				const res = await netControllerApi.getMembersOfNetById({ id: netId });
+				setMembers(res.data?.members ?? []);
+			} catch (error) {
+				console.error('Error fetching members:', error);
+			}
+		},
+		[netControllerApi]
+	);
 
 	useEffect(() => {
 		const fetchNet = async () => {
@@ -37,7 +95,10 @@ export function NetDetailsPage() {
 
 				const res = await netControllerApi.getNetById({ id: Number(id) });
 				setNet(res.data);
-				console.log('net:', res.data);
+
+				await fetchBuildings();
+				// await fetchClusters(Number(id));
+				await fetchMembers(Number(id));
 			} catch (err) {
 				console.error('Failed to load net', err);
 			} finally {
@@ -46,7 +107,7 @@ export function NetDetailsPage() {
 		};
 
 		void fetchNet();
-	}, [id, netControllerApi]);
+	}, [id, netControllerApi, fetchBuildings, fetchMembers]);
 
 	const editAction = async (net: NetDTO) => {
 		if (!net.id) return;
@@ -55,7 +116,6 @@ export function NetDetailsPage() {
 			const res = await netControllerApi.updateNet({ id: net.id, netDTO: net });
 			setShowEditModal(false);
 			setNet(res.data);
-			console.log('updated:', res.data);
 		} catch (error) {
 			console.error('Error saving net:', error);
 		}
@@ -73,6 +133,100 @@ export function NetDetailsPage() {
 		}
 	};
 
+	const updateModeConfig = async (modeConfig: ModeConfigDTO) => {
+		if (!net?.id) return;
+
+		try {
+			const updatedNet = { ...net, modeConfig };
+			const res = await netControllerApi.updateNet({ id: net.id, netDTO: updatedNet });
+			setNet(res.data);
+		} catch (error) {
+			console.error('Error updating mode config:', error);
+		}
+	};
+
+	const handleAddBuilding = async (building: BuildingDTO) => {
+		if (!net?.id) return;
+		try {
+			const res = await buildingControllerApi.createBuilding({ buildingCreateDTO: building });
+			setBuildings([...buildings, res.data]);
+		} catch (error) {
+			console.error('Error adding building:', error);
+		}
+	};
+
+	const handleUpdateBuilding = async (building: BuildingDTO) => {
+		if (!net?.id || !building.id) return;
+		try {
+			const res = await buildingControllerApi.updateBuilding({ id: building.id, buildingDTO: building });
+			const updatedBuildings = buildings.map((b) => (b.id === res.data.id ? res.data : b));
+			setBuildings(updatedBuildings);
+		} catch (error) {
+			console.error('Error updating building:', error);
+		}
+	};
+
+	const handleDeleteBuilding = async (buildingId: number) => {
+		if (!net?.id) return;
+		try {
+			await buildingControllerApi.deleteBuilding({ id: buildingId });
+			const filteredBuildings = buildings.filter((b) => b.id !== buildingId);
+			setBuildings(filteredBuildings);
+		} catch (error) {
+			console.error('Error deleting building:', error);
+		}
+	};
+
+	const handleAddMember = async (userId: number) => {
+		if (!net?.id || !userId) return;
+		try {
+			const res = await netControllerApi.addMemberToNet({ netId: net.id, userId });
+			setMembers(res.data?.members ?? []);
+		} catch (error) {
+			console.error('Error adding member:', error);
+		}
+	};
+
+	const handleRemoveMember = async (userId: number) => {
+		if (!net?.id || !userId) return;
+		try {
+			const res = await netControllerApi.removeMemberFromNet({ netId: net.id, userId });
+			setMembers(res.data?.members ?? []);
+		} catch (error) {
+			console.error('Error removing member:', error);
+		}
+	};
+
+	// const handleAddCluster = async (cluster: ClusterDTO) => {
+	// 	try {
+	// 		// Mock API call - replace with actual API
+	// 		const newCluster = { ...cluster, id: Date.now() };
+	// 		setClusters([...clusters, newCluster]);
+	// 	} catch (error) {
+	// 		console.error('Error adding cluster:', error);
+	// 	}
+	// };
+	//
+	// const handleUpdateCluster = async (cluster: ClusterDTO) => {
+	// 	try {
+	// 		// Mock API call - replace with actual API
+	// 		const updatedClusters = clusters.map((c) => (c.id === cluster.id ? cluster : c));
+	// 		setClusters(updatedClusters);
+	// 	} catch (error) {
+	// 		console.error('Error updating cluster:', error);
+	// 	}
+	// };
+	//
+	// const handleDeleteCluster = async (clusterId: number) => {
+	// 	try {
+	// 		// Mock API call - replace with actual API
+	// 		const filteredClusters = clusters.filter((c) => c.id !== clusterId);
+	// 		setClusters(filteredClusters);
+	// 	} catch (error) {
+	// 		console.error('Error deleting cluster:', error);
+	// 	}
+	// };
+
 	if (loading) {
 		return <div className="text-muted-foreground">Loading...</div>;
 	}
@@ -82,61 +236,197 @@ export function NetDetailsPage() {
 	}
 
 	return (
-		<div className="space-y-4">
+		<div className="space-y-6">
 			<div className="flex items-center justify-between gap-2">
-				<h2 className="flex flex-row items-center gap-2 text-xl font-semibold">
+				<h2 className="flex flex-row items-center gap-2 text-2xl font-semibold">
 					<Network className="h-6 w-6" />
 					{net.name}
 				</h2>
 				<div className="flex flex-row items-center gap-2">
-					<Button onClick={() => setShowEditModal(true)}>
-						<PenLine />
+					<Button
+						onClick={() => setShowEditModal(true)}
+						variant="outline"
+					>
+						<PenLine className="mr-2 h-4 w-4" />
 						Edit
 					</Button>
 					<Button
 						onClick={() => setShowDeleteModal(true)}
 						variant="destructive"
 					>
-						<Trash2 />
+						<Trash2 className="mr-2 h-4 w-4" />
 						Delete
 					</Button>
 				</div>
 			</div>
 
-			<div className="flex flex-row items-center justify-between">
-				<div className="flex flex-col items-center gap-2">
-					<div className="font-semibold">Default Playlist</div>
-					<Card>
-						<CardHeader>
-							<div className="flex items-center space-x-2">
-								{net.defaultPlaylist?.state && (
-									<TooltipProvider>
-										<Tooltip>
-											<TooltipTrigger asChild>
-												<span className={`h-3 w-3 rounded-sm ${stateColorMap[net.defaultPlaylist?.state]}`} />
-											</TooltipTrigger>
-											<TooltipContent>
-												<p className="capitalize">{net.defaultPlaylist?.state.toLowerCase()}</p>
-											</TooltipContent>
-										</Tooltip>
-									</TooltipProvider>
-								)}
-								<CardTitle className="text-xl">{net.defaultPlaylist?.name}</CardTitle>
-							</div>
-						</CardHeader>
-						<CardContent>
-							<p className="text-sm text-muted-foreground">{net.defaultPlaylist?.description}</p>
-							<div className="mt-4 flex items-center text-sm text-muted-foreground">
-								<span>{net.defaultPlaylist?.songs?.length ?? 0} songs</span>
-								<span className="mx-2">•</span>
-								<span>{formatDuration(net.defaultPlaylist?.songs)}</span>
-							</div>
-						</CardContent>
-					</Card>
-				</div>
+			<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+				<Card>
+					<CardHeader>
+						<div className="flex items-center justify-between">
+							<CardTitle className="text-lg">Default Playlist</CardTitle>
+							<Button
+								variant="ghost"
+								size="sm"
+							>
+								View Details
+							</Button>
+						</div>
+					</CardHeader>
+					<CardContent>
+						<div className="mb-2 flex items-center space-x-2">
+							{net.defaultPlaylist?.state && (
+								<TooltipProvider>
+									<Tooltip>
+										<TooltipTrigger asChild>
+											<span className={`h-3 w-3 rounded-sm ${stateColorMap[net.defaultPlaylist?.state]}`} />
+										</TooltipTrigger>
+										<TooltipContent>
+											<p className="capitalize">{net.defaultPlaylist?.state.toLowerCase()}</p>
+										</TooltipContent>
+									</Tooltip>
+								</TooltipProvider>
+							)}
+							<h3 className="text-xl font-medium">{net.defaultPlaylist?.name ?? 'No default playlist'}</h3>
+						</div>
+						<p className="mb-4 text-sm text-muted-foreground">{net.defaultPlaylist?.description ?? 'No description'}</p>
+						<div className="flex items-center text-sm text-muted-foreground">
+							<span>{net.defaultPlaylist?.songs?.length ?? 0} songs</span>
+							<span className="mx-2">•</span>
+							<span>{formatDuration(net.defaultPlaylist?.songs)}</span>
+						</div>
+					</CardContent>
+				</Card>
 
-				<div className="h-full w-[1px] bg-gray-200"></div>
+				<Card>
+					<CardHeader>
+						<div className="flex items-center justify-between">
+							<CardTitle className="text-lg">Current Playlist</CardTitle>
+							{net.currentPlaylist?.id && (
+								<Button
+									variant="ghost"
+									size="sm"
+								>
+									View Details
+								</Button>
+							)}
+						</div>
+					</CardHeader>
+					<CardContent>
+						{net.currentPlaylist ? (
+							<>
+								<div className="mb-2 flex items-center space-x-2">
+									{net.currentPlaylist?.state && (
+										<TooltipProvider>
+											<Tooltip>
+												<TooltipTrigger asChild>
+													<span className={`h-3 w-3 rounded-sm ${stateColorMap[net.currentPlaylist?.state]}`} />
+												</TooltipTrigger>
+												<TooltipContent>
+													<p className="capitalize">{net.currentPlaylist?.state.toLowerCase()}</p>
+												</TooltipContent>
+											</Tooltip>
+										</TooltipProvider>
+									)}
+									<h3 className="text-xl font-medium">{net.currentPlaylist?.name}</h3>
+								</div>
+								<p className="mb-4 text-sm text-muted-foreground">{net.currentPlaylist?.description}</p>
+								<div className="flex items-center text-sm text-muted-foreground">
+									<span>{net.currentPlaylist?.songs?.length ?? 0} songs</span>
+									<span className="mx-2">•</span>
+									<span>{formatDuration(net.currentPlaylist?.songs)}</span>
+								</div>
+							</>
+						) : (
+							<p className="text-muted-foreground">No current playlist</p>
+						)}
+					</CardContent>
+				</Card>
 			</div>
+
+			<Tabs
+				defaultValue="buildings"
+				className="w-full"
+			>
+				<TabsList className="mb-4 grid grid-cols-4">
+					<TabsTrigger
+						value="buildings"
+						className="flex items-center gap-2"
+					>
+						<Building className="h-4 w-4" />
+						Buildings
+					</TabsTrigger>
+					<TabsTrigger
+						value="clusters"
+						className="flex items-center gap-2"
+					>
+						<Cpu className="h-4 w-4" />
+						Clusters
+					</TabsTrigger>
+					<TabsTrigger
+						value="members"
+						className="flex items-center gap-2"
+					>
+						<Users className="h-4 w-4" />
+						Members
+					</TabsTrigger>
+					<TabsTrigger
+						value="settings"
+						className="flex items-center gap-2"
+					>
+						<Settings className="h-4 w-4" />
+						Mode Config
+					</TabsTrigger>
+				</TabsList>
+
+				<TabsContent
+					value="buildings"
+					className="space-y-4"
+				>
+					<BuildingsList
+						buildings={buildings}
+						netId={net.id!}
+						onAddBuilding={handleAddBuilding}
+						onUpdateBuilding={handleUpdateBuilding}
+						onDeleteBuilding={handleDeleteBuilding}
+					/>
+				</TabsContent>
+
+				{/* <TabsContent
+					value="clusters"
+					className="space-y-4"
+				>
+					<ClustersList
+						clusters={clusters}
+						netId={net.id!}
+						onAddCluster={handleAddCluster}
+						onUpdateCluster={handleUpdateCluster}
+						onDeleteCluster={handleDeleteCluster}
+					/>
+				</TabsContent> */}
+
+				<TabsContent
+					value="members"
+					className="space-y-4"
+				>
+					<MembersSection
+						members={members}
+						onAddMember={handleAddMember}
+						onRemoveMember={handleRemoveMember}
+					/>
+				</TabsContent>
+
+				<TabsContent
+					value="settings"
+					className="space-y-4"
+				>
+					<h3 className="text-xl font-semibold">Mode Configuration</h3>
+					<ModeConfigPanel
+						modeConfig={net.modeConfig ?? {}}
+						onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
+					/>
+				</TabsContent>
+			</Tabs>
 
 			<NetUDDialog
 				net={net}
@@ -151,6 +441,8 @@ export function NetDetailsPage() {
 				onClose={() => setShowDeleteModal(false)}
 				deleteAction={deleteAction}
 			/>
+
+			{/* <MembersDialog visible={showMembersDialog} netId={net.id!} onHide={() => setShowMembersDialog(false)} /> */}
 		</div>
 	);
 }

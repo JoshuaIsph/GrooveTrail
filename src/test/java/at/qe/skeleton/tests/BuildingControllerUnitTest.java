@@ -151,6 +151,10 @@ public class BuildingControllerUnitTest {
                 ROOM_DESCRIPTION,
                 modeConfigDTO
         );
+        RoomCreateDTO roomCreateDTO = new RoomCreateDTO(
+                ROOM_NAME,
+                ROOM_DESCRIPTION
+        );
 
         BuildingDTO buildingWithRoomDTO = new BuildingDTO(ID, 1L, NAME, DESCRIPTION, ADDRESS, List.of(roomDTO));
 
@@ -163,7 +167,7 @@ public class BuildingControllerUnitTest {
 
         mockMvc.perform(MockMvcRequestBuilders.post(BASE_URL + "/" + ID + "/rooms")
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(roomDTO))
+                        .content(objectMapper.writeValueAsString(roomCreateDTO))
                         .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ID))
