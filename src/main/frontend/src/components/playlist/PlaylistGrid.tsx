@@ -1,40 +1,98 @@
-import { PlaylistControllerApi, PlaylistResponseDTO } from '@/generated-skeleton-api';
+import { PlaylistControllerApi, PlaylistDTO } from '@/generated-skeleton-api';
 import { useState } from 'react';
 import ClusterSelectionModal from '../cluster/ClusterSelectionModal';
 import { PlaylistCard } from './PlaylistCard';
+import { PlaylistCreateDialog } from './PlaylistCreateDialog';
 import PlaylistDeleteDialog from './PlaylistDeleteDialog';
+import { PlaylistEditSongsDialog } from './PlaylistEditSongsDialog';
 
 type TPlaylistGridProps = {
-	playlists: PlaylistResponseDTO[];
+	playlists: PlaylistDTO[];
 	playlistControllerApi: PlaylistControllerApi;
 	reloadPlaylists: () => Promise<void>;
 };
 
 export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists }: TPlaylistGridProps) {
-	const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistResponseDTO | null>(null);
+	const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistDTO | null>(null);
 	const [showClusterModal, setShowClusterModal] = useState(false);
+	const [showEditModal, setShowEditModal] = useState(false);
+	const [showEditSongsModal, setShowEditSongsModal] = useState(false);
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
 
-	const handlePlayClick = (playlist: PlaylistResponseDTO) => {
+	const handlePlayClick = (playlist: PlaylistDTO) => {
 		setSelectedPlaylist(playlist);
 		setShowClusterModal(true);
 	};
 
-	const handleDeleteClick = (playlist: PlaylistResponseDTO) => {
+	const handleEditClick = (playlist: PlaylistDTO) => {
+		setSelectedPlaylist(playlist);
+		setShowEditModal(true);
+	};
+
+	const handleEditSongsClick = (playlist: PlaylistDTO) => {
+		setSelectedPlaylist(playlist);
+		setShowEditSongsModal(true);
+	};
+
+	const handleDeleteClick = (playlist: PlaylistDTO) => {
 		setSelectedPlaylist(playlist);
 		setShowDeleteModal(true);
 	};
 
+	const handleClose = () => {
+		setSelectedPlaylist(null);
+		setShowClusterModal(false);
+		setShowEditModal(false);
+		setShowDeleteModal(false);
+	};
+
+	const editAction = async (playlist: PlaylistDTO) => {
+		if (!playlist.id) return;
+
+		console.log('Editing playlist:', playlist);
+
+		try {
+			await playlistControllerApi.updatePlaylist({ id: playlist.id, playlistDTO: playlist });
+			setSelectedPlaylist(null);
+			setShowEditModal(false);
+			await reloadPlaylists();
+		} catch (error) {
+			console.error('Error saving playlist:', error);
+		}
+	};
+
 	const deleteAction = async () => {
-		if (selectedPlaylist?.id) {
-			try {
-				await playlistControllerApi.deletePlaylist({ id: selectedPlaylist.id });
-				setSelectedPlaylist(null);
-				setShowDeleteModal(false);
-				await reloadPlaylists();
-			} catch (error) {
-				console.error('Error deleting playlist:', error);
-			}
+		if (!selectedPlaylist?.id) return;
+
+		try {
+			await playlistControllerApi.deletePlaylist({ id: selectedPlaylist.id });
+			setSelectedPlaylist(null);
+			setShowDeleteModal(false);
+			await reloadPlaylists();
+		} catch (error) {
+			console.error('Error deleting playlist:', error);
+		}
+	};
+
+	const addSongAction = async (playlistId: number, songId: number) => {
+		if (!playlistId || !songId) return;
+
+		try {
+			const updatedPlaylist = await playlistControllerApi.addExistingSongToPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(updatedPlaylist.data);
+		} catch (error) {
+			console.error('Error adding song to playlist:', error);
+		}
+	};
+
+	const removeSongAction = async (playlistId: number, songId: number) => {
+		if (!playlistId || !songId) return;
+
+		try {
+			const updatedPlaylist = await playlistControllerApi.removeSongFromPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(updatedPlaylist.data);
+		} catch (error) {
+			console.error('Error removing song from playlist:', error);
 		}
 	};
 
@@ -54,6 +112,8 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 						key={playlist.id}
 						playlist={playlist}
 						onPlay={handlePlayClick}
+						onEdit={handleEditClick}
+						onEditSongs={handleEditSongsClick}
 						onDelete={handleDeleteClick}
 					/>
 				))}
@@ -63,22 +123,30 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 				<>
 					<ClusterSelectionModal
 						isOpen={showClusterModal}
-						onClose={() => setShowClusterModal(false)}
+						onClose={handleClose}
 						playlist={selectedPlaylist}
 					/>
 
-					{/* <PlaylistEditDialog
-            playlist={selectedPlaylist}
-            isOpen={showEditModal}
-            saveAction={saveAction}
-            onClose={() => setShowEditModal(false)}
-          />  */}
+					<PlaylistCreateDialog
+						playlist={selectedPlaylist}
+						isOpen={showEditModal}
+						editAction={editAction}
+						onClose={handleClose}
+					/>
+
+					<PlaylistEditSongsDialog
+						isOpen={showEditSongsModal}
+						playlist={selectedPlaylist}
+						addSongAction={addSongAction}
+						removeSongAction={removeSongAction}
+						onClose={handleClose}
+					/>
 
 					<PlaylistDeleteDialog
 						playlist={selectedPlaylist}
 						deleteAction={deleteAction}
 						isOpen={showDeleteModal}
-						onClose={() => setShowDeleteModal(false)}
+						onClose={handleClose}
 					/>
 				</>
 			)}

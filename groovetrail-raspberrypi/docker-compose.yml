@@ -34,7 +34,7 @@ services:
       - WEBSERVER_URL=${WEBSERVER_URL}
       - CONFIG_ID=${CONFIG_ID}
     volumes:
-      - logs:/var/log/groovetrail
+      - logs:/var/log/groovetrail  # Auch hier wird das zentrale Log-Verzeichnis verwendet
       - ./media/music:/app/music
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8000/health"]

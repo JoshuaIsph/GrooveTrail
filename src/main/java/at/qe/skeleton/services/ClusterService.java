@@ -12,16 +12,18 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.*;
 
-//TODO NO ENPOINT FOR CLUSTER MODE CHANGING YET
 @Service
 public class ClusterService {
 
 	private final ClusterRepository clusterRepository;
 	private final NetService netService;
 	private final PlaylistLookupService playlistLookupService;
+	private final ModeConfigService modeConfigService;
 
 	@Autowired
-	public ClusterService(ClusterRepository clusterRepository, NetService netService, PlaylistLookupService playlistLookupService) {
+	public ClusterService(ClusterRepository clusterRepository, NetService netService,
+			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService) {
+		this.modeConfigService = modeConfigService;
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
 		this.playlistLookupService = playlistLookupService;
@@ -34,8 +36,10 @@ public class ClusterService {
 	 * @return the cluster if found
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	public Optional<Cluster> getCluster(Long id) {
-		return clusterRepository.findById(id);
+	public Cluster getCluster(Long id) {
+
+		return clusterRepository.findById(id)
+				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
 	}
 
 	/**
@@ -56,14 +60,13 @@ public class ClusterService {
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	public List<Cluster> getClustersByNet(Long netId) {
-		Net net = netService.getNet(netId)
-				.orElseThrow(
-						() -> new EntityNotFoundException("Net with ID " + netId + " not found"));
+		Net net = netService.getNet(netId);
 		return clusterRepository.findByNet(net);
 	}
 
 	/**
-	 * Get all clusters with a specific playlist either as the default playlist or current playlist.
+	 * Get all clusters with a specific playlist either as the default playlist or
+	 * current playlist.
 	 *
 	 * @param playlistId the playlist ID
 	 * @return list of clusters having that playlist
@@ -71,6 +74,19 @@ public class ClusterService {
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	public List<Cluster> getClustersByPlaylistId(Long playlistId) {
 		return clusterRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
+	}
+
+	/**
+	 * Get all raspberries inside a cluster
+	 *
+	 * @param id the cluster ID
+	 * @return list of raspberries inside the cluster, or an empty list
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public List<Raspberry> getRaspberriesByClusterId(Long id) {
+		Cluster cluster = getCluster(id);
+
+		return cluster.getRaspberries() == null ? new ArrayList<>() : new ArrayList<>(cluster.getRaspberries());
 	}
 
 	/**
@@ -97,33 +113,37 @@ public class ClusterService {
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	@Transactional
 	public Cluster updateCluster(Long id, Cluster clusterDetails) {
+
+		validateCluster(clusterDetails);
 		Cluster existingCluster = clusterRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
 
+		validateCluster(clusterDetails);
 		existingCluster.setName(clusterDetails.getName());
-		existingCluster.setNet(clusterDetails.getNet());
 		existingCluster.setDefaultPlaylist(clusterDetails.getDefaultPlaylist());
-		existingCluster.setRaspberries(clusterDetails.getRaspberries());
-
-		if (existingCluster instanceof EcoCluster && clusterDetails instanceof EcoCluster) {
-			((EcoCluster) existingCluster).setTimeoutDuration(((EcoCluster) clusterDetails).getTimeoutDuration());
-		} else if (existingCluster instanceof TimedPlaybackCluster existingTimedCluster
-				&& clusterDetails instanceof TimedPlaybackCluster detailsTimedCluster) {
-			existingTimedCluster.setStartTime(detailsTimedCluster.getStartTime());
-			existingTimedCluster.setEndTime(detailsTimedCluster.getEndTime());
-			if (detailsTimedCluster.getTimedPlaylist() != null) { // TODO if we migrate to NULLABLE = false for
-																	// timedPlaylist
-				Playlist timedPlaylist = playlistLookupService.getPlaylist(detailsTimedCluster.getTimedPlaylist().getId())
-						.orElseThrow(() -> new EntityNotFoundException(
-								"Timed Playlist with ID " + detailsTimedCluster.getTimedPlaylist().getId()
-										+ " not found"));
-				existingTimedCluster.setTimedPlaylist(timedPlaylist);
-			}
-		} else if (!existingCluster.getClass().equals(clusterDetails.getClass())) {
-			throw new InvalidEntityException("Cannot change cluster type when updating");
-		}
+		existingCluster.setCurrentPlaylist(clusterDetails.getCurrentPlaylist());
+		existingCluster.setModeConfig(clusterDetails.getModeConfig());
+		existingCluster.setRaspberries(new HashSet<>(clusterDetails.getRaspberries()));
 
 		return clusterRepository.save(existingCluster);
+	}
+
+	/**
+	 * Update the mode configuration of a cluster
+	 *
+	 * @param clusterId the ID of the cluster to update
+	 * @param updated   the new mode configuration to set
+	 * @return the updated cluster
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public Cluster updateModeConfig(Long clusterId, ModeConfig updated) {
+		if (updated == null) {
+			throw new InvalidEntityException("ModeConfig cannot be null");
+		}
+		Cluster cluster = getCluster(clusterId);
+		ModeConfig modeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
+		cluster.setModeConfig(modeConfig);
+		return clusterRepository.save(cluster);
 	}
 
 	/**
@@ -213,16 +233,22 @@ public class ClusterService {
 			throw new InvalidEntityException("Cluster must be assigned to a net");
 		}
 
-		// for now but not sure if this should hold in general
 		if (cluster.getDefaultPlaylist() == null) {
 			throw new InvalidEntityException("Cluster must be assigned a playlist");
 		}
 
-		netService.getNet(cluster.getNet().getId())
-				.orElseThrow(
-						() -> new InvalidEntityException("Referenced net does not exist"));
+		if (cluster.getModeConfig() == null) {
+			throw new InvalidEntityException("Cluster must have a mode configuration");
+		}
 
-		// Validation check extracted to a separate service to remove circular dependency
+		try {
+			netService.getNet(cluster.getNet().getId());
+		} catch (EntityNotFoundException e) {
+			throw new InvalidEntityException("Net with ID " + cluster.getNet().getId() + " not found");
+		}
+
+		// Validation check extracted to a separate service to remove circular
+		// dependency
 		playlistLookupService.getPlaylist(cluster.getDefaultPlaylist().getId()).orElseThrow(
 				() -> new InvalidEntityException("Referenced playlist does not exist"));
 	}
@@ -241,7 +267,7 @@ public class ClusterService {
 	 * @return the updated target cluster
 	 */
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	@Transactional
+	@Transactional // TODO for now ModeConfig is not considerd while merging, use case discussion?
 	public Cluster mergeClusters(Long sourceClusterId, Long targetClusterId, Boolean useSourcePlaylist) {
 
 		Cluster sourceCluster = clusterRepository.findById(sourceClusterId)
@@ -318,10 +344,30 @@ public class ClusterService {
 					"At least one raspberry must be specified for the new cluster");
 		}
 
+		ModeConfig sourceModeConfig = sourceCluster.getModeConfig();
+		ModeConfig newModeConfig = new ModeConfig();
+
+		// Copy properties from source ModeConfig
+		if (sourceModeConfig != null) {
+			newModeConfig.setEco(sourceModeConfig.isEco());
+			newModeConfig.setNightMode(sourceModeConfig.isNightMode());
+			newModeConfig.setEcoTimeout(sourceModeConfig.getEcoTimeout());
+
+			newModeConfig.setAssignedTimedPlaybacks(new ArrayList<>());
+
+			// If the source has timed playbacks, copy them to the new config
+			if (sourceModeConfig.getAssignedTimedPlaybacks() != null) {
+				newModeConfig.getAssignedTimedPlaybacks().addAll(sourceModeConfig.getAssignedTimedPlaybacks());
+			}
+		}
+
+		modeConfigService.saveModeConfig(newModeConfig);
+
 		Cluster newCluster = new Cluster();
 		newCluster.setName(newClusterName);
 		newCluster.setNet(sourceCluster.getNet());
 		newCluster.setRaspberries(new HashSet<>());
+		newCluster.setModeConfig(newModeConfig);
 
 		if (Boolean.TRUE.equals(useSourcePlaylist)) {
 			newCluster.setDefaultPlaylist(sourceCluster.getDefaultPlaylist());

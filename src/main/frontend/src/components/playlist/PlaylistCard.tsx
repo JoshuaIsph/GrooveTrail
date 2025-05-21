@@ -1,6 +1,7 @@
-import { PlaylistResponseDTO, PlaylistResponseDTOStateEnum } from '@/generated-skeleton-api';
+import { PlaylistDTO } from '@/generated-skeleton-api';
+import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
-import { MoreHorizontal, PlayCircle, Trash2 } from 'lucide-react';
+import { MoreHorizontal, Music, PenLine, PlayCircle, Trash2 } from 'lucide-react';
 import {
 	Button,
 	Card,
@@ -18,19 +19,15 @@ import {
 	TooltipTrigger,
 } from '../ui';
 
-const stateColorMap: Record<PlaylistResponseDTOStateEnum, string> = {
-	DRAFT: 'bg-gray-400',
-	PRIVATE: 'bg-yellow-500',
-	PUBLIC: 'bg-green-500',
-};
-
 type TPlaylistCardProps = {
-	playlist: PlaylistResponseDTO;
-	onPlay: (playlist: PlaylistResponseDTO) => void;
-	onDelete: (playlist: PlaylistResponseDTO) => void;
+	playlist: PlaylistDTO;
+	onPlay: (playlist: PlaylistDTO) => void;
+	onEdit: (playlist: PlaylistDTO) => void;
+	onEditSongs: (playlist: PlaylistDTO) => void;
+	onDelete: (playlist: PlaylistDTO) => void;
 };
 
-export function PlaylistCard({ playlist, onPlay, onDelete }: TPlaylistCardProps) {
+export function PlaylistCard({ playlist, onPlay, onEdit, onEditSongs, onDelete }: TPlaylistCardProps) {
 	return (
 		<Card className="overflow-hidden">
 			<CardHeader className="pb-2">
@@ -40,7 +37,7 @@ export function PlaylistCard({ playlist, onPlay, onDelete }: TPlaylistCardProps)
 							<TooltipProvider>
 								<Tooltip>
 									<TooltipTrigger asChild>
-										<span className={`h-3 w-3 rounded-full ${stateColorMap[playlist.state]}`} />
+										<span className={`h-3 w-3 rounded-sm ${stateColorMap[playlist.state]}`} />
 									</TooltipTrigger>
 									<TooltipContent>
 										<p className="capitalize">{playlist.state.toLowerCase()}</p>
@@ -65,10 +62,25 @@ export function PlaylistCard({ playlist, onPlay, onDelete }: TPlaylistCardProps)
 								<PlayCircle className="mr-2 h-4 w-4" />
 								Play
 							</DropdownMenuItem>
-							<DropdownMenuItem onClick={() => onDelete(playlist)}>
-								<Trash2 className="mr-2 h-4 w-4" />
-								Delete
-							</DropdownMenuItem>
+							{playlist.isOwnedByUser && (
+								<>
+									<DropdownMenuItem onClick={() => onEdit(playlist)}>
+										<PenLine className="mr-2 h-4 w-4" />
+										Edit
+									</DropdownMenuItem>
+									<DropdownMenuItem onClick={() => onEditSongs(playlist)}>
+										<Music className="mr-2 h-4 w-4" />
+										Edit Songs
+									</DropdownMenuItem>
+									<DropdownMenuItem
+										className="text-destructive"
+										onClick={() => onDelete(playlist)}
+									>
+										<Trash2 className="mr-2 h-4 w-4 text-destructive" />
+										Delete
+									</DropdownMenuItem>
+								</>
+							)}
 						</DropdownMenuContent>
 					</DropdownMenu>
 				</div>

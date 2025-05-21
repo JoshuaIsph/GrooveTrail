@@ -5,11 +5,9 @@ import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
 import java.util.List;
+import java.util.Set;
 
 @Entity
-@Inheritance(strategy = InheritanceType.JOINED)
-@DiscriminatorColumn(name = "mode_type")
-@DiscriminatorValue("Net")
 public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     @Id
@@ -22,9 +20,20 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
     private List<Cluster> clusters;
 
-    /*@OneToMany(mappedBy = "net", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    private List<Userx> users;*/
+    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    private ModeConfig modeConfig;
 
+    @ManyToOne
+    @JoinColumn(name = "default_playlist_id", nullable = false)
+    private Playlist defaultPlaylist;
+
+    @ManyToOne
+    @JoinColumn(name = "current_playlist_id", nullable = true)
+    private Playlist currentPlaylist;
+
+    @ManyToMany
+    @JoinTable(name = "net_user_roles", joinColumns = @JoinColumn(name = "net_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
+    private Set<Userx> members;
 
     @Override
     public int compareTo(Net o) {
@@ -61,10 +70,44 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
         this.clusters = clusters;
     }
 
+    public ModeConfig getModeConfig() {
+        return modeConfig;
+    }
+
+    public void setModeConfig(ModeConfig modeConfig) {
+        this.modeConfig = modeConfig;
+    }
+
+    public Set<Userx> getMembers() {
+        return members;
+    }
+
+    public void setMembers(Set<Userx> members) {
+        this.members = members;
+    }
+
+    public void setDefaultPlaylist(Playlist playlist) {
+        this.defaultPlaylist = playlist;
+    }
+
+    public Playlist getDefaultPlaylist() {
+        return defaultPlaylist;
+    }
+
+    public void setCurrentPlaylist(Playlist playlist) {
+        this.currentPlaylist = playlist;
+    }
+
+    public Playlist getCurrentPlaylist() {
+        return currentPlaylist;
+    }
+
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Net)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Net))
+            return false;
         Net net = (Net) o;
         return id.equals(net.id) && name.equals(net.name);
     }
