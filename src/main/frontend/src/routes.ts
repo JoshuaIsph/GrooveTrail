@@ -24,7 +24,7 @@ export const LogoutsRoute = {
 };
 
 export const AdminRoute = {
-	url: '/admin',
+	url: '/admin/*',
 	component: AdminPage,
 };
 
