@@ -5,6 +5,9 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.BuildingRepository;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.services.BuildingService;
+import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
+import at.qe.skeleton.services.UserxService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,6 +35,15 @@ public class BuildingServiceTest {
     @Autowired
     private RoomRepository roomRepository;
 
+    @Autowired
+    private NetService netService;
+
+    @Autowired
+    private UserxService userxService;
+
+    @Autowired
+    private PlaylistService playlistService;
+
     private static final String ADDRESS = "Test Address";
     private static final String NAME = "Test Building Name";
     private static final String DESCRIPTION = "Test Building Description";
@@ -39,8 +51,28 @@ public class BuildingServiceTest {
     private Building testBuilding;
     private Long testBuildingId;
 
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
+    Net createNet(String name, ModeConfig modeConfig) {
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        return netService.saveNet(net);
+    }
+
     Building createBuilding(String name, String description, String address) {
         Building building = new Building();
+        building.setNet(createNet("Test Net", new ModeConfig()));
         building.setName(name);
         building.setDescription(description);
         building.setAddress(address);
