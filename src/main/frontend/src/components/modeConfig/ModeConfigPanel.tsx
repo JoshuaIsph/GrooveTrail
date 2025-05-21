@@ -181,17 +181,15 @@ export function ModeConfigPanel({ modeConfig, onSave, deferSave = false }: TMode
 					<div className="space-y-4">
 						<div className="flex items-center justify-between">
 							<h3 className="text-lg font-medium">Timed Playbacks</h3>
-							{deferSave && isEditing && (
-								<Button
-									type="button"
-									variant="outline"
-									size="sm"
-									onClick={() => setShowPicker(true)}
-									disabled={deferSave && !isEditing}
-								>
-									<Plus /> Add Playback
-								</Button>
-							)}
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => setShowPicker(true)}
+								disabled={deferSave && !isEditing}
+							>
+								<Plus /> Add Playback
+							</Button>
 						</div>
 
 						{!currentConfig.assignedTimedPlaybacks || currentConfig.assignedTimedPlaybacks.length === 0 ? (
@@ -212,16 +210,15 @@ export function ModeConfigPanel({ modeConfig, onSave, deferSave = false }: TMode
 												{tp.startTime as string} – {tp.endTime as string}
 											</div>
 										</div>
-										{deferSave && isEditing && (
-											<Button
-												type="button"
-												size="icon"
-												variant="destructive"
-												onClick={() => removePlayback(tp.id)}
-											>
-												<Trash2 className="h-4 w-4" />
-											</Button>
-										)}
+										<Button
+											type="button"
+											size="icon"
+											variant="destructive"
+											onClick={() => removePlayback(tp.id)}
+											disabled={deferSave && !isEditing}
+										>
+											<Trash2 className="h-4 w-4" />
+										</Button>
 									</div>
 								))}
 							</div>
