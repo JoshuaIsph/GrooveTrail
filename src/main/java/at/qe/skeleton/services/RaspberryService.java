@@ -114,13 +114,11 @@ public class RaspberryService {
 	 * @param raspberry the raspberry to save or create
 	 * @return the saved raspberry
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
 	public Raspberry saveRaspberry(Raspberry raspberry) {
 		validateRaspberry(raspberry);
 		return raspberryRepository.save(raspberry);
 	}
 
-	@PreAuthorize("hasAuthority('NET_ADMIN')")
 	public Raspberry updateRaspberry(Long id, Raspberry updated) {
 		Raspberry existing = getRaspberry(id);
 		existing.setAddress(updated.getAddress());
@@ -204,15 +202,32 @@ public class RaspberryService {
 	 * @param raspberry the raspberry to validate
 	 */
 	private void validateRaspberry(Raspberry raspberry) {
-		if (raspberry == null) {
-			throw new InvalidEntityException("Raspberry cannot be null");
-		}
+		validateCondition(raspberry != null, "Raspberry must not be null");
+		validateCondition(raspberry.getAddress() != null, "Address must not be null");
+		validateCondition(!raspberry.getAddress().isEmpty(), "Address must not be empty");
+		validateCondition(raspberry.getCluster() != null, "Raspberry must be assigned to a cluster");
 
-		if (raspberry.getCluster() == null) {
-			throw new InvalidEntityException(
-					"Raspberry must be assigned to a cluster");
-		}
 
-		clusterService.getCluster(raspberry.getCluster().getId());
+
+		if (raspberry.getId() != null) {
+			Raspberry existing = raspberryRepository.findById(raspberry.getId())
+					.orElseThrow(() -> new EntityNotFoundException("Raspberry not found"));
+
+			if (!existing.getCluster().getId().equals(raspberry.getCluster().getId())) {
+				throw new InvalidEntityException("Raspberry is already assigned to a different cluster");
+			}
+		}
+	}
+
+	/**
+	 * Validate a condition
+	 *
+	 * @param condition the condition to validate
+	 * @param message the error message to throw if the condition is not met
+	 */
+	private void validateCondition(boolean condition, String message) {
+		if (!condition) {
+			throw new InvalidEntityException(message);
+		}
 	}
 }

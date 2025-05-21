@@ -2,6 +2,7 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
+import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -16,16 +17,18 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
         private final NetMapper netMapper;
         private final PlaylistMapper playlistMapper;
         private final ModeConfigMapper modeConfigMapper;
+        private final NetService netService;
 
         @Autowired
         public ClusterMapper(RaspberryService raspberryService,
-                        NetMapper netMapper,
-                        PlaylistMapper playlistMapper,
-                        ModeConfigMapper modeConfigMapper) {
+                             NetMapper netMapper,
+                             PlaylistMapper playlistMapper,
+                             ModeConfigMapper modeConfigMapper, NetService netService) {
                 this.raspberryService = raspberryService;
                 this.netMapper = netMapper;
                 this.playlistMapper = playlistMapper;
                 this.modeConfigMapper = modeConfigMapper;
+                this.netService = netService;
         }
 
         @Override
@@ -33,7 +36,7 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
                 return new ClusterDTO(
                                 cluster.getId(),
                                 cluster.getName(),
-                                netMapper.mapTo(cluster.getNet()),
+                                cluster.getNet().getId(),
                                 playlistMapper.mapTo(cluster.getDefaultPlaylist()),
                                 playlistMapper.mapTo(cluster.getCurrentPlaylist()),
                                 cluster.getRaspberries().stream().map(Raspberry::getId).collect(Collectors.toSet()),
@@ -49,7 +52,8 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
                 Cluster cluster = new Cluster();
                 cluster.setId(dto.id());
                 cluster.setName(dto.name());
-                cluster.setNet(netMapper.mapFrom(dto.net()));
+                Net net = netService.getNet(dto.netId());
+                cluster.setNet(net);
                 cluster.setDefaultPlaylist(playlistMapper.mapFrom(dto.defaultPlaylist()));
                 cluster.setCurrentPlaylist(playlistMapper.mapFrom(dto.currentPlaylist()));
                 Set<Raspberry> raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberry)

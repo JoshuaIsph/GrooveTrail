@@ -2,6 +2,7 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.RaspberryDTO;
 import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.services.ClusterService;
 import org.springframework.stereotype.Service;
 
 
@@ -9,9 +10,11 @@ import org.springframework.stereotype.Service;
 public class RaspberryMapper implements DTOMapper<Raspberry, RaspberryDTO> {
 
     private final SensorStationMapper sensorStationMapper;
+    private final ClusterService clusterService;
 
-    public RaspberryMapper(SensorStationMapper sensorStationMapper) {
+    public RaspberryMapper(SensorStationMapper sensorStationMapper, ClusterService clusterService) {
         this.sensorStationMapper = sensorStationMapper;
+        this.clusterService = clusterService;
     }
 
     @Override
@@ -32,6 +35,7 @@ public class RaspberryMapper implements DTOMapper<Raspberry, RaspberryDTO> {
         Raspberry raspberry = new Raspberry();
         raspberry.setId(dto.id());
         raspberry.setAddress(dto.ipAddress());
+        raspberry.setCluster(clusterService.getCluster(dto.clusterId()));
         return raspberry;
     }
 }

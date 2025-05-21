@@ -1,15 +1,15 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.mappers.ClusterCreateMapper;
-import at.qe.skeleton.mappers.ClusterMapper;
-import at.qe.skeleton.mappers.ModeConfigMapper;
+import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.ModeConfig;
+import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.services.ModeConfigService;
+import at.qe.skeleton.services.RaspberryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -34,18 +34,24 @@ public class ClusterController {
     private final ClusterCreateMapper clusterCreateMapper;
     private final ModeConfigService modeConfigService;
     private final ModeConfigMapper modeConfigMapper;
+    private final RaspberryCreateMapper raspberryCreateMapper;
+    private final RaspberryService raspberryService;
+    private final RaspberryMapper raspberryMapper;
 
     @Autowired
     public ClusterController(ClusterService clusterService,
-            ClusterMapper clusterMapper,
-            ClusterCreateMapper clusterCreateMapper,
-            ModeConfigService modeConfigService,
-            ModeConfigMapper modeConfigMapper) {
+                             ClusterMapper clusterMapper,
+                             ClusterCreateMapper clusterCreateMapper,
+                             ModeConfigService modeConfigService,
+                             ModeConfigMapper modeConfigMapper, RaspberryCreateMapper raspberryCreateMapper, RaspberryService raspberryService, RaspberryMapper raspberryMapper) {
         this.modeConfigMapper = modeConfigMapper;
         this.clusterService = clusterService;
         this.clusterMapper = clusterMapper;
         this.clusterCreateMapper = clusterCreateMapper;
         this.modeConfigService = modeConfigService;
+        this.raspberryCreateMapper = raspberryCreateMapper;
+        this.raspberryService = raspberryService;
+        this.raspberryMapper = raspberryMapper;
     }
 
     @Operation(summary = "Get all clusters", description = "Get all existing clusters.")
@@ -82,6 +88,16 @@ public class ClusterController {
         return ResponseEntity.ok(clusterMapper.mapTo(cluster));
     }
 
+    @Operation(summary = "Get raspberries by cluster", description = "Get raspberries by cluster.")
+    @ApiResponse(responseCode = "200", description = "All raspberries in cluster.")
+    @ApiResponse(responseCode = "404", description = "No cluster found.")
+    @GetMapping("/{id}/raspberries")
+    public ResponseEntity<List<RaspberryDTO>> getAllRaspberriesByCluster(
+            @Parameter(description = "ID of the cluster") @PathVariable Long id) {
+        List<Raspberry> raspberries = clusterService.getRaspberriesByClusterId(id);
+        return ResponseEntity.ok(raspberries.stream().map(raspberryMapper::mapTo).toList());
+    }
+
     @Operation(summary = "Create a cluster", description = "Create a new cluster.")
     @ApiResponse(responseCode = "201", description = "Cluster created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -107,6 +123,17 @@ public class ClusterController {
         Cluster updated = clusterService.updateCluster(id, cluster);
         return ResponseEntity.ok(clusterMapper.mapTo(updated));
 
+    }
+
+    @Operation(summary = "Add a new raspberry to a cluster", description = "Add a new raspberry to a cluster.")
+    @ApiResponse(responseCode = "201", description = "New raspberry added.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @PostMapping("/{clusterId}/raspberries")
+    public ResponseEntity<RaspberryDTO> addNewRaspberryToCluster(@PathVariable Long clusterId, @RequestBody @Valid RaspberryCreateDTO dto) {
+        Raspberry raspberry = raspberryCreateMapper.mapFrom(dto);
+        raspberry.setCluster(clusterService.getCluster(clusterId));
+        Raspberry saved = raspberryService.saveRaspberry(raspberry);
+        return ResponseEntity.status(HttpStatus.CREATED).body(raspberryMapper.mapTo(saved));
     }
 
     @Operation(summary = "Assign a timedPlayback to a cluster", description = "Assign a timedPlayback to an existing cluster.")
