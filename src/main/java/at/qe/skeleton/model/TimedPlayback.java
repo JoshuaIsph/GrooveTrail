@@ -11,6 +11,10 @@ public class TimedPlayback {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne
+    @JoinColumn(name = "net_id", nullable = false)
+    private Net net;
+
     @Column(nullable = false)
     private String name;
 
@@ -30,6 +34,14 @@ public class TimedPlayback {
 
     public void setId(Long id) {
         this.id = id;
+    }
+
+    public Net getNet() {
+        return net;
+    }
+
+    public void setNet(Net net) {
+        this.net = net;
     }
 
     public LocalTime getStartTime() {

@@ -12,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 public class ModeConfigService {
 
     private final ModeConfigRepository modeConfigRepository;
@@ -51,7 +52,6 @@ public class ModeConfigService {
      * @return the updated ModeConfig
      */
     //currently unused method - handle update via the update methods of net/cluster/room service
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN')")
     public ModeConfig updateModeConfig(ModeConfig existing, ModeConfig updated) {
         validateModeConfig(updated);
         existing.setEcoTimeout(updated.getEcoTimeout());

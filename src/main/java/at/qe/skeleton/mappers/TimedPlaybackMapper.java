@@ -2,6 +2,7 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
 import at.qe.skeleton.dtos.TimedPlaybackDTO;
@@ -15,17 +16,20 @@ public class TimedPlaybackMapper implements DTOMapper<TimedPlayback, TimedPlayba
 
     private final PlaylistService playlistService;
     private final TimedPlaybackService timedPlaybackService;
+    private final NetService netService;
 
     @Autowired
-    public TimedPlaybackMapper(PlaylistService playlistService, TimedPlaybackService timedPlaybackService) {
+    public TimedPlaybackMapper(PlaylistService playlistService, TimedPlaybackService timedPlaybackService, NetService netService) {
         this.timedPlaybackService = timedPlaybackService;
         this.playlistService = playlistService;
+        this.netService = netService;
     }
 
     @Override
     public TimedPlaybackDTO mapTo(TimedPlayback entity) {
         return new TimedPlaybackDTO(
                 entity.getId(),
+                entity.getNet().getId(),
                 entity.getName(),
                 entity.getStartTime(),
                 entity.getEndTime(),
@@ -39,6 +43,7 @@ public class TimedPlaybackMapper implements DTOMapper<TimedPlayback, TimedPlayba
 
         Playlist playlist = playlistService.getPlaylist(dto.playlistId())
                 .orElseThrow(() -> new EntityNotFoundException("Playlist not found"));
+        timedPlayback.setNet(netService.getNet(dto.netId()));
         timedPlayback.setName(dto.name());
         timedPlayback.setStartTime(dto.startTime());
         timedPlayback.setEndTime(dto.endTime());

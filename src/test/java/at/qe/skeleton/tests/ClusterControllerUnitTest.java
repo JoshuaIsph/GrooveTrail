@@ -183,6 +183,7 @@ public class ClusterControllerUnitTest {
                 // Fix TimedPlaybackDTO constructor
                 timedPlaybackDTOs.add(new TimedPlaybackDTO(
                                 1L, // id
+                                1L,
                                 "Test Timed Playback",
                                 LocalTime.of(8, 0),
                                 LocalTime.of(17, 0),

@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 
 @Service
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 public class TimedPlaybackService {
     private final TimedPlaybackRepository timedPlaybackRepository;
     private final PlaylistLookupService playlistLookupService;
@@ -25,7 +26,6 @@ public class TimedPlaybackService {
      * @param id the timedPlayback ID
      * @return the timedPlayback if found
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
     public TimedPlayback getTimedPlayback(long id) {
         return timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
@@ -36,9 +36,19 @@ public class TimedPlaybackService {
      *
      * @return list of all timedPlaybacks
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public List<TimedPlayback> getAllTimedPlaybacks() {
         return timedPlaybackRepository.findAll();
+    }
+
+    /**
+     * Get timedPlaybacks for a specific net
+     *
+     * @param netId the net ID
+     * @return list of timedPlaybacks for the net
+     */
+    public List<TimedPlayback> getTimedPlaybacksByNet(long netId) {
+        return timedPlaybackRepository.findByNet_id(netId);
     }
 
     /**
@@ -60,10 +70,10 @@ public class TimedPlaybackService {
      * @param newTimedPlayback the new timedPlayback data to save
      * @return the saved timedPlayback
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public TimedPlayback updateTimedPlayback(Long id, TimedPlayback newTimedPlayback) {
         TimedPlayback current = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback not found with id: " + id));
+        current.setNet(newTimedPlayback.getNet());
         current.setName(newTimedPlayback.getName());
         current.setStartTime(newTimedPlayback.getStartTime());
         current.setEndTime(newTimedPlayback.getEndTime());
@@ -77,7 +87,6 @@ public class TimedPlaybackService {
      *
      * @param id the timedPlayback ID to delete
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteTimedPlayback(Long id) {
         TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
@@ -96,8 +105,8 @@ public class TimedPlaybackService {
         validateCondition(timedPlayback.getStartTime() != null, "TimedPlayback must have start time");
         validateCondition(timedPlayback.getEndTime() != null, "TimedPlayback must have end time");
         validateCondition(timedPlayback.getPlaylist() != null, "TimedPlayback must have a playlistId");
-        validateCondition(timedPlayback.getStartTime().isBefore(timedPlayback.getEndTime()),
-                "Start time must be before end time");
+        validateCondition(timedPlayback.getNet() != null, "TimedPlayback must have a netId");
+        validateCondition(timedPlayback.getStartTime() != timedPlayback.getEndTime(), "Start and end time must not be the same");
         playlistLookupService.getPlaylist(timedPlayback.getPlaylist().getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Playlist not found with id: " + timedPlayback.getPlaylist().getId()));
