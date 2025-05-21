@@ -37,78 +37,104 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID SET NOT NULL;
 -- Testing Nightmode toggle:
 -- ===================================================
 
--- Zuerst die Building-Tabelle befüllen (mit address statt name)
-INSERT INTO BUILDING (ADDRESS)
-VALUES ('Musterstraße 1, 6020 Innsbruck')
-ON CONFLICT (ID) DO NOTHING;
-
--- Dann die Room-Tabelle befüllen
-INSERT INTO ROOM (NIGHT_MODE_ENABLED, NIGHT_START_TIME, NIGHT_END_TIME, BUILDING_ID)
-VALUES
-    (
-        FALSE,
-        '22:00:00',  -- NightMode Startzeit (22:00)
-        '08:00:00',  -- NightMode Endzeit (08:00 nächster Tag)
-        1
-    ),
-    (
-        TRUE,
-        '23:00:00',  -- Spätere Startzeit
-        '07:00:00',  -- Frühere Endzeit
-        1
-    )
-ON CONFLICT (ID) DO NOTHING;
 
 
+-- ===================================================
+-- Create Playlists for Testing
+-- ===================================================
 
-INSERT INTO SONG (name, artist, duration, path)
-VALUES
-    ('Dancing in the Moonlight', 'Toploader', 3.52, '/music/toploader-dancing.mp3'),
-    ('Bohemian Rhapsody', 'Queen', 5.55, '/music/queen-bohemian.mp3'),
-    ('Imagine', 'John Lennon', 3.12, '/music/lennon-imagine.mp3'),
-    ('Africa', 'Toto', 4.21, '/music/toto-africa.mp3'),
-    ('Don’t Stop Me Now', 'Queen', 3.29, '/music/queen-dontstop.mp3')
-ON CONFLICT DO NOTHING;
+-- Create Playlists only if they don't exist
 
-WITH existing_playlist AS (
-    SELECT id FROM playlist WHERE name = 'test playlist'
-)
 INSERT INTO playlist (description, name, state, userx_id)
-SELECT 'this playlist is for testing purposes', 'test playlist', 'PUBLIC', (SELECT id FROM userx WHERE username = 'admin')
-WHERE NOT EXISTS (SELECT 1 FROM existing_playlist);
+SELECT 'a compilation of familiar piano pieces', 'Piano Pieces', 'PUBLIC', id
+FROM userx
+WHERE username = 'admin'
+  AND NOT EXISTS (SELECT 1 FROM playlist WHERE name = 'Piano Pieces');
 
+INSERT INTO playlist (description, name, state, userx_id)
+SELECT 'some random electronic songs', 'Ambient Electronic', 'PUBLIC', id
+FROM userx
+WHERE username = 'admin'
+  AND NOT EXISTS (SELECT 1 FROM playlist WHERE name = 'Ambient Electronic');
+
+-- ===================================================
+-- Add Songs with real mp3 file (AFTER playlists exist)
+-- ===================================================
 
 INSERT INTO song (artist, duration, name, path, playlist_id)
-VALUES ('Satie - Gymnopedie No. 1', 1, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3',
-        (SELECT id FROM playlist WHERE name = 'test playlist'))
-ON CONFLICT DO NOTHING;
+VALUES
+    ('Satie - Gymnopedie No. 1', 187.089000, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3',
+     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
+    ('Chopin - Prelude Op. 28 No. 4', 160.574694, 'Paul Cantrell', 'audio/paul-cantrell-frederic-chopin-prelude-op28-no4.mp3',
+     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
+    ('Mendelssohn - Venetian Boat Song Op. 30 No. 6', 172.094694, 'Gregor Quendel', 'audio/gregor-quendel-felix-mendelssohn-venetian-boat-song-op30-no6.mp3',
+     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
+    ('Feel The Glow', 108.792000, 'Snoozy Beats', 'audio/snoozy-beats-feel-the-glow.mp3',
+     (SELECT id FROM playlist WHERE name = 'Ambient Electronic')),
+    ('Salt Lake Swerve (chill remix)', 251.145222, 'Amarent', 'audio/amarent-salt-lake-swerve-chill-remix.mp3',
+     (SELECT id FROM playlist WHERE name = 'Ambient Electronic')),
+    ('I don''t think the moon is supposed to be that big', 166.452245, 'Human Gazpacho', 'audio/human-gazpacho-i-dont-think-the-moon-is-supposed-to-be-that-big.mp3',
+     (SELECT id FROM playlist WHERE name = 'Ambient Electronic'))
+    ON CONFLICT DO NOTHING;
 
-INSERT INTO timeframe (name, mode, start_time, end_time)
-VALUES ('Predefined Night Mode', 'NIGHT', '22:00:00', '08:00:00'),
-       ('Predefined Timed Playback', 'TIMED', '12:00:00', '13:00:00')
-ON CONFLICT DO NOTHING;
+INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
+VALUES  (300, '22:00:00', '08:00:00', false, false), -- net 1
+        (300, '20:00:00', '06:00:00', true, true), -- net 2
+        (300, '19:00:00', '07:00:00', false, false), -- cluster 1 First Floor
+        (300, '19:00:00', '07:00:00', true, true), -- cluster 2 Second Floor
+        (300, '23:00:00', '07:00:00', false, false), -- cluster 3 Hallways
+        (300, '21:00:00', '09:00:00', true, false), -- cluster 4 Lecture Rooms A-C
+        (300, '20:00:00', '10:00:00', false, true), -- room 1 Kitchen
+        (300, '23:00:00', '05:00:00', false, false), -- room 2 Living Room
+        (300, '20:00:00', '06:00:00', true, true), -- room 3 Hallway
+        (300, '17:00:00', '06:00:00', false, true); -- room 4 Mensa
 
-WITH nightmode AS (SELECT id AS night_id FROM timeframe WHERE name = 'Predefined Night Mode'),
-     timedplayback AS (SELECT id AS timed_id FROM timeframe WHERE name = 'Predefined Timed Playback')
-INSERT INTO net (name, active_mode, eco_timeout, night_timeframe_id, selected_timed_timeframe_id)
-SELECT'test net','DEFAULT',300,nightmode.night_id,timedplayback.timed_id
-FROM nightmode, timedplayback ON CONFLICT DO NOTHING;
+INSERT INTO net (name, default_playlist_id, mode_config_id)
+VALUES ('Home Net', 1,1),
+       ('University', 1, 2);
 
-WITH existing_cluster AS (
-    SELECT id FROM cluster WHERE name = 'Test EcoCluster'
-)
-INSERT INTO cluster (name, cluster_type, timeout_duration, start_time, end_time, timed_playlist_id, net_id, default_playlist_id)
-SELECT
-    'Test EcoCluster',
-    'ECO',
-    100,
-    CURRENT_TIMESTAMP,
-    CURRENT_TIMESTAMP,
-    (SELECT id FROM playlist WHERE name = 'test playlist'),
-    (SELECT id FROM net WHERE name = 'test net'),
-    (SELECT id FROM playlist WHERE name = 'test playlist')
-WHERE NOT EXISTS (SELECT 1 FROM existing_cluster);
+INSERT INTO timed_playback (name, start_time, end_time, playlist_id, net_id)
+VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1, 1),
+       ('Predefined Timed Playback', '12:00:00', '13:00:00', 1, 1),
+       ('Good Morning', '07:00:00', '07:30:00', 2, 2),
+       ('Please Leave the Building', '19:30:00', '20:00:00', 1, 2)
+    ON CONFLICT DO NOTHING;
+
+-- 2. Create Cluster
+INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id)
+VALUES ('First Floor', 1, 1, 3),
+       ('Second Floor', 1, 1, 4),
+       ('Hallways', 2, 1, 5),
+       ('Lecture Rooms A-C', 2, 2, 6);
+
+-- Zuerst die Building-Tabelle befüllen (mit address statt name)
+INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS, net_id)
+VALUES ('My House', 'Building for Testing Purposes','Musterstraße 1, 6020 Innsbruck', 1),
+       ('Architecture Building', 'Building at Campus', 'Technik 123, 6020 Innsbruck', 2),
+       ('Mensa', 'Building at Campus', 'Technik 456, 6020 Innsbruck', 2)
+    ON CONFLICT (ID) DO NOTHING;
+
+-- Dann die Room-Tabelle befüllen
 
 
-INSERT INTO raspberry (address, web_app_lp, cluster_id) VALUES ('127.0.0.1', 1,(SELECT id FROM cluster WHERE name = 'Test EcoCluster'))
-ON CONFLICT DO NOTHING;
+INSERT INTO room (building_id, name, description , mode_config_id)
+VALUES
+    (1,'Kitchen','The room where the cooking is done.',7),
+    (1,'Living Room','The room where the living is done.',8),
+    (2, 'Hallway', 'This is where you get from one room to another.', 9),
+    (3, 'Mensa', 'The room where people eat.', 10)
+    ON CONFLICT (ID) DO NOTHING;
+
+
+
+INSERT INTO raspberry (address, cluster_id)
+VALUES ('192.168.0.1', 1),
+       ('192.168.0.2', 1),
+       ('192.168.1.22', 2),
+       ('192.168.1.28', 2)
+    ON CONFLICT DO NOTHING;
+
+INSERT INTO sensor_station (mac_address, raspberry_id, room_id)
+VALUES  ('33:ff:a3:12:f4:a1', 1, 1),
+        ('33:ff:a3:12:f4:a1', 2, 2),
+        ('33:ff:a3:12:f4:a1', 3, 3);

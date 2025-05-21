@@ -10,6 +10,31 @@ from token_manager import TokenManager  # Custom module to handle token retrieva
 
 import logging
 import sys
+from datetime import datetime
+
+def is_currently_in_night_mode(cur) -> bool:
+    # Get all active nightmode time windows
+    cur.execute("""
+        SELECT start_time, end_time FROM nightmodes
+        WHERE status = TRUE;
+    """)
+    night_modes = cur.fetchall()
+
+    if not night_modes:
+        return False
+
+    now = datetime.now().time()
+
+    # Check if current time is within any nightmode window
+    for start_time, end_time in night_modes:
+        if start_time < end_time:
+            if start_time <= now < end_time:
+                return True
+        else:
+            if now >= start_time or now < end_time:
+                return True
+
+    return False
 
 LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
 
@@ -432,13 +457,35 @@ async def update_next_timed_playback_times(request: Request):
 # -------------------------------
 @app.post("/playlist/{playlist_id}/start")
 def start_playlist(playlist_id: int):
+    """
+    Starts playback of the specified playlist.
+
+    This endpoint handles the logic for starting a playlist based on its existence
+    in the database and whether it is currently playing. Depending on the state,
+    it may handle missing playlists, reload the currently playing playlist,
+    or start a new playlist from the database.
+
+    Args:
+        playlist_id (int): The ID of the playlist to start.
+
+    Returns:
+        dict: A response message or the result of the corresponding handler function based on the playlist state.
+    """
+    
     try:
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Check if the playlist already exists in the database
-        cur.execute("SELECT COUNT(*) FROM playlists WHERE id = %s;", (playlist_id,))
-        playlist_exists = cur.fetchone()[0] > 0
+        if is_currently_in_night_mode(cur):
+            print(f"Playlist {playlist_id} skipped due to night mode.")
+            return {"status": "skipped", "reason": "currently in night mode"}
+
+        if playlist_id == 0:
+            print("Playlist ID is 0, starting default playback ....")
+            play(0)
+                
+        playlist_exists, is_default = get_playlist_info(playlist_id, cur)
+        currently_playing = is_playlist_playing(playlist_id)
 
         if not playlist_exists:
             # Fetch and save the playlist if it doesn't exist
@@ -984,7 +1031,7 @@ def play_motion_detection():
         if row:
             print("Ecomode aus der Datenbank geladen.")
             if row[0] == True:
-                response = requests.get(f"{LOCALHOST_URL}/play/1")
+                response = requests.post(f"{LOCALHOST_URL}/playlist/0/start") #TODO
                 if response.status_code == 200:
                     print("Playback started")
                 else:
