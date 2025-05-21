@@ -10,7 +10,7 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { AdminControllerApi, type UserxDTO } from '@/generated-skeleton-api';
-import { LoaderCircle, Plus } from 'lucide-react';
+import { LoaderCircle, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { UserLine } from '../user/UserLine';
 
@@ -121,9 +121,10 @@ export function MembersSection({ members, onAddMember, onRemoveMember }: TMember
 								</div>
 								<Button
 									size="sm"
+									variant="outline"
 									onClick={() => void onAddMember(user.id!).then(() => setIsAddDialogOpen(false))}
 								>
-									Add
+									<Plus />
 								</Button>
 							</div>
 						))}
@@ -146,13 +147,17 @@ export function MembersSection({ members, onAddMember, onRemoveMember }: TMember
 						</AlertDialogDescription>
 					</AlertDialogHeader>
 					<AlertDialogFooter>
-						<AlertDialogCancel>Cancel</AlertDialogCancel>
+						<AlertDialogCancel>
+							<X />
+							Cancel
+						</AlertDialogCancel>
 						<AlertDialogAction
 							onClick={() => {
 								void onRemoveMember(userToDelete!.id!).then(() => setUserToDelete(null));
 							}}
 							className="bg-destructive text-destructive-foreground"
 						>
+							<Trash2 />
 							Remove
 						</AlertDialogAction>
 					</AlertDialogFooter>

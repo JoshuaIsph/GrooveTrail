@@ -3,7 +3,7 @@
 import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Separator, Switch } from '@/components/ui';
 import type { ModeConfigDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
 import { formatLocalTime, parseLocalTime } from '@/lib';
-import { Clock, PenLine, Plus, Trash2 } from 'lucide-react';
+import { Check, Clock, PenLine, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
 import { TimedPlaybackDialog } from './TimedPlaybackDialog';
 
@@ -68,16 +68,23 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 					<div className="flex items-center justify-between">
 						<CardTitle>Mode Configuration</CardTitle>
 						{!isEditing ? (
-							<Button onClick={() => setIsEditing(true)}>Edit</Button>
+							<Button onClick={() => setIsEditing(true)}>
+								<PenLine />
+								Edit
+							</Button>
 						) : (
 							<div className="flex gap-2">
 								<Button
 									variant="outline"
 									onClick={() => setIsEditing(false)}
 								>
+									<X />
 									Cancel
 								</Button>
-								<Button onClick={() => void handleSave()}>Save</Button>
+								<Button onClick={() => void handleSave()}>
+									<Check />
+									Save
+								</Button>
 							</div>
 						)}
 					</div>
@@ -167,7 +174,7 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 									variant="outline"
 									size="sm"
 								>
-									<Plus className="mr-2 h-4 w-4" />
+									<Plus />
 									Add Playback
 								</Button>
 							)}
@@ -177,15 +184,6 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 							<div className="flex flex-col items-center justify-center py-6 text-center">
 								<Clock className="mb-4 h-10 w-10 text-muted-foreground" />
 								<p className="mb-2 text-muted-foreground">No timed playbacks configured</p>
-								{isEditing && (
-									<Button
-										onClick={handleAddTimedPlayback}
-										variant="outline"
-										size="sm"
-									>
-										Add Playback
-									</Button>
-								)}
 							</div>
 						) : (
 							<div className="space-y-4">

@@ -108,7 +108,7 @@ export const BuildingDialog: React.FC<TBuildingDialogProps> = ({
 							type="button"
 							variant="outline"
 						>
-							<X className="mr-2 h-4 w-4" />
+							<X />
 							Cancel
 						</Button>
 					</DialogClose>
@@ -116,7 +116,7 @@ export const BuildingDialog: React.FC<TBuildingDialogProps> = ({
 						onClick={() => void handleSubmit()}
 						disabled={isLoading}
 					>
-						<Check className="mr-2 h-4 w-4" />
+						<Check />
 						{isNewBuilding ? 'Create' : 'Save'}
 					</Button>
 				</DialogFooter>

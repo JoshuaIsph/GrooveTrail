@@ -127,7 +127,7 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 							type="button"
 							variant="outline"
 						>
-							<X className="mr-2 h-4 w-4" />
+							<X />
 							Cancel
 						</Button>
 					</DialogClose>
@@ -136,7 +136,7 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 						type="submit"
 						disabled={isLoading}
 					>
-						<Check className="mr-2 h-4 w-4" />
+						<Check />
 						{isNewRoom ? 'Create' : 'Save'}
 					</Button>
 				</DialogFooter>

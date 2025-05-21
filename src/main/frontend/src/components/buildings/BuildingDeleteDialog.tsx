@@ -51,7 +51,7 @@ export const BuildingDeleteDialog: React.FC<TBuildingDeleteDialogProps> = ({
 						onClick={onClose}
 						variant="outline"
 					>
-						<X className="mr-2 h-4 w-4" />
+						<X />
 						Cancel
 					</Button>
 					<Button
@@ -60,7 +60,7 @@ export const BuildingDeleteDialog: React.FC<TBuildingDeleteDialogProps> = ({
 						variant="destructive"
 						disabled={isLoading}
 					>
-						<Trash2 className="mr-2 h-4 w-4" />
+						<Trash2 />
 						{isLoading ? 'Deleting...' : 'Delete'}
 					</Button>
 				</DialogFooter>

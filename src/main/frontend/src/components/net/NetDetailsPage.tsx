@@ -247,14 +247,14 @@ export function NetDetailsPage() {
 						onClick={() => setShowEditModal(true)}
 						variant="outline"
 					>
-						<PenLine className="mr-2 h-4 w-4" />
+						<PenLine />
 						Edit
 					</Button>
 					<Button
 						onClick={() => setShowDeleteModal(true)}
 						variant="destructive"
 					>
-						<Trash2 className="mr-2 h-4 w-4" />
+						<Trash2 />
 						Delete
 					</Button>
 				</div>
@@ -416,11 +416,7 @@ export function NetDetailsPage() {
 					/>
 				</TabsContent>
 
-				<TabsContent
-					value="settings"
-					className="space-y-4"
-				>
-					<h3 className="text-xl font-semibold">Mode Configuration</h3>
+				<TabsContent value="settings">
 					<ModeConfigPanel
 						modeConfig={net.modeConfig ?? {}}
 						onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}

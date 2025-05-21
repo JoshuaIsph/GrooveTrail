@@ -9,6 +9,7 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { NetDTO } from '@/generated-skeleton-api';
+import { Trash2, X } from 'lucide-react';
 
 type TDeleteConfirmationModalProps = {
 	net: NetDTO;
@@ -31,13 +32,17 @@ export default function NetDeleteDialog({ net, isOpen, onClose, deleteAction }: 
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>
+						<X />
+						Cancel
+					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={() => {
 							void deleteAction();
 						}}
 						className="bg-destructive text-destructive-foreground"
 					>
+						<Trash2 />
 						Delete
 					</AlertDialogAction>
 				</AlertDialogFooter>
