@@ -18,8 +18,10 @@ import {
 import {
 	BuildingControllerApi,
 	NetControllerApi,
+	TimedPlaybackControllerApi,
+	TimedPlaybackCreateDTO,
+	TimedPlaybackDTO,
 	UserxDTO,
-	// UserxDTO,
 	type BuildingDTO,
 	// type ClusterDTO,
 	type ModeConfigDTO,
@@ -27,12 +29,13 @@ import {
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
-import { Building, Cpu, Network, PenLine, Settings, Trash2, Users } from 'lucide-react';
+import { Building, Clock, Cpu, Network, PenLine, Settings, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BuildingsList } from '../buildings';
 // import { ClustersList } from '../cluster/ClusterList';
 import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
+import { TimedPlaybacksList } from '../modeConfig/TimedPlaybacksList';
 import { MembersSection } from './MembersSection';
 import NetDeleteDialog from './NetDeleteDialog';
 import { NetUDDialog } from './NetUDDialog';
@@ -43,16 +46,17 @@ export function NetDetailsPage() {
 
 	const netControllerApi = useMemo(() => new NetControllerApi(), []);
 	const buildingControllerApi = useMemo(() => new BuildingControllerApi(), []);
+	const timedPlaybackControllerApi = useMemo(() => new TimedPlaybackControllerApi(), []);
 
 	const [net, setNet] = useState<NetDTO | null>(null);
 	const [buildings, setBuildings] = useState<BuildingDTO[]>([]);
 	// const [clusters, setClusters] = useState<ClusterDTO[]>([]);
+	const [timedPlaybacks, setTimedPlaybacks] = useState<TimedPlaybackDTO[]>([]);
 	const [members, setMembers] = useState<UserxDTO[]>([]);
 	const [loading, setLoading] = useState(true);
 
 	const [showEditModal, setShowEditModal] = useState(false);
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
-	// const [showMembersDialog, setShowMembersDialog] = useState(false);
 
 	const fetchBuildings = useCallback(async () => {
 		try {
@@ -74,6 +78,16 @@ export function NetDetailsPage() {
 	//     console.error('Error fetching clusters:', error);
 	//   }
 	// }, []);
+
+	const fetchTimedPlaybacks = useCallback(async () => {
+		try {
+			const res = await timedPlaybackControllerApi.getAllTimedPlaybacks();
+			setTimedPlaybacks(res.data);
+			console.log('Timed Playbacks:', res.data);
+		} catch (error) {
+			console.error('Error fetching timed playbacks:', error);
+		}
+	}, [timedPlaybackControllerApi]);
 
 	const fetchMembers = useCallback(
 		async (netId: number) => {
@@ -98,6 +112,7 @@ export function NetDetailsPage() {
 
 				await fetchBuildings();
 				// await fetchClusters(Number(id));
+				await fetchTimedPlaybacks();
 				await fetchMembers(Number(id));
 			} catch (err) {
 				console.error('Failed to load net', err);
@@ -107,7 +122,7 @@ export function NetDetailsPage() {
 		};
 
 		void fetchNet();
-	}, [id, netControllerApi, fetchBuildings, fetchMembers]);
+	}, [id, netControllerApi, fetchBuildings, fetchMembers, fetchTimedPlaybacks]);
 
 	const editAction = async (net: NetDTO) => {
 		if (!net.id) return;
@@ -174,6 +189,41 @@ export function NetDetailsPage() {
 			setBuildings(filteredBuildings);
 		} catch (error) {
 			console.error('Error deleting building:', error);
+		}
+	};
+
+	const handleAddTimedPlayback = async (timedPlayback: TimedPlaybackCreateDTO) => {
+		if (!timedPlayback) return;
+		try {
+			const res = await timedPlaybackControllerApi.createTimedPlayback({ timedPlaybackCreateDTO: timedPlayback });
+			setTimedPlaybacks([...timedPlaybacks, res.data]);
+		} catch (error) {
+			console.error('Error adding timed playback:', error);
+		}
+	};
+
+	const handleUpdateTimedPlayback = async (timedPlayback: TimedPlaybackDTO) => {
+		if (!timedPlayback.id) return;
+		try {
+			const res = await timedPlaybackControllerApi.updateTimedPlayback({
+				id: timedPlayback.id,
+				timedPlaybackDTO: timedPlayback,
+			});
+			const updatedTimedPlaybacks = timedPlaybacks.map((tp) => (tp.id === res.data.id ? res.data : tp));
+			setTimedPlaybacks(updatedTimedPlaybacks);
+		} catch (error) {
+			console.error('Error updating timed playback:', error);
+		}
+	};
+
+	const handleDeleteTimedPlayback = async (timedPlaybackId: number) => {
+		if (!timedPlaybackId) return;
+		try {
+			await timedPlaybackControllerApi.deleteTimedPlayback({ id: timedPlaybackId });
+			const filteredTimedPlaybacks = timedPlaybacks.filter((tp) => tp.id !== timedPlaybackId);
+			setTimedPlaybacks(filteredTimedPlaybacks);
+		} catch (error) {
+			console.error('Error deleting timed playback:', error);
 		}
 	};
 
@@ -348,7 +398,7 @@ export function NetDetailsPage() {
 				defaultValue="buildings"
 				className="w-full"
 			>
-				<TabsList className="mb-4 grid grid-cols-4">
+				<TabsList className="mb-4 w-full">
 					<TabsTrigger
 						value="buildings"
 						className="flex items-center gap-2"
@@ -362,6 +412,13 @@ export function NetDetailsPage() {
 					>
 						<Cpu className="h-4 w-4" />
 						Clusters
+					</TabsTrigger>
+					<TabsTrigger
+						value="timedPlaybacks"
+						className="flex items-center gap-2"
+					>
+						<Clock className="h-4 w-4" />
+						Timed Playbacks
 					</TabsTrigger>
 					<TabsTrigger
 						value="members"
@@ -406,6 +463,18 @@ export function NetDetailsPage() {
 				</TabsContent> */}
 
 				<TabsContent
+					value="timedPlaybacks"
+					className="space-y-4"
+				>
+					<TimedPlaybacksList
+						timedPlaybacks={timedPlaybacks}
+						onAddTimedPlayback={handleAddTimedPlayback}
+						onUpdateTimedPlayback={handleUpdateTimedPlayback}
+						onDeleteTimedPlayback={handleDeleteTimedPlayback}
+					/>
+				</TabsContent>
+
+				<TabsContent
 					value="members"
 					className="space-y-4"
 				>
@@ -420,6 +489,7 @@ export function NetDetailsPage() {
 					<ModeConfigPanel
 						modeConfig={net.modeConfig ?? {}}
 						onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
+						deferSave
 					/>
 				</TabsContent>
 			</Tabs>
@@ -437,8 +507,6 @@ export function NetDetailsPage() {
 				onClose={() => setShowDeleteModal(false)}
 				deleteAction={deleteAction}
 			/>
-
-			{/* <MembersDialog visible={showMembersDialog} netId={net.id!} onHide={() => setShowMembersDialog(false)} /> */}
 		</div>
 	);
 }
