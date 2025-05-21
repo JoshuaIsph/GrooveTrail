@@ -31,7 +31,7 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
         cluster.setNet(new Net());
         Set<Raspberry> raspberries = new HashSet<>();
         if (dto.raspberryIds() != null) {
-            raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberryById)
+            raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberry)
                     .collect(Collectors.toSet());
         }
         cluster.setRaspberries(raspberries);

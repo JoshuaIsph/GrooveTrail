@@ -138,5 +138,5 @@ WHERE NOT EXISTS (
 
 
 
-INSERT INTO raspberry (address, web_app_lp, cluster_id) VALUES ('127.0.0.1', 1,(SELECT id FROM cluster WHERE name = 'Test EcoCluster'))
+INSERT INTO raspberry (address, cluster_id) VALUES ('127.0.0.1', (SELECT id FROM cluster WHERE name = 'Test EcoCluster'))
 ON CONFLICT DO NOTHING;

@@ -52,7 +52,7 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
                 cluster.setNet(netMapper.mapFrom(dto.net()));
                 cluster.setDefaultPlaylist(playlistMapper.mapFrom(dto.defaultPlaylist()));
                 cluster.setCurrentPlaylist(playlistMapper.mapFrom(dto.currentPlaylist()));
-                Set<Raspberry> raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberryById)
+                Set<Raspberry> raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberry)
                                 .collect(Collectors.toSet());
                 cluster.setRaspberries(raspberries);
                 cluster.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));

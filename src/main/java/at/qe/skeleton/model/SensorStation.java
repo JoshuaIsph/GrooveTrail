@@ -12,14 +12,16 @@ public class SensorStation implements Comparable<SensorStation>, Persistable<Lon
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @ManyToOne
-    @JoinColumn(name = "room_id", nullable = false)
-    private Room room;
+    @Column(nullable = false)
+    private String macAddress;
 
     @ManyToOne
     @JoinColumn(name = "raspberry_id", nullable = false)
     private Raspberry raspberry;
 
+    @OneToOne
+    @JoinColumn(name = "room_id", nullable = false)
+    private Room room;
 
     @Override
     public Long getId() {
@@ -30,12 +32,12 @@ public class SensorStation implements Comparable<SensorStation>, Persistable<Lon
         this.id = id;
     }
 
-    public Room getRoom() {
-        return room;
+    public String getMacAddress() {
+        return macAddress;
     }
 
-    public void setRoom(Room room) {
-        this.room = room;
+    public void setMacAddress(String macAddress) {
+        this.macAddress = macAddress;
     }
 
     public Raspberry getRaspberry() {
@@ -44,6 +46,14 @@ public class SensorStation implements Comparable<SensorStation>, Persistable<Lon
 
     public void setRaspberry(Raspberry raspberry) {
         this.raspberry = raspberry;
+    }
+
+    public Room getRoom() {
+        return room;
+    }
+
+    public void setRoom(Room room) {
+        this.room = room;
     }
 
     @Override
