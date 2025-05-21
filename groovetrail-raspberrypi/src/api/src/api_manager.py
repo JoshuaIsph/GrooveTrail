@@ -1312,7 +1312,8 @@ def sync_with_webapp():
         }
 
         response = requests.get(f"{WEBAPP_URL}/api/raspberries/{RASPI_ID}/sync", headers=headers, timeout=5)
-
+        print(f"Sync Response Status Code: {response.status_code}")
+        print(f"Sync Response JSON: {response.json()}")
         if response.status_code == 200:
             return {
                 "message": "Sync request sent successfully",
