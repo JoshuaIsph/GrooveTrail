@@ -10,7 +10,7 @@ import {
 	SelectValue,
 	Separator,
 } from '@/components/ui';
-import type { ClusterDTO, ModeConfigDTO, NetDTO, PlaylistDTO } from '@/generated-skeleton-api';
+import type { ClusterDTO, ModeConfigDTO, PlaylistDTO } from '@/generated-skeleton-api';
 import { parseLocalTime } from '@/lib';
 import type React from 'react';
 import { useState } from 'react';
@@ -34,7 +34,7 @@ export function ClusterForm({ cluster, netId, onSubmit, isLoading = false }: TCl
 	const [formData, setFormData] = useState<ClusterDTO>({
 		id: cluster?.id,
 		name: cluster?.name ?? '',
-		net: { id: netId } as NetDTO,
+		netId: netId,
 		defaultPlaylist: cluster?.defaultPlaylist,
 		currentPlaylist: cluster?.currentPlaylist,
 		raspberryIds: cluster?.raspberryIds ?? new Set(),

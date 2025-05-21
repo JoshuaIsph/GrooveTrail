@@ -170,7 +170,7 @@ export function NetDetailsPage() {
 		try {
 			if (!net?.id) return;
 
-			await buildingControllerApi.deleteBuilding1({ id: buildingId });
+			await buildingControllerApi.deleteBuilding({ id: buildingId });
 			const filteredBuildings = buildings.filter((b) => b.id !== buildingId);
 			setBuildings(filteredBuildings);
 		} catch (error) {

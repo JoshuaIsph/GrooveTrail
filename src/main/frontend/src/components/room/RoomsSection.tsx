@@ -74,7 +74,7 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 		if (!selectedRoom?.id) return;
 		setIsLoading(true);
 		try {
-			await roomControllerApi.deleteBuilding({ id: selectedRoom.id });
+			await roomControllerApi.deleteRoom({ id: selectedRoom.id });
 			setRooms((prev) => prev.filter((r) => r.id !== selectedRoom.id));
 			setShowDeleteDialog(false);
 		} catch (error) {
