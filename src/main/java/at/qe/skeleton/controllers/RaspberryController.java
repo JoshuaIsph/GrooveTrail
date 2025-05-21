@@ -5,9 +5,8 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.RaspberryCreateMapper;
 import at.qe.skeleton.mappers.RaspberryMapper;
-import at.qe.skeleton.mappers.RaspberrySyncResponseMapper;
+import at.qe.skeleton.mappers.RaspberrySyncMapper;
 import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.model.Net;
 import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.services.RaspberryService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -25,14 +24,14 @@ import java.util.List;
 public class RaspberryController {
 
     private final RaspberryService raspberryService;
-    private final RaspberrySyncResponseMapper raspberrySyncMapper;
+    private final RaspberrySyncMapper raspberrySyncMapper;
     private final RaspberryMapper raspberryMapper;
     private final RaspberryCreateMapper raspberryCreateMapper;
 
     @Autowired
     public RaspberryController(
             RaspberryService raspberryService,
-            RaspberrySyncResponseMapper raspberrySyncMapper, RaspberryMapper raspberryMapper, RaspberryCreateMapper raspberryCreateMapper) {
+            RaspberrySyncMapper raspberrySyncMapper, RaspberryMapper raspberryMapper, RaspberryCreateMapper raspberryCreateMapper) {
         this.raspberryService = raspberryService;
         this.raspberrySyncMapper = raspberrySyncMapper;
         this.raspberryMapper = raspberryMapper;
@@ -73,10 +72,9 @@ public class RaspberryController {
     @ApiResponse(responseCode = "200", description = "Settings returned.")
     @ApiResponse(responseCode = "404", description = "Raspberry not found.")
     @GetMapping("/{id}/sync")
-    public ResponseEntity<RaspberrySyncResponseDTO> getRaspberrySettings(@PathVariable Long id) {
+    public ResponseEntity<RaspberrySyncDTO> getRaspberrySettings(@PathVariable Long id) {
         Raspberry raspberry = raspberryService.getRaspberry(id);
-        Cluster cluster = raspberry.getCluster();
-        return ResponseEntity.ok(raspberrySyncMapper.mapTo(cluster));
+        return ResponseEntity.ok(raspberrySyncMapper.mapTo(raspberry));
     }
 
     @Operation(summary = "Delete a raspberry", description = "Delete a raspberry by ID.")

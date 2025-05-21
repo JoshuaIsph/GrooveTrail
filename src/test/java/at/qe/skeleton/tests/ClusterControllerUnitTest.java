@@ -245,8 +245,8 @@ public class ClusterControllerUnitTest {
                                 .contentType(MediaType.APPLICATION_JSON))
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$", Matchers.hasSize(2)))
-                                .andExpect(jsonPath("$[0].net.id").value(10))
-                                .andExpect(jsonPath("$[1].net.id").value(10));
+                                .andExpect(jsonPath("$[0].netId").value(10))
+                                .andExpect(jsonPath("$[1].netId").value(10));
         }
 
         @Test
@@ -273,7 +273,7 @@ public class ClusterControllerUnitTest {
                                 .andExpect(status().isOk())
                                 .andExpect(jsonPath("$.id").value(1))
                                 .andExpect(jsonPath("$.name").value("Base Cluster"))
-                                .andExpect(jsonPath("$.net.id").value(10))
+                                .andExpect(jsonPath("$.netId").value(10))
                                 .andExpect(jsonPath("$.defaultPlaylist.id").value(20))
                                 .andExpect(jsonPath("$.raspberryIds").isArray())
                                 .andExpect(jsonPath("$.raspberryIds", Matchers.hasSize(2)));

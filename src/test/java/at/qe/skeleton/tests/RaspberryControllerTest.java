@@ -42,7 +42,7 @@ public class RaspberryControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private static final String BASE_URL = "/api/raspis";
+    private static final String BASE_URL = "/api/raspberries";
     private static final String NAME_PL_DEFAULT = "Default Playlist";
     private static final String NAME_PL_CURRENT = "Current Playlist";
     private static final String DESC_PL_DEFAULT = "Default Playlist Description";
@@ -101,8 +101,6 @@ public class RaspberryControllerTest {
         mockMvc.perform(get(BASE_URL + "/" + raspberryId + "/sync"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clusterId").value(clusterId))
-                .andExpect(jsonPath("$.clusterMode").value(clusterMode))
-                .andExpect(jsonPath("$.timedPlayback").value(timedPlayback))
                 .andExpect(jsonPath("$.defaultPlaylist.id").value(defaultPlaylistId))
                 .andExpect(jsonPath("$.currentPlaylist.id").value(currentPlaylistId));
     }
