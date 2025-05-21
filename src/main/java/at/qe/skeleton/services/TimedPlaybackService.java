@@ -42,6 +42,16 @@ public class TimedPlaybackService {
     }
 
     /**
+     * Get timedPlaybacks for a specific net
+     *
+     * @param netId the net ID
+     * @return list of timedPlaybacks for the net
+     */
+    public List<TimedPlayback> getTimedPlaybacksByNet(long netId) {
+        return timedPlaybackRepository.findByNet_id(netId);
+    }
+
+    /**
      * save a new timedPlayback
      *
      * @param timedPlayback the timedPlayback to save

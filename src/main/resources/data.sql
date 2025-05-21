@@ -77,11 +77,6 @@ VALUES
      (SELECT id FROM playlist WHERE name = 'Ambient Electronic'))
 ON CONFLICT DO NOTHING;
 
-INSERT INTO timed_playback (name, start_time, end_time, playlist_id)
-VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1),
-       ('Predefined Timed Playback', '12:00:00', '13:00:00', 1)
-ON CONFLICT DO NOTHING;
-
 INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
 VALUES  (300, '22:00:00', '08:00:00', false, false), -- net
         (300, '23:00:00', '07:00:00', false, false), -- cluster
@@ -93,6 +88,11 @@ SELECT
     'test net',
     (SELECT id FROM playlist WHERE name = 'Piano Pieces'),
     1;
+
+INSERT INTO timed_playback (name, start_time, end_time, playlist_id, net_id)
+VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1, 1),
+       ('Predefined Timed Playback', '12:00:00', '13:00:00', 1, 1)
+ON CONFLICT DO NOTHING;
 
 -- 2. Create Cluster
 INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id)

@@ -53,6 +53,16 @@ public class TimedPlaybackController {
         return ResponseEntity.ok(timedPlaybackMapper.mapTo(timedPlayback));
     }
 
+    @Operation(summary = "Get timedPlayback of a net", description = "Get timedPlayback of a net.")
+    @ApiResponse(responseCode = "200", description = "All timedPlaybacks from the net returned.")
+    @GetMapping("/by-net/{netId}")
+    public ResponseEntity<List<TimedPlaybackDTO>> getTimedPlaybackByNet(@PathVariable Long netId) {
+        List<TimedPlaybackDTO> timedPlaybackDTOs = timedPlaybackService.getTimedPlaybacksByNet(netId).stream()
+                .map(timedPlaybackMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(timedPlaybackDTOs);
+    }
+
     @Operation(summary = "Create a timedPlayback", description = "Create a new timedPlayback.")
     @ApiResponse(responseCode = "201", description = "TimedPlayback created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")

@@ -81,8 +81,8 @@ public class TimedPlaybackControllerUnitTest {
         testTimedPlayback = createTimeframe(NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
         playlist = createPlaylist("Test Playlist", "Test Playlist Desc", State.PUBLIC);
 
-        testTimedPlaybackDTO = new TimedPlaybackDTO(ID, NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), playlist.getId());
-        testTimedPlaybackCreateDTO = new TimedPlaybackCreateDTO(NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), playlist.getId());
+        testTimedPlaybackDTO = new TimedPlaybackDTO(ID, 1L, NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), playlist.getId());
+        testTimedPlaybackCreateDTO = new TimedPlaybackCreateDTO(NAME, 1L, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), playlist.getId());
     }
 
     @Test
@@ -142,7 +142,7 @@ public class TimedPlaybackControllerUnitTest {
     @Test
     void testUpdateTimeframe() throws Exception {
         TimedPlayback updated = createTimeframe(NAME + " Updated", LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        TimedPlaybackDTO updatedDTO = new TimedPlaybackDTO(ID, NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), 1L);
+        TimedPlaybackDTO updatedDTO = new TimedPlaybackDTO(ID, 1L, NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), 1L);
         Mockito.when(timeframeMapper.mapFrom(updatedDTO)).thenReturn(updated);
         Mockito.when(timeframeService.updateTimedPlayback(ID, updated)).thenReturn(updated);
         Mockito.when(timeframeMapper.mapTo(updated)).thenReturn(updatedDTO);
