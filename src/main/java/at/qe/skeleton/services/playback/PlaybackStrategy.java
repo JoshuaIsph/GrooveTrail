@@ -1,0 +1,26 @@
+package at.qe.skeleton.services.playback;
+
+import at.qe.skeleton.model.Raspberry;
+import java.util.List;
+
+/**
+ * Strategy interface for different playback scopes.
+ * Defines the contract for retrieving target raspberries for playback operations.
+ */
+public interface PlaybackStrategy {
+    
+    /**
+     * Get the target raspberries for playback operations.
+     * 
+     * @param id The ID of the entity (cluster or net) to get raspberries for
+     * @return List of raspberries to perform playback operations on
+     */
+    List<Raspberry> getTargetRaspberries(Long id);
+    
+    /**
+     * Get a description of the playback scope.
+     * 
+     * @return A string describing the playback scope (e.g., "Cluster", "Network")
+     */
+    String getDescription();
+}
