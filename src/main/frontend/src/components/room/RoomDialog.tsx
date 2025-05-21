@@ -113,10 +113,8 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 
 					{!isNewRoom && modeConfig !== undefined && (
 						<ModeConfigPanel
-							modeConfig={modeConfig}
-							onSave={(updatedConfig) => {
-								setModeConfig(updatedConfig);
-							}}
+							modeConfig={modeConfig ?? {}}
+							onSave={(modeConfig: ModeConfigDTO) => void setModeConfig(modeConfig)}
 						/>
 					)}
 				</form>

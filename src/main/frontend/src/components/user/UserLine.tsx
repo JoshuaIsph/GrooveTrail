@@ -16,7 +16,7 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 
 	return (
 		<div
-			className={`flex items-center gap-3 border-b px-4 py-3 text-sm transition-opacity hover:bg-slate-50 ${
+			className={`flex items-center gap-3 border-b px-4 py-3 text-sm transition-opacity hover:bg-muted ${
 				user.enabled ? '' : 'opacity-50'
 			}`}
 		>
