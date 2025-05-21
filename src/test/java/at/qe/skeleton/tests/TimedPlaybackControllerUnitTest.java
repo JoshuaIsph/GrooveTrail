@@ -4,11 +4,11 @@ import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.mappers.TimedPlaybackCreateMapper;
 import at.qe.skeleton.mappers.TimedPlaybackMapper;
-import at.qe.skeleton.model.Playlist;
-import at.qe.skeleton.model.State;
-import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.model.*;
+import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
+import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -26,7 +26,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalTime;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -47,6 +49,10 @@ public class TimedPlaybackControllerUnitTest {
     private TimedPlaybackCreateMapper timeframeCreateMapper;
     @Autowired
     private PlaylistService playlistService;
+    @Autowired
+    private NetService netService;
+    @Autowired
+    private UserxService userxService;
 
     private final String BASE_URL = "/api/timedPlaybacks";
     private final Long ID = 1L;
@@ -67,8 +73,20 @@ public class TimedPlaybackControllerUnitTest {
         return playlistService.savePlaylist(playlist);
     }
 
+    Net createNet(String name, ModeConfig modeConfig) {
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        return netService.saveNet(net);
+    }
+
     TimedPlayback createTimeframe(String name, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timedPlayback = new TimedPlayback();
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setName(name);
         timedPlayback.setStartTime(startTime);
         timedPlayback.setEndTime(endTime);

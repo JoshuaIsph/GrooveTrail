@@ -4,7 +4,9 @@ import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
+import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
+import at.qe.skeleton.services.UserxService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -17,6 +19,8 @@ import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.LocalTime;
+import java.util.HashSet;
+import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -46,6 +50,10 @@ public class TimedPlaybackControllerIntegrationTest {
     private PlaylistRepository playlistRepository;
     @Autowired
     private PlaylistService playlistService;
+    @Autowired
+    private NetService netService;
+    @Autowired
+    private UserxService userxService;
 
     Playlist createPlaylist(String name, String description, State state) {
         Playlist playlist = new Playlist();
@@ -55,12 +63,24 @@ public class TimedPlaybackControllerIntegrationTest {
         return playlistService.savePlaylist(playlist);
     }
 
+    Net createNet(String name, ModeConfig modeConfig) {
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        return netService.saveNet(net);
+    }
+
     @BeforeEach
     @WithMockUser(username = "user1", authorities = { "NET_USER" })
     void setup() {
         timeframeRepository.findAll().forEach(timedPlayback -> timeframeRepository.delete(timedPlayback));
 
         TimedPlayback timedPlayback = new TimedPlayback();
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setName(NAME);
         timedPlayback.setStartTime(LocalTime.parse(START_TIME));
         timedPlayback.setEndTime(LocalTime.parse(END_TIME));

@@ -105,6 +105,7 @@ public class ClusterServiceTest {
 
                 // Create a timed playback
                 timedPlayback = new TimedPlayback();
+                timedPlayback.setNet(testNet);
                 timedPlayback.setName("testTimedPlayback");
                 timedPlayback.setStartTime(LocalTime.of(8, 0));
                 timedPlayback.setEndTime(LocalTime.of(17, 0));
@@ -273,6 +274,7 @@ public class ClusterServiceTest {
                 // Test creating a cluster with timed playback
                 TimedPlayback newTimedPlayback = new TimedPlayback();
                 newTimedPlayback.setName("newTimedPlayback");
+                newTimedPlayback.setNet(testNet);
                 newTimedPlayback.setStartTime(LocalTime.of(9, 0));
                 newTimedPlayback.setEndTime(LocalTime.of(18, 0));
                 newTimedPlayback.setPlaylist(secondPlaylist);
