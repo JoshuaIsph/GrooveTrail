@@ -1,4 +1,5 @@
 export * from './admin';
+export * from './buildings';
 export * from './cluster';
 export * from './general';
 export * from './net';
