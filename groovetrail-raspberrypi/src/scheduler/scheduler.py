@@ -88,7 +88,7 @@ def trigger_playback(playlist_id):
 def stop_playback(playlist_id):
     try:
         print(f"[{datetime.now()}] Stopping playback for playlist {playlist_id}")
-        response = requests.get(f"{API_URL}stop")  # changed from POST to GET
+        response = requests.get(f"{API_URL}/playlist/{playlist_id}/stop")  # changed from POST to GET
         print(f"Stop response: {response.status_code} {response.text}")
     except Exception as e:
         print(f"Error stopping playback: {e}")
@@ -188,11 +188,7 @@ def delete_scheduled_playback(playback_id):
             timers["stop"].cancel()
         print(f"Cancelled timers for playback {playback_id}")
 
-        row = get_playback_by_id(playback_id)
-        if row:
-            _, _, playlist_id = row
-            stop_playback(playlist_id)
-
+        # Do NOT stop playback here!
         return jsonify({"status": "cancelled", "playback_id": playback_id})
     else:
         return jsonify({"status": "not found or already triggered", "playback_id": playback_id}), 404
@@ -209,15 +205,10 @@ def delete_scheduled_nightmode(nightmode_id):
             timers["stop"].cancel()
         print(f"Cancelled nightmode timers for ID {nightmode_id}")
 
-        row = get_nightmode_by_id(nightmode_id)
-        if row:
-            _, _, playlist_id = row
-            stop_playback(playlist_id)
-
+        # Do NOT stop playback here!
         return jsonify({"status": "nightmode cancelled", "id": nightmode_id})
     else:
         return jsonify({"status": "not found or already triggered", "id": nightmode_id}), 404
-
 # =======================
 # Main Entrypoint
 # =======================

@@ -628,8 +628,20 @@ def stop_playlist(playlist_id: int):
     """
     Stop the playback of a specific playlist.
     """
-    print(f"Stopping playback for playlist {playlist_id} ....")
-    response = requests.post(f"{PLAYBACK_SERVICE_URL}/stop")
+    try:
+            resp = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id")
+            if resp.status_code == 200:
+                current_id = resp.json().get("current_playlist_id")
+            else:
+                current_id = None
+        except Exception as e:
+            print(f"Error checking current playlist: {e}")
+            current_id = None
+    if current_id != playlist_id:
+        return {"message": f"Playlist {playlist_id} is not currently playing."}
+    else:
+        print(f"Stopping playback for playlist {playlist_id} ....")
+        response = requests.post(f"{PLAYBACK_SERVICE_URL}/stop")
     if response.status_code == 200:
         return {"message": f"Playback stopped for playlist {playlist_id}"}
     return {"message": f"Failed to stop playback for playlist {playlist_id}"}, 400
