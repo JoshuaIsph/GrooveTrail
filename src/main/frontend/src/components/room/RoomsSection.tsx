@@ -110,7 +110,6 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 				}}
 			/>
 
-			{/* Room Dialogs */}
 			<RoomDialog
 				isOpen={showAddDialog}
 				room={null}

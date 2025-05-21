@@ -7,8 +7,9 @@ import {
 	RaspberryCreateDTO,
 	RaspberryDTO,
 } from '@/generated-skeleton-api';
-import { PenLine, Plus, Trash2 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Database, PenLine, Plus, Trash2 } from 'lucide-react';
+import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
 import { RaspberryDeleteDialog } from './RaspberryDeleteDialog';
 import { RaspberryDialog } from './RaspberryDialog';
 
@@ -23,6 +24,7 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 	const [showDelete, setShowDelete] = useState(false);
 	const [selected, setSelected] = useState<RaspberryDTO | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
+	const [expandedId, setExpandedId] = useState<number | null>(null);
 
 	const fetchRaspberries = useCallback(async () => {
 		setIsLoading(true);
@@ -89,8 +91,10 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 
 	return (
 		<>
+			{/* Add Raspberry button */}
 			<div className="mb-4 flex">
 				<Button
+					type="button"
 					size="sm"
 					onClick={() => setShowAdd(true)}
 				>
@@ -106,35 +110,57 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 					</TableRow>
 				</TableHeader>
 				<TableBody>
-					{raspberries.map((r) => (
-						<TableRow key={r.id}>
-							<TableCell>
-								{r.id}: {r.ipAddress}
-							</TableCell>
-							<TableCell className="flex justify-end gap-2">
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => {
-										setSelected(r);
-										setShowEdit(true);
-									}}
-								>
-									<PenLine />
-								</Button>
-								<Button
-									size="sm"
-									variant="destructive"
-									onClick={() => {
-										setSelected(r);
-										setShowDelete(true);
-									}}
-								>
-									<Trash2 />
-								</Button>
-							</TableCell>
-						</TableRow>
-					))}
+					{raspberries.map((r) => {
+						const isExpanded = expandedId === r.id;
+						return (
+							<Fragment key={r.id}>
+								<TableRow>
+									<TableCell>
+										{r.id}: {r.ipAddress}
+									</TableCell>
+
+									<TableCell className="flex justify-end gap-2">
+										<Button
+											type="button"
+											size="sm"
+											variant="outline"
+											onClick={() => setExpandedId(isExpanded ? null : r.id!)}
+										>
+											<Database />
+										</Button>
+										<Button
+											size="sm"
+											variant="outline"
+											onClick={() => {
+												setSelected(r);
+												setShowEdit(true);
+											}}
+										>
+											<PenLine />
+										</Button>
+										<Button
+											size="sm"
+											variant="destructive"
+											onClick={() => {
+												setSelected(r);
+												setShowDelete(true);
+											}}
+										>
+											<Trash2 />
+										</Button>
+									</TableCell>
+								</TableRow>
+
+								{isExpanded && (
+									<TableRow className="bg-background">
+										<TableCell colSpan={3}>
+											<SensorStationsSection raspberryId={r.id} />
+										</TableCell>
+									</TableRow>
+								)}
+							</Fragment>
+						);
+					})}
 				</TableBody>
 			</Table>
 
