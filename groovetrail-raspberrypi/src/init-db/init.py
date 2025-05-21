@@ -127,15 +127,20 @@ def save_cluster_data_to_database(session, data):
         else:
             print("Current Playlist not provided.")
 
-        # Save timed playbacks
-        timed_playbacks = data.get("timedPlayback")
-        if timed_playbacks and isinstance(timed_playbacks, list):
+        # Save rooms and their timed playbacks
+        rooms = data.get("rooms", [])
+        for room_data in rooms:
+            room_id = room_data["id"]
+            room_name = room_data.get("name", f"Room {room_id}")
+            room = session.get(Room, room_id)
+            if not room:
+                room = Room(id=room_id, name=room_name)
+                session.add(room)
+            else:
+                room.name = room_name  # Update name if necessary
+
+            timed_playbacks = room_data.get("timedPlayback", [])
             for tp in timed_playbacks:
-                room_id = tp["room_id"]
-
-                if not session.get(Room, room_id):
-                    session.add(Room(id=room_id, name=f"Room {room_id}"))
-
                 session.merge(TimedPlayback(
                     id=tp["id"],
                     start_time=tp["start_time"],
@@ -143,8 +148,6 @@ def save_cluster_data_to_database(session, data):
                     room_id=room_id,
                     playlist_id=tp["playlist_id"]
                 ))
-
-                session.commit()
 
                 try:
                     response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
@@ -154,10 +157,8 @@ def save_cluster_data_to_database(session, data):
                         print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
                 except Exception as e:
                     print(f"Error while scheduling playback {tp['id']}: {e}")
-        else:
-            session.commit()
-            print("No timed playbacks to process.")
 
+        session.commit()
         print("Cluster data successfully saved to the database.")
 
     except Exception as e:
