@@ -115,7 +115,9 @@ class PlaylistManager:
                 if removed_files:
                     print(f"[-] Removing {len(removed_files)} track(s) no longer in the DB.")
                     self.playlist = [f for f in self.playlist if f in db_files]
-
+            print(f"[+] Loaded playlist {playlist_id} with {len(self.playlist)} track(s).")
+            for track in self.playlist:
+                print(f"  - {track}")
             return self.playlist
 
         except Exception as e:
@@ -280,13 +282,15 @@ def reload_playlist(playlist_id):
             print("[=] Reloading same playlist. Syncing with DB (adds/removes).")
             playlist_manager.load_playlist(playlist_id, full_reload=True)
             return jsonify({"status": "reloaded", "playlist_id": playlist_id, "action": "synced"}), 200
-        else:
+        elif playlist_manager.current_playlist_id is not None:
             print("[=] Reloading new playlist. Clearing current playlist and restarting playback.")
             playlist_manager.stop_playback()
             playlist_manager.current_playlist_id = None
             if playlist_manager.start_playback(playlist_id):
                 return jsonify({"status": "reloaded", "playlist_id": playlist_id, "action": "replaced"}), 200
             return jsonify({"status": "failed to reload", "playlist_id": playlist_id}), 400
+        else:
+            return jsonify({"status":"nothing to reaload"}), 200
     except Exception as e:
         print(f"[!] Error in /reload endpoint: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
