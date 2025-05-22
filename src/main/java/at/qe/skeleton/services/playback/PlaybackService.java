@@ -1,11 +1,10 @@
 package at.qe.skeleton.services.playback;
 
 import at.qe.skeleton.model.*;
-import at.qe.skeleton.services.ClusterService;
-import at.qe.skeleton.services.NetService;
-import at.qe.skeleton.services.PlaylistService;
+import at.qe.skeleton.services.NotificationService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
@@ -18,18 +17,20 @@ import java.util.HashMap;
 public class PlaybackService {
     private final RaspberryService raspberryService;
     private final Map<PlayType, PlaybackStrategy> playbackStrategies;
+    private final NotificationService notificationService;
 
 
     @Autowired
     public PlaybackService(RaspberryService raspberryService,
                            ClusterPlaybackStrategy clusterStrategy,
-                           NetPlaybackStrategy netStrategy) {
+                           NetPlaybackStrategy netStrategy, NotificationService notificationService) {
         this.raspberryService = raspberryService;
 
         // Initialize strategies map
         this.playbackStrategies = new HashMap<>();
         this.playbackStrategies.put(PlayType.CLUSTER, clusterStrategy);
         this.playbackStrategies.put(PlayType.NET, netStrategy);
+        this.notificationService = notificationService;
     }
     /**
      * Stops playback for a cluster or net depending on the playType.
@@ -49,7 +50,7 @@ public class PlaybackService {
             String url = "http://" + address + ":8000/stop";
 
             // send a request to stop playback
-            raspberryService.postToRaspberry(url, null);
+            notificationService.callRaspberry(HttpMethod.POST, url, null);
         }
 
         //set the playing state to false
@@ -74,7 +75,7 @@ public class PlaybackService {
             String url = "http://" + address + ":8000/playlist/"+ playlistId + "/start" ;
 
             // send a request to start playback
-            raspberryService.postToRaspberry(url, null);
+            notificationService.callRaspberry(HttpMethod.POST, url, null);
         }
 
         //set the playing state to true
@@ -102,7 +103,7 @@ public class PlaybackService {
             String url = "http://" + address + ":8000/skip";
 
             // send a request to skip playback
-            raspberryService.postToRaspberry(url, null);
+            notificationService.callRaspberry(HttpMethod.POST, url, null);
         }
     }
 

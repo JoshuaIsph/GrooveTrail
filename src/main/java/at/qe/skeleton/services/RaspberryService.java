@@ -155,62 +155,6 @@ public class RaspberryService {
 	}
 
 	/**
-	 * Post to Raspberry API
-	 *
-	 * @param endpoint the raspberry API endpoint
-	 * @param body the body of the POST request
-	 */
-	//todo: public or private? (usage in playbakcService)
-	//added try catch statement to prevent other methods from throwing errors. Logging should be added as soon as available.
-	public void postToRaspberry(String endpoint, Object body) {
-		HttpHeaders headers = new HttpHeaders();
-		headers.setContentType(MediaType.APPLICATION_JSON);
-
-		HttpEntity<Object> requestEntity = new HttpEntity<>(body, headers);
-
-		try {
-			ResponseEntity<String> response = restTemplate.exchange(
-					endpoint,
-					HttpMethod.POST,
-					requestEntity,
-					String.class
-			);
-
-			if (!response.getStatusCode().is2xxSuccessful()) {
-				//log.warn("POST to Raspberry failed: status={}, endpoint={}", response.getStatusCode(), endpoint);
-			} else {
-				//log.info("POST to Raspberry succeeded: {}", endpoint);
-			}
-
-		} catch (ResourceAccessException e) {
-			//log.warn("Raspberry not reachable at {}: {}", endpoint, e.getMessage());
-		} catch (HttpClientErrorException e) {
-			//log.warn("Raspberry responded with error {}: {}", e.getStatusCode(), endpoint);
-		} catch (Exception e) {
-			//log.error("Unexpected error during POST to Raspberry {}: {}", endpoint, e.getMessage(), e);
-		}
-	}
-
-
-	/**
-	 * Notify Raspberries that are affected by playlist changes
-	 *
-	 * @param playlistId the playlist ID
-	 * @param endpoint the endpoint of the raspberry API to post to
-	 */
-	public void notifyPlaylistChange(Long playlistId, String endpoint) {
-		List<Cluster> clusters = clusterService.getClustersByPlaylistId(playlistId);
-		clusters.stream()
-				.flatMap(cluster -> cluster.getRaspberries().stream())
-				.distinct()
-				.forEach(raspberry -> {
-					String targetUrl = String.format("http://%s/playlist/%d%s",
-							raspberry.getAddress(), playlistId, endpoint);
-					postToRaspberry(targetUrl, null);
-				});
-	}
-
-	/**
 	 * Validate a raspberry before saving
 	 *
 	 * @param raspberry the raspberry to validate

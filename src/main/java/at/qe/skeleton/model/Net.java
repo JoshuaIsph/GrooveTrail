@@ -21,6 +21,7 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     private List<Cluster> clusters;
 
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "mode_config_id", nullable = false)
     private ModeConfig modeConfig;
 
     @ManyToOne

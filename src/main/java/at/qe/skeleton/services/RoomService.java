@@ -2,6 +2,7 @@ package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.Building;
+import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.repositories.RoomRepository;
@@ -18,10 +19,14 @@ import java.util.List;
 public class RoomService {
 
     private final RoomRepository roomRepository;
+    private final RaspberryService raspberryService;
+    private final NotificationService notificationService;
 
     @Autowired
-    public RoomService(RoomRepository roomRepository) {
+    public RoomService(RoomRepository roomRepository, RaspberryService raspberryService, NotificationService notificationService) {
         this.roomRepository = roomRepository;
+        this.raspberryService = raspberryService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -83,7 +88,11 @@ public class RoomService {
         Room existing = getRoom(id);
         existing.setName(updated.getName());
         existing.setDescription(updated.getDescription());
-        existing.setModeConfig(updated.getModeConfig());
+        if (!existing.getModeConfig().equals(updated.getModeConfig())) {
+            existing.setModeConfig(updated.getModeConfig());
+            notificationService.notifyCluster(List.of(existing.getSensorStation().getRaspberry().getCluster()));
+        }
+
         return saveRoom(existing);
     }
 
@@ -95,6 +104,7 @@ public class RoomService {
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteRoom(Long id) {
         Room room = getRoom(id);
+        notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
         roomRepository.delete(room);
     }
 

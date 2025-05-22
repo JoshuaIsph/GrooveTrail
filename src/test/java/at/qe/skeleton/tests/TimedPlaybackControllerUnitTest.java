@@ -79,6 +79,7 @@ public class TimedPlaybackControllerUnitTest {
         Net net = new Net();
         net.setName(name);
         net.setModeConfig(modeConfig);
+        net.setIsPlaying(false);
         net.setMembers(new HashSet<>(Set.of(user1, user2)));
         net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
         return netService.saveNet(net);
