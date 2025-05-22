@@ -2,6 +2,7 @@ package at.qe.skeleton.services.playback;
 
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.services.ClusterService;
+import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,6 +16,7 @@ import java.util.HashMap;
 @Service
 
 public class PlaybackService {
+    private final NetService netService;
     private final PlaylistService playlistService;
     private final ClusterService clusterService;
     private final RaspberryService raspberryService;
@@ -24,9 +26,10 @@ public class PlaybackService {
     @Autowired
     public PlaybackService(ClusterService clusterService, RaspberryService raspberryService,
                            ClusterPlaybackStrategy clusterStrategy,
-                           NetPlaybackStrategy netStrategy, PlaylistService playlistService) {
+                           NetPlaybackStrategy netStrategy, NetService netService, PlaylistService playlistService) {
         this.clusterService = clusterService;
         this.raspberryService = raspberryService;
+        this.netService = netService;
         this.playlistService = playlistService;
 
         // Initialize strategies map
@@ -87,6 +90,8 @@ public class PlaybackService {
             cluster.setCurrentPlaylist(playlist);
             clusterService.saveCluster(cluster);
         } else {
+            Net net = netService.getNet(id);
+            net.setCurrentPlaylist(playlist);
             List<Cluster> clusters = clusterService.getClustersByNet(id);
             for (Cluster cluster : clusters) {
                 cluster.setCurrentPlaylist(playlist);
