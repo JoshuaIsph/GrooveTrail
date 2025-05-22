@@ -145,7 +145,7 @@ public class ModeConfigServiceTest {
     @Transactional
     void testAssignTimedPlaybacksToModeConfig() {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId());
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
         assertEquals(1, testConfig.getAssignedTimedPlaybacks().size());
         assertEquals(testConfig.getAssignedTimedPlaybacks().getFirst().getId(), timed.getId());
     }
@@ -154,9 +154,9 @@ public class ModeConfigServiceTest {
     @Transactional
     void testAssignAlreadyAssignedTimedPlaybacksToModeConfig() {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId());
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId()),
+                () -> modeConfigService.assignTimedPlayback(testConfig.getId(), timed),
         "Trying to assign a timed playback to a mode config that already has one assigned should throw exception");
     }
 
@@ -164,8 +164,8 @@ public class ModeConfigServiceTest {
     @Transactional
     void testUnassignTimedPlaybackFromModeConfig() {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId());
-        modeConfigService.unassignTimedPlayback(testConfig.getId(), timed.getId());
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
+        modeConfigService.unassignTimedPlayback(testConfig.getId(), timed);
         assertEquals(0, testConfig.getAssignedTimedPlaybacks().size());
     }
 
@@ -174,7 +174,7 @@ public class ModeConfigServiceTest {
     void testUnassignNonAssignedTimedPlaybackFromModeConfig() {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.unassignTimedPlayback(testConfig.getId(), timed.getId()),
+                () -> modeConfigService.unassignTimedPlayback(testConfig.getId(), timed),
         "Trying to unassign a timed playback from a mode config that is not assigned should throw exception");
     }
 }

@@ -25,18 +25,20 @@ public class NetController {
     private final NetMapper netMapper;
     private final NetCreateMapper netCreateMapper;
     private final ModeConfigService modeConfigService;
+    private final TimedPlaybackService timedPlaybackService;
 
     @Autowired
     public NetController(
             NetService netService,
             NetMapper netMapper,
             NetCreateMapper netCreateMapper,
-            ModeConfigService modeConfigService
-    ) {
+            ModeConfigService modeConfigService,
+            TimedPlaybackService timedPlaybackService) {
         this.netService = netService;
         this.netMapper = netMapper;
         this.netCreateMapper = netCreateMapper;
         this.modeConfigService = modeConfigService;
+        this.timedPlaybackService = timedPlaybackService;
     }
 
     @Operation(summary = "Get all nets", description = "Get all existing nets.")
@@ -95,7 +97,7 @@ public class NetController {
     @PostMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
     public ResponseEntity<NetDTO> assignTimedPlaybackToNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
         Long configId = netService.getNet(netId).getModeConfig().getId();
-        modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
+        modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }
 
@@ -106,7 +108,7 @@ public class NetController {
     @DeleteMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
     public ResponseEntity<NetDTO> unassignTimedPlaybackFromNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
         Long configId = netService.getNet(netId).getModeConfig().getId();
-        modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
+        modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }
 

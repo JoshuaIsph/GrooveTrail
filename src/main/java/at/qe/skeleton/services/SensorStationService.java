@@ -16,9 +16,13 @@ import java.util.List;
 public class SensorStationService {
 
     private final SensorStationRepository sensorStationRepository;
+    private final RaspberryService raspberryService;
+    private final NotificationService notificationService;
 
-    public SensorStationService(SensorStationRepository sensorStationRepository) {
+    public SensorStationService(SensorStationRepository sensorStationRepository, RaspberryService raspberryService, NotificationService notificationService) {
         this.sensorStationRepository = sensorStationRepository;
+        this.raspberryService = raspberryService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -66,6 +70,7 @@ public class SensorStationService {
         existing.setRaspberry(updated.getRaspberry());
         existing.setRoom(updated.getRoom());
         existing.setMacAddress(updated.getMacAddress());
+        notificationService.notifyCluster(List.of(existing.getRaspberry().getCluster()));
         return saveSensorStation(existing);
     }
 
@@ -78,6 +83,8 @@ public class SensorStationService {
     public void deleteSensorStation(Long id) {
         SensorStation station = getSensorStation(id);
         Room room = station.getRoom();
+
+        notificationService.notifyCluster(List.of(station.getRaspberry().getCluster()));
 
         if (room.getSensorStation() != null && room.getSensorStation().equals(station)) {
             room.setSensorStation(null);
