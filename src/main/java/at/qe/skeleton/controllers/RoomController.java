@@ -77,6 +77,7 @@ public class RoomController {
         return ResponseEntity.noContent().build();
     }
 
+    // TODO INCLUDE IN TESTS
     @Operation(summary = "Get all rooms without sensor stations by net", description = "Get all rooms that don't have a sensor station assigned in a specific net.")
     @ApiResponse(responseCode = "200", description = "List of rooms without sensor stations in the specified net.")
     @GetMapping("/without-sensor-station/by-net/{netId}")

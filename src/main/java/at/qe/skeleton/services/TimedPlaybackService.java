@@ -1,13 +1,17 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
@@ -16,8 +20,12 @@ public class TimedPlaybackService {
     private final PlaylistLookupService playlistLookupService;
     private final NotificationService notificationService;
     private final NetService netService;
+    private final ModeConfigService modeConfigService;
 
-    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository, PlaylistLookupService playlistLookupService, NotificationService notificationService, NetService netService) {
+    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository,
+            PlaylistLookupService playlistLookupService, NotificationService notificationService,
+            NetService netService, ModeConfigService modeConfigService) {
+        this.modeConfigService = modeConfigService;
         this.timedPlaybackRepository = timedPlaybackRepository;
         this.playlistLookupService = playlistLookupService;
         this.notificationService = notificationService;
@@ -112,10 +120,27 @@ public class TimedPlaybackService {
         validateCondition(timedPlayback.getEndTime() != null, "TimedPlayback must have end time");
         validateCondition(timedPlayback.getPlaylist() != null, "TimedPlayback must have a playlistId");
         validateCondition(timedPlayback.getNet() != null, "TimedPlayback must have a netId");
-        validateCondition(timedPlayback.getStartTime() != timedPlayback.getEndTime(), "Start and end time must not be the same");
+        validateCondition(timedPlayback.getStartTime() != timedPlayback.getEndTime(),
+                "Start and end time must not be the same");
         playlistLookupService.getPlaylist(timedPlayback.getPlaylist().getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Playlist not found with id: " + timedPlayback.getPlaylist().getId()));
+    }
+
+    /**
+     * Get all timedPlaybacks for a specific net that aren't assigned to any
+     * ModeConfig
+     *
+     * @param netId the net ID
+     * @return list of unassigned timedPlaybacks for the net
+     */
+    public List<TimedPlayback> getUnassignedTimedPlaybacksByNet(long netId) {
+        List<TimedPlayback> allPlaybacksForNet = getTimedPlaybacksByNet(netId);
+        Set<Long> assignedPlaybackIds = modeConfigService.getAllAssignedTimedPlaybackIds();
+
+        return allPlaybacksForNet.stream()
+                .filter(playback -> !assignedPlaybackIds.contains(playback.getId()))
+                .collect(Collectors.toList());
     }
 
     /**

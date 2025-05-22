@@ -149,15 +149,15 @@ public class RoomService {
     public List<Room> getRoomsWithoutSensorStationByNet(Long netId) {
         List<Room> allRooms = roomRepository.findAll();
 
-        // Filter rooms by net ID and no sensor station
         return allRooms.stream()
                 .filter(room -> room.getSensorStation() == null)
                 .filter(room -> room.getBuilding() != null &&
                         room.getBuilding().getNet() != null &&
-                        room.getBuilding().getNet().getId().equals(netId))
+                        room.getBuilding().getNet().getId().equals(netId)) // for now ugly workaround
                 .collect(Collectors.toList());
     }
 
+    // TODO INCLUDE IN TESTS
     /**
      * Validate a condition
      *

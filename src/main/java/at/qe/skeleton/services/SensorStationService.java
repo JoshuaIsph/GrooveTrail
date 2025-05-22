@@ -19,7 +19,8 @@ public class SensorStationService {
     private final RaspberryService raspberryService;
     private final NotificationService notificationService;
 
-    public SensorStationService(SensorStationRepository sensorStationRepository, RaspberryService raspberryService, NotificationService notificationService) {
+    public SensorStationService(SensorStationRepository sensorStationRepository, RaspberryService raspberryService,
+            NotificationService notificationService) {
         this.sensorStationRepository = sensorStationRepository;
         this.raspberryService = raspberryService;
         this.notificationService = notificationService;
@@ -59,7 +60,7 @@ public class SensorStationService {
     /**
      * Update a SensorStation
      *
-     * @param id the id of the SensorStation to update
+     * @param id      the id of the SensorStation to update
      * @param updated the data to update the SensorStation to
      * @return the updated SensorStation
      */
@@ -68,7 +69,7 @@ public class SensorStationService {
         validateSensorStation(updated);
         SensorStation existing = getSensorStation(id);
         existing.setRaspberry(updated.getRaspberry());
-        existing.setRoom(updated.getRoom());
+        existing.setRoom(updated.getRoom()); // TODO check for consistency issues.
         existing.setMacAddress(updated.getMacAddress());
         notificationService.notifyCluster(List.of(existing.getRaspberry().getCluster()));
         return saveSensorStation(existing);
@@ -105,15 +106,14 @@ public class SensorStationService {
         validateCondition(station.getMacAddress() != null, "Station must have a MAC address");
         validateCondition(!station.getMacAddress().isEmpty(), "Station must have a non-empty MAC address");
         validateCondition(station.getMacAddress().matches("^([0-9A-Fa-f]{2}[:-]){5}([0-9A-Fa-f]{2})$"),
-                "Invalid MAC address format"
-        );
+                "Invalid MAC address format");
     }
 
     /**
      * Validate a condition
      *
      * @param condition the condition to validate
-     * @param message the error message to throw if the condition is not met
+     * @param message   the error message to throw if the condition is not met
      */
     private void validateCondition(boolean condition, String message) {
         if (!condition) {

@@ -94,6 +94,17 @@ public class TimedPlaybackController {
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Get unassigned timedPlaybacks of a net", description = "Get timedPlaybacks of a net that are not assigned to any ModeConfig.")
+    @ApiResponse(responseCode = "200", description = "All unassigned timedPlaybacks from the net returned.")
+    @GetMapping("/unassigned/by-net/{netId}")
+    public ResponseEntity<List<TimedPlaybackDTO>> getUnassignedTimedPlaybacksByNet(@PathVariable Long netId) {
+        List<TimedPlaybackDTO> timedPlaybackDTOs = timedPlaybackService.getUnassignedTimedPlaybacksByNet(netId)
+                .stream()
+                .map(timedPlaybackMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(timedPlaybackDTOs);
+    }
+
     @ExceptionHandler(InvalidEntityException.class)
     public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
