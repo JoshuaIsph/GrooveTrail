@@ -35,6 +35,9 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @JoinTable(name = "net_user_roles", joinColumns = @JoinColumn(name = "net_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<Userx> members;
 
+    @Column(nullable = false)
+    private boolean isPlaying = false;
+
     @Override
     public int compareTo(Net o) {
         return this.id.compareTo(o.getId());
@@ -100,6 +103,14 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     public Playlist getCurrentPlaylist() {
         return currentPlaylist;
+    }
+
+    public void setIsPlaying(boolean isPlaying) {
+        this.isPlaying = isPlaying;
+    }
+
+    public boolean isPlaying() {
+        return isPlaying;
     }
 
     @Override

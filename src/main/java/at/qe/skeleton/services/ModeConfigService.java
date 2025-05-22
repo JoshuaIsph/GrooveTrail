@@ -9,7 +9,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
+import java.util.function.Function;
 
 @Service
 @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
@@ -43,6 +46,79 @@ public class ModeConfigService {
         validateModeConfig(modeConfig);
         return modeConfigRepository.save(modeConfig);
     }
+
+    /**
+     * Join ModeConfigs
+     *
+     * @param first the important modeConfig settings
+     * @param second the modeConfig settings to fill from higher entity
+     * @return joined modeConfig
+     */
+    public ModeConfig joinModeConfigs(ModeConfig first, ModeConfig second) {
+        if (first == null || second == null) {
+            throw new InvalidEntityException("ModeConfigs cannot be null");
+        }
+        if (first.getEcoTimeout() == null) {
+            first.setEcoTimeout(second.getEcoTimeout());
+        }
+        if (first.getNightStartTime() == null) {
+            first.setNightStartTime(second.getNightStartTime());
+        }
+        if (first.getNightEndTime() == null) {
+            first.setNightEndTime(second.getNightEndTime());
+        }
+        return first;
+    }
+
+    public ModeConfig getEffectiveConfig(ModeConfig config) {
+        ModeConfig resolved = new ModeConfig();
+
+        resolved.setId(config.getId());
+        resolved.setEcoTimeout(getOrFallback(config, ModeConfig::getEcoTimeout));
+        resolved.setEco(getOrFallback(config, ModeConfig::isEco, false));
+        resolved.setNightMode(getOrFallback(config, ModeConfig::isNightMode, false));
+        resolved.setNightStartTime(getOrFallback(config, ModeConfig::getNightStartTime));
+        resolved.setNightEndTime(getOrFallback(config, ModeConfig::getNightEndTime));
+
+        resolved.setAssignedTimedPlaybacks(getMergedTimedPlaybacks(config));
+
+        return resolved;
+    }
+
+    private <T> T getOrFallback(ModeConfig config, Function<ModeConfig, T> getter) {
+        return getOrFallback(config, getter, null);
+    }
+
+    private <T> T getOrFallback(ModeConfig config, Function<ModeConfig, T> getter, T defaultValue) {
+        ModeConfig current = config;
+        while (current != null) {
+            T value = getter.apply(current);
+            if (value != null) return value;
+            current = current.getParent();
+        }
+        return defaultValue;
+    }
+
+    private List<TimedPlayback> getMergedTimedPlaybacks(ModeConfig config) {
+        Set<Long> seenIds = new HashSet<>();
+        List<TimedPlayback> merged = new ArrayList<>();
+
+        ModeConfig current = config;
+        while (current != null) {
+            List<TimedPlayback> playbacks = current.getAssignedTimedPlaybacks();
+            if (playbacks != null) {
+                for (TimedPlayback playback : playbacks) {
+                    if (playback != null && playback.getId() != null && seenIds.add(playback.getId())) {
+                        merged.add(playback);
+                    }
+                }
+            }
+            current = current.getParent();
+        }
+
+        return merged;
+    }
+
 
     /**
      * Update a ModeConfig

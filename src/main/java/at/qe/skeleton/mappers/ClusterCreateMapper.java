@@ -33,9 +33,12 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
     @Override
     public Cluster mapFrom(ClusterCreateDTO dto) {
         ModeConfig config = new ModeConfig();
+        Net net = netService.getNet(dto.netId());
+
         Cluster cluster = new Cluster();
         cluster.setName(dto.name());
-        cluster.setNet(netService.getNet(dto.netId()));
+        cluster.setNet(net);
+        config.setParent(net.getModeConfig());
         cluster.setDefaultPlaylist(playlistService.getPlaylist(dto.playlistId()));
         cluster.setModeConfig(config);
         return cluster;

@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 public class ModeConfig {
@@ -11,6 +12,10 @@ public class ModeConfig {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @ManyToOne
+    @JoinColumn(name = "parent_id", nullable = true)
+    private ModeConfig parent;
 
     private Integer ecoTimeout;
 
@@ -79,5 +84,26 @@ public class ModeConfig {
 
     public void setNightEndTime(LocalTime nightEndTime) {
         this.nightEndTime = nightEndTime;
+    }
+
+    public ModeConfig getParent() {
+        return parent;
+    }
+
+    public void setParent(ModeConfig parent) {
+        this.parent = parent;
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) return true;
+        if (!(object instanceof ModeConfig)) return false;
+        ModeConfig that = (ModeConfig) object;
+        return Objects.equals(this.hashCode(), that.hashCode());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, ecoTimeout, nightStartTime, nightEndTime, isEco, isNightMode, assignedTimedPlaybacks);
     }
 }

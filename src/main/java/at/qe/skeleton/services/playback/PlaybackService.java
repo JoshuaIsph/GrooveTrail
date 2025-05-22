@@ -1,6 +1,9 @@
 package at.qe.skeleton.services.playback;
 
 import at.qe.skeleton.model.*;
+import at.qe.skeleton.services.ClusterService;
+import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -18,9 +21,9 @@ public class PlaybackService {
 
 
     @Autowired
-    public PlaybackService(RaspberryService raspberryService, 
-                          ClusterPlaybackStrategy clusterStrategy,
-                          NetPlaybackStrategy netStrategy) {
+    public PlaybackService(RaspberryService raspberryService,
+                           ClusterPlaybackStrategy clusterStrategy,
+                           NetPlaybackStrategy netStrategy) {
         this.raspberryService = raspberryService;
 
         // Initialize strategies map
@@ -48,6 +51,9 @@ public class PlaybackService {
             // send a request to stop playback
             raspberryService.postToRaspberry(url, null);
         }
+
+        //set the playing state to false
+        strategy.setPlayingState(id, false);
     }
 
     /**
@@ -65,11 +71,17 @@ public class PlaybackService {
 
         for (Raspberry raspberry : raspberries) {
             String address = raspberry.getAddress();
-            String url = "http://" + address + ":8000/start/" + playlistId;
+            String url = "http://" + address + ":8000/playlist/"+ playlistId + "/start" ;
 
             // send a request to start playback
             raspberryService.postToRaspberry(url, null);
         }
+
+        //set the playing state to true
+        strategy.setPlayingState(id, true);
+
+        //update the current playlist
+        strategy.updateCurrentPlaylist(id, playlistId);
     }
 
     /**

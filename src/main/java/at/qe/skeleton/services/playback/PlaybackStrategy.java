@@ -16,7 +16,21 @@ public interface PlaybackStrategy {
      * @return List of raspberries to perform playback operations on
      */
     List<Raspberry> getTargetRaspberries(Long id);
-    
+
+    /**
+     * Set the playing state for the entity.
+     *
+     * @param id The ID of the entity (cluster or net)
+     * @param isPlaying The playing state to set
+     */
+    void setPlayingState(Long id, boolean isPlaying);
+
+    /**
+     * Updaate the current playlist for the entity.
+     *
+     */
+    void updateCurrentPlaylist(Long id, Long playlistId);
+
     /**
      * Get a description of the playback scope.
      * 

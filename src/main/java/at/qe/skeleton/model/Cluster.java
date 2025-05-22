@@ -34,6 +34,9 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
     private ModeConfig modeConfig;
 
+    @Column(nullable = false)
+    private boolean isPlaying = false;
+
     @Override
     public int compareTo(Cluster o) {
         return this.id.compareTo(o.getId());
@@ -99,6 +102,14 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
 
     public void setModeConfig(ModeConfig modeConfig) {
         this.modeConfig = modeConfig;
+    }
+
+    public boolean isPlaying() {
+        return isPlaying;
+    }
+
+    public void setIsPlaying(boolean playing) {
+        isPlaying = playing;
     }
 
     @Override
