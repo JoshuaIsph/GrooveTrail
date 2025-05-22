@@ -1460,7 +1460,7 @@ def save_cluster_data_to_database(conn, data):
 
                     # Scheduling
                     try:
-                        response = requests.post(f"{SCHEDULE_URL}/{tp_id}", timeout=5)
+                        response = requests.post(f"{SCHEDULE_URL}/{tp_id}")
                         if response.status_code == 200:
                             print(f"Scheduled TimedPlayback {tp_id}")
                         else:

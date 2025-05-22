@@ -53,7 +53,7 @@ if LOG_TO_FILE:
 # =========================
 API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
-SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://localhost:6000/schedule/timed-playback")
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
 # =========================
 # Database Initialization
@@ -196,7 +196,7 @@ def handle_room_config(session, room_data):
         session.merge(tp_obj)
 
         try:
-            response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
+            requests.post(f"{SCHEDULE_URL}/{tp['id']}")
             if response.status_code == 200:
                 print(f"Scheduled TimedPlayback {tp['id']}")
             else:
