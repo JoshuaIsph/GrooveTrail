@@ -1,10 +1,11 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.mappers.ClusterCreateMapper;
-import at.qe.skeleton.mappers.ClusterMapper;
+import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.services.ClusterService;
+import at.qe.skeleton.model.ModeConfig;
+import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.services.*;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import io.swagger.v3.oas.annotations.Operation;
@@ -15,15 +16,12 @@ import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.server.ResponseStatusException;
 
+import java.time.LocalTime;
 import java.util.List;
-import java.util.Map;
 import java.util.Set;
 
-//TODO NO ENPOINT FOR CLUSTER MODE CHANGING YET
 @Tag(name = "Cluster Controller")
 @RestController
 @RequestMapping("/api/clusters")
@@ -32,14 +30,30 @@ public class ClusterController {
     private final ClusterService clusterService;
     private final ClusterMapper clusterMapper;
     private final ClusterCreateMapper clusterCreateMapper;
+    private final ModeConfigService modeConfigService;
+    private final ModeConfigMapper modeConfigMapper;
+    private final RaspberryCreateMapper raspberryCreateMapper;
+    private final RaspberryService raspberryService;
+    private final RaspberryMapper raspberryMapper;
+    private final NetService netService;
+    private final TimedPlaybackService timedPlaybackService;
 
     @Autowired
     public ClusterController(ClusterService clusterService,
-            ClusterMapper clusterMapper,
-            ClusterCreateMapper clusterCreateMapper) {
+                             ClusterMapper clusterMapper,
+                             ClusterCreateMapper clusterCreateMapper,
+                             ModeConfigService modeConfigService,
+                             ModeConfigMapper modeConfigMapper, RaspberryCreateMapper raspberryCreateMapper, RaspberryService raspberryService, RaspberryMapper raspberryMapper, NetService netService, TimedPlaybackService timedPlaybackService) {
+        this.modeConfigMapper = modeConfigMapper;
         this.clusterService = clusterService;
         this.clusterMapper = clusterMapper;
         this.clusterCreateMapper = clusterCreateMapper;
+        this.modeConfigService = modeConfigService;
+        this.raspberryCreateMapper = raspberryCreateMapper;
+        this.raspberryService = raspberryService;
+        this.raspberryMapper = raspberryMapper;
+        this.netService = netService;
+        this.timedPlaybackService = timedPlaybackService;
     }
 
     @Operation(summary = "Get all clusters", description = "Get all existing clusters.")
@@ -59,7 +73,7 @@ public class ClusterController {
     public ResponseEntity<List<ClusterDTO>> getClustersByNet(
             @Parameter(description = "ID of the net") @PathVariable Long netId) {
 
-        List<ClusterDTO> response = clusterService.getClustersByNet(netId).stream()
+        List<ClusterDTO> response = netService.getClustersByNet(netId).stream()
                 .map(clusterMapper::mapTo)
                 .toList();
         return ResponseEntity.ok(response);
@@ -72,9 +86,18 @@ public class ClusterController {
     @GetMapping("/{id}")
     public ResponseEntity<ClusterDTO> getClusterById(
             @Parameter(description = "ID of the cluster") @PathVariable Long id) {
-        Cluster cluster = clusterService.getCluster(id)
-                .orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
+        Cluster cluster = clusterService.getCluster(id);
         return ResponseEntity.ok(clusterMapper.mapTo(cluster));
+    }
+
+    @Operation(summary = "Get raspberries by cluster", description = "Get raspberries by cluster.")
+    @ApiResponse(responseCode = "200", description = "All raspberries in cluster.")
+    @ApiResponse(responseCode = "404", description = "No cluster found.")
+    @GetMapping("/{id}/raspberries")
+    public ResponseEntity<List<RaspberryDTO>> getAllRaspberriesByCluster(
+            @Parameter(description = "ID of the cluster") @PathVariable Long id) {
+        List<Raspberry> raspberries = clusterService.getRaspberriesByClusterId(id);
+        return ResponseEntity.ok(raspberries.stream().map(raspberryMapper::mapTo).toList());
     }
 
     @Operation(summary = "Create a cluster", description = "Create a new cluster.")
@@ -93,14 +116,50 @@ public class ClusterController {
     @ApiResponse(responseCode = "200", description = "Cluster updated.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @ApiResponse(responseCode = "404", description = "Cluster not found.")
-    @PutMapping
+    @PutMapping("/{id}")
     public ResponseEntity<ClusterDTO> updateCluster(
+            @PathVariable Long id,
             @RequestBody @Valid ClusterDTO dto) {
 
         Cluster cluster = clusterMapper.mapFrom(dto);
-        Cluster updated = clusterService.updateCluster(cluster.getId(), cluster);
+        Cluster updated = clusterService.updateCluster(id, cluster);
         return ResponseEntity.ok(clusterMapper.mapTo(updated));
 
+    }
+
+    @Operation(summary = "Add a new raspberry to a cluster", description = "Add a new raspberry to a cluster.")
+    @ApiResponse(responseCode = "201", description = "New raspberry added.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @PostMapping("/{clusterId}/raspberries")
+    public ResponseEntity<RaspberryDTO> addNewRaspberryToCluster(@PathVariable Long clusterId, @RequestBody @Valid RaspberryCreateDTO dto) {
+        Raspberry raspberry = raspberryCreateMapper.mapFrom(dto);
+        raspberry.setCluster(clusterService.getCluster(clusterId));
+        Raspberry saved = raspberryService.saveRaspberry(raspberry);
+        return ResponseEntity.status(HttpStatus.CREATED).body(raspberryMapper.mapTo(saved));
+    }
+
+    @Operation(summary = "Assign a timedPlayback to a cluster", description = "Assign a timedPlayback to an existing cluster.")
+    @ApiResponse(responseCode = "200", description = "Cluster updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @PostMapping("/{clusterId}/timedPlaybacks/{timedPlaybackId}")
+    public ResponseEntity<ClusterDTO> assignTimedPlaybackToCluster(@PathVariable Long clusterId,
+            @PathVariable Long timedPlaybackId) {
+        Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
+        modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
+        return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
+    }
+
+    @Operation(summary = "Unassign a timedPlayback from a cluster", description = "Unassign a timedPlayback from an existing cluster.")
+    @ApiResponse(responseCode = "200", description = "Net updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Net not found.")
+    @DeleteMapping("/{clusterId}/timedPlaybacks/{timedPlaybackId}")
+    public ResponseEntity<ClusterDTO> unassignTimedPlaybackFromCluster(@PathVariable Long clusterId,
+            @PathVariable Long timedPlaybackId) {
+        Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
+        modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
+        return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
     }
 
     @Operation(summary = "Delete a cluster", description = "Delete a cluster by ID.")
@@ -153,7 +212,7 @@ public class ClusterController {
     public ResponseEntity<ClusterDTO> splitCluster(
             @RequestParam Long sourceClusterId,
             @RequestParam(required = false) Boolean useSourcePlaylist,
-            @RequestBody ClusterBaseCreateDTO newClusterDto,
+            @RequestBody ClusterCreateDTO newClusterDto,
             @RequestParam Set<Long> raspberryIds) {
 
         boolean useSource = useSourcePlaylist != null ? useSourcePlaylist : true;
@@ -171,6 +230,116 @@ public class ClusterController {
 
     }
 
+    @Operation(summary = "Update cluster mode configuration", description = "Update the mode configuration of an existing cluster.")
+    @ApiResponse(responseCode = "200", description = "Cluster mode configuration updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Cluster not found.")
+    @PutMapping("/{clusterId}/mode-config")
+    public ResponseEntity<ClusterDTO> updateClusterModeConfig(
+            @PathVariable Long clusterId,
+            @RequestBody @Valid ModeConfigDTO modeConfigDTO) {
+
+        ModeConfig modeConfig = modeConfigService.getModeConfig(modeConfigMapper.mapFrom(modeConfigDTO).getId());
+        Cluster updatedCluster = clusterService.updateModeConfig(clusterId, modeConfig);
+        return ResponseEntity.ok(clusterMapper.mapTo(updatedCluster));
+    }
+
+    @Operation(summary = "Enable eco mode for a cluster", description = "Enable eco mode for a cluster with a specified timeout.")
+    @ApiResponse(responseCode = "200", description = "Eco mode enabled.")
+    @ApiResponse(responseCode = "404", description = "Cluster not found.")
+    @PostMapping("/{clusterId}/mode/eco") // for now timeout is required as param also not sure
+    public ResponseEntity<ClusterDTO> enableEcoMode(
+            @PathVariable Long clusterId,
+            @RequestParam(required = true) Integer timeout) {
+
+        Cluster cluster = clusterService.getCluster(clusterId);
+        ModeConfig modeConfig = cluster.getModeConfig();
+
+        // Create a copy of the mode config with eco mode enabled
+        ModeConfig updatedConfig = new ModeConfig();
+        updatedConfig.setEco(true);
+        updatedConfig.setEcoTimeout(timeout);
+        updatedConfig.setNightMode(modeConfig.isNightMode());
+        updatedConfig.setNightStartTime(modeConfig.getNightStartTime());
+        updatedConfig.setNightEndTime(modeConfig.getNightEndTime());
+        updatedConfig.setAssignedTimedPlaybacks(modeConfig.getAssignedTimedPlaybacks());
+
+        Cluster updatedCluster = clusterService.updateModeConfig(clusterId, updatedConfig);
+        return ResponseEntity.ok(clusterMapper.mapTo(updatedCluster));
+    }
+
+    @Operation(summary = "Disable eco mode for a cluster", description = "Disable eco mode for a cluster.")
+    @ApiResponse(responseCode = "200", description = "Eco mode disabled.")
+    @ApiResponse(responseCode = "404", description = "Cluster not found.")
+    @DeleteMapping("/{clusterId}/mode/eco")
+    public ResponseEntity<ClusterDTO> disableEcoMode(@PathVariable Long clusterId) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        ModeConfig modeConfig = cluster.getModeConfig();
+
+        // Create a copy of the mode config with eco mode disabled
+        ModeConfig updatedConfig = new ModeConfig();
+        updatedConfig.setEco(false);
+        updatedConfig.setEcoTimeout(modeConfig.getEcoTimeout());
+        updatedConfig.setNightMode(modeConfig.isNightMode());
+        updatedConfig.setNightStartTime(modeConfig.getNightStartTime());
+        updatedConfig.setNightEndTime(modeConfig.getNightEndTime());
+        updatedConfig.setAssignedTimedPlaybacks(modeConfig.getAssignedTimedPlaybacks());
+
+        Cluster updatedCluster = clusterService.updateModeConfig(clusterId, updatedConfig);
+        return ResponseEntity.ok(clusterMapper.mapTo(updatedCluster));
+    }
+
+    @Operation(summary = "Enable night mode for a cluster", description = "Enable night mode for a cluster with specified start and end times.")
+    @ApiResponse(responseCode = "200", description = "Night mode enabled.")
+    @ApiResponse(responseCode = "404", description = "Cluster not found.")
+    @PostMapping("/{clusterId}/mode/night") // here aswell params required for now
+    public ResponseEntity<ClusterDTO> enableNightMode(
+            @PathVariable Long clusterId,
+            @RequestParam(required = true) String startTime,
+            @RequestParam(required = true) String endTime) {
+
+        Cluster cluster = clusterService.getCluster(clusterId);
+        ModeConfig modeConfig = cluster.getModeConfig();
+
+        // Create a copy of the mode config with night mode enabled
+        ModeConfig updatedConfig = new ModeConfig();
+        updatedConfig.setEco(modeConfig.isEco());
+        updatedConfig.setEcoTimeout(modeConfig.getEcoTimeout());
+        updatedConfig.setNightMode(true);
+
+        // Parse time parameters if provided
+        LocalTime nightStart = startTime != null ? LocalTime.parse(startTime) : modeConfig.getNightStartTime();
+        LocalTime nightEnd = endTime != null ? LocalTime.parse(endTime) : modeConfig.getNightEndTime();
+
+        updatedConfig.setNightStartTime(nightStart);
+        updatedConfig.setNightEndTime(nightEnd);
+        updatedConfig.setAssignedTimedPlaybacks(modeConfig.getAssignedTimedPlaybacks());
+
+        Cluster updatedCluster = clusterService.updateModeConfig(clusterId, updatedConfig);
+        return ResponseEntity.ok(clusterMapper.mapTo(updatedCluster));
+    }
+
+    @Operation(summary = "Disable night mode for a cluster", description = "Disable night mode for a cluster.")
+    @ApiResponse(responseCode = "200", description = "Night mode disabled.")
+    @ApiResponse(responseCode = "404", description = "Cluster not found.")
+    @DeleteMapping("/{clusterId}/mode/night")
+    public ResponseEntity<ClusterDTO> disableNightMode(@PathVariable Long clusterId) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        ModeConfig modeConfig = cluster.getModeConfig();
+
+        // Create a copy of the mode config with night mode disabled
+        ModeConfig updatedConfig = new ModeConfig();
+        updatedConfig.setEco(modeConfig.isEco());
+        updatedConfig.setEcoTimeout(modeConfig.getEcoTimeout());
+        updatedConfig.setNightMode(false);
+        updatedConfig.setNightStartTime(modeConfig.getNightStartTime());
+        updatedConfig.setNightEndTime(modeConfig.getNightEndTime());
+        updatedConfig.setAssignedTimedPlaybacks(modeConfig.getAssignedTimedPlaybacks());
+
+        Cluster updatedCluster = clusterService.updateModeConfig(clusterId, updatedConfig);
+        return ResponseEntity.ok(clusterMapper.mapTo(updatedCluster));
+    }
+
     @ExceptionHandler(InvalidEntityException.class)
     public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
@@ -179,6 +348,11 @@ public class ClusterController {
     @ExceptionHandler(EntityNotFoundException.class)
     public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(java.time.format.DateTimeParseException.class)
+    public ResponseEntity<String> handleDateTimeParseException(java.time.format.DateTimeParseException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("Invalid time format: " + ex.getMessage());
     }
 
 }

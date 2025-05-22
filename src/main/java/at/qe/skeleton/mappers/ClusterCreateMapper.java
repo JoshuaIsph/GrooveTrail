@@ -1,68 +1,46 @@
 package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
-import jakarta.persistence.EntityNotFoundException;
-import org.springframework.beans.factory.annotation.Autowired;
+import at.qe.skeleton.services.RaspberryService;
 import org.springframework.stereotype.Service;
+
+import java.util.HashSet;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO> {
 
+    private final RaspberryService raspberryService;
     private final NetService netService;
     private final PlaylistService playlistService;
 
-    @Autowired
-    public ClusterCreateMapper(NetService netService, PlaylistService playlistService) {
+    public ClusterCreateMapper(RaspberryService raspberryService, NetService netService, PlaylistService playlistService) {
+        this.raspberryService = raspberryService;
         this.netService = netService;
         this.playlistService = playlistService;
     }
 
     @Override
     public ClusterCreateDTO mapTo(Cluster entity) {
-        throw new UnsupportedOperationException("Reverse mapping not enabled.");
+        throw new UnsupportedOperationException("Not supported yet.");
     }
 
     @Override
     public Cluster mapFrom(ClusterCreateDTO dto) {
-        Net net = netService.getNet(dto.netId())
-                .orElseThrow(() -> new EntityNotFoundException("Net with ID " + dto.netId() + " not found"));
+        ModeConfig config = new ModeConfig();
+        Net net = netService.getNet(dto.netId());
 
-        Playlist playlist = playlistService.getPlaylist(dto.playlistId())
-                .orElseThrow(() -> new EntityNotFoundException("Playlist with ID " + dto.playlistId() + " not found"));
-
-        return switch (dto) {
-            case ClusterBaseCreateDTO base -> {
-                Cluster cluster = new Cluster();
-                cluster.setName(base.name());
-                cluster.setNet(net);
-                cluster.setDefaultPlaylist(playlist);
-                yield cluster;
-            }
-            case ClusterEcoCreateDTO eco -> {
-                EcoCluster ecoCluster = new EcoCluster();
-                ecoCluster.setName(eco.name());
-                ecoCluster.setNet(net);
-                ecoCluster.setDefaultPlaylist(playlist);
-                ecoCluster.setTimeoutDuration(eco.timeoutDuration());
-                yield ecoCluster;
-            }
-            case ClusterTimedCreateDTO timed -> {
-                Playlist timedPlaylist = playlistService.getPlaylist(timed.timedPlaylistId())
-                        .orElseThrow(() -> new EntityNotFoundException(
-                                "Timed Playlist with ID " + timed.timedPlaylistId() + " not found"));
-
-                TimedPlaybackCluster timedCluster = new TimedPlaybackCluster();
-                timedCluster.setName(timed.name());
-                timedCluster.setNet(net);
-                timedCluster.setDefaultPlaylist(playlist);
-                timedCluster.setStartTime(timed.startTime());
-                timedCluster.setEndTime(timed.endTime());
-                timedCluster.setTimedPlaylist(timedPlaylist);
-                yield timedCluster;
-            }
-        };
+        Cluster cluster = new Cluster();
+        cluster.setName(dto.name());
+        cluster.setNet(net);
+        config.setParent(net.getModeConfig());
+        cluster.setDefaultPlaylist(playlistService.getPlaylist(dto.playlistId()));
+        cluster.setModeConfig(config);
+        return cluster;
     }
 }

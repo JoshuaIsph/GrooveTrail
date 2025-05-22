@@ -15,29 +15,40 @@ else
     echo "[!] Warnung: $CONFIG_FILE existiert bereits. Änderungen werden übernommen."
 fi
 
+# Load existing values
+CURRENT_ID=$(grep '^id:' "$CONFIG_FILE" | sed 's/id: "\(.*\)"/\1/')
+CURRENT_WEBSERVER=$(grep '^webserver:' "$CONFIG_FILE" | sed 's/webserver: "\(.*\)"/\1/')
+CURRENT_ROOM=$(grep '^room:' "$CONFIG_FILE" | sed 's/room: "\(.*\)"/\1/')
+
 # ID abfragen
-while true; do
-    read -rp "Gib eine eindeutige ID ein: " NEW_ID
-    [ -n "$NEW_ID" ] && break
-    echo "[!] ID darf nicht leer sein."
-done
+read -rp "Gib eine eindeutige ID ein [${CURRENT_ID}]: " NEW_ID
+NEW_ID=${NEW_ID:-$CURRENT_ID}
 sed -i "s/^id: .*/id: \"$NEW_ID\"/" "$CONFIG_FILE"
 
 # Webserver-Adresse abfragen
-while true; do
-    read -rp "Webserver-Adresse: " WEBSERVER
-    [ -n "$WEBSERVER" ] && break
-    echo "[!] Webserver-Adresse darf nicht leer sein."
-done
-sed -i "s/^webserver: .*/webserver: \"$WEBSERVER\"/" "$CONFIG_FILE"
+read -rp "Webserver-Adresse [${CURRENT_WEBSERVER}]: " WEBSERVER
+WEBSERVER=${WEBSERVER:-$CURRENT_WEBSERVER}
+
+# Add http:// if missing
+if [[ ! "$WEBSERVER" =~ ^https?:// ]]; then
+    echo "[i] Hinweis: 'http://' wird automatisch hinzugefügt."
+    WEBSERVER="http://$WEBSERVER"
+fi
+
+sed -i "s|^webserver: .*|webserver: \"$WEBSERVER\"|" "$CONFIG_FILE"
 
 # Raumbezeichnung abfragen
-while true; do
-    read -rp "Raumbezeichnung: " ROOM
-    [ -n "$ROOM" ] && break
-    echo "[!] Raumbezeichnung darf nicht leer sein."
-done
+read -rp "Raumbezeichnung [${CURRENT_ROOM}]: " ROOM
+ROOM=${ROOM:-$CURRENT_ROOM}
 sed -i "s/^room: .*/room: \"$ROOM\"/" "$CONFIG_FILE"
+
+# Ask user for LOG_TO_FILE setting
+echo ""
+read -rp "Log to file? Enter 1 for file, 0 for console (stdout) [0]: " LOG_TO_FILE
+LOG_TO_FILE=${LOG_TO_FILE:-0}
+while [[ "$LOG_TO_FILE" != "0" && "$LOG_TO_FILE" != "1" ]]; do
+    read -rp "Invalid input. Enter 1 for file, 0 for console (stdout): " LOG_TO_FILE
+done
 
 # Remove old speakers block if it exists
 sed -i '/^speakers:/,/^ *[^- ]/d' "$CONFIG_FILE"
@@ -66,12 +77,24 @@ if [[ "$ADD_MANUAL" =~ ^[Yy]$ ]]; then
         echo -e "  - mac: \"$MAC\"\n    name: \"$SPEAKER_NAME\"" >> "$CONFIG_FILE"
     done
 fi
-# Extract webserver from YAML and write to .env
+
+# Extract values from YAML for .env
 WEBSERVER_URL=$(grep '^webserver:' "$CONFIG_FILE" | sed 's/webserver: "\(.*\)"/\1/')
-echo "WEBSERVER_URL=$WEBSERVER_URL" > .env
-echo "[✓] .env file written with WEBSERVER_URL=$WEBSERVER_URL"
+CONFIG_ID=$(grep '^id:' "$CONFIG_FILE" | sed 's/id: "\(.*\)"/\1/')
+
+# Write all variables and comments to .env (overwrite!)
+cat > .env <<EOF
+WEBSERVER_URL=$WEBSERVER_URL
+CONFIG_ID=$CONFIG_ID
+LOG_TO_FILE=$LOG_TO_FILE  # 0 = log to console
+# 1 = log to file
+EOF
+
+echo "[✓] .env file written with:"
+echo "    WEBSERVER_URL=$WEBSERVER_URL"
+echo "    CONFIG_ID=$CONFIG_ID"
+echo "    LOG_TO_FILE=$LOG_TO_FILE"
 
 echo ""
 echo "[✓] Konfiguration abgeschlossen. Aktuelle Werte:"
 cat "$CONFIG_FILE"
-

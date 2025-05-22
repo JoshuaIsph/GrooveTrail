@@ -1,0 +1,132 @@
+package at.qe.skeleton.services;
+
+import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.repositories.TimedPlaybackRepository;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.stereotype.Service;
+
+import java.util.List;
+import java.util.Optional;
+
+@Service
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
+public class TimedPlaybackService {
+    private final TimedPlaybackRepository timedPlaybackRepository;
+    private final PlaylistLookupService playlistLookupService;
+    private final NotificationService notificationService;
+    private final NetService netService;
+
+    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository, PlaylistLookupService playlistLookupService, NotificationService notificationService, NetService netService) {
+        this.timedPlaybackRepository = timedPlaybackRepository;
+        this.playlistLookupService = playlistLookupService;
+        this.notificationService = notificationService;
+        this.netService = netService;
+    }
+
+    /**
+     * Get a specific timedPlayback by its ID
+     *
+     * @param id the timedPlayback ID
+     * @return the timedPlayback if found
+     */
+    public TimedPlayback getTimedPlayback(long id) {
+        return timedPlaybackRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
+    }
+
+    /**
+     * Get all timedPlaybacks
+     *
+     * @return list of all timedPlaybacks
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    public List<TimedPlayback> getAllTimedPlaybacks() {
+        return timedPlaybackRepository.findAll();
+    }
+
+    /**
+     * Get timedPlaybacks for a specific net
+     *
+     * @param netId the net ID
+     * @return list of timedPlaybacks for the net
+     */
+    public List<TimedPlayback> getTimedPlaybacksByNet(long netId) {
+        return timedPlaybackRepository.findByNet_id(netId);
+    }
+
+    /**
+     * save a new timedPlayback
+     *
+     * @param timedPlayback the timedPlayback to save
+     * @return the saved timedPlayback
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    public TimedPlayback saveTimedPlayback(TimedPlayback timedPlayback) {
+        validateTimedPlayback(timedPlayback);
+        return timedPlaybackRepository.save(timedPlayback);
+    }
+
+    /**
+     * update a timedPlayback
+     *
+     * @param id               the timedPlayback id to update
+     * @param newTimedPlayback the new timedPlayback data to save
+     * @return the saved timedPlayback
+     */
+    public TimedPlayback updateTimedPlayback(Long id, TimedPlayback newTimedPlayback) {
+        TimedPlayback current = timedPlaybackRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback not found with id: " + id));
+        current.setNet(newTimedPlayback.getNet());
+        current.setName(newTimedPlayback.getName());
+        current.setStartTime(newTimedPlayback.getStartTime());
+        current.setEndTime(newTimedPlayback.getEndTime());
+        current.setPlaylist(newTimedPlayback.getPlaylist());
+        notificationService.notifyCluster(netService.getClustersByNet(current.getNet().getId()));
+        validateTimedPlayback(current);
+        return timedPlaybackRepository.save(current);
+    }
+
+    /**
+     * delete a timedPlayback
+     *
+     * @param id the timedPlayback ID to delete
+     */
+    public void deleteTimedPlayback(Long id) {
+        TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
+        notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
+        timedPlaybackRepository.delete(timedPlayback);
+    }
+
+    /**
+     * Validate a timedPlayback.
+     *
+     * @param timedPlayback the timedPlayback to validate
+     */
+    private void validateTimedPlayback(TimedPlayback timedPlayback) {
+        validateCondition(timedPlayback != null, "TimedPlayback must not be null");
+        validateCondition(timedPlayback.getName() != null, "TimedPlayback must have a name");
+        validateCondition(!timedPlayback.getName().isEmpty(), "TimedPlayback name must not be empty");
+        validateCondition(timedPlayback.getStartTime() != null, "TimedPlayback must have start time");
+        validateCondition(timedPlayback.getEndTime() != null, "TimedPlayback must have end time");
+        validateCondition(timedPlayback.getPlaylist() != null, "TimedPlayback must have a playlistId");
+        validateCondition(timedPlayback.getNet() != null, "TimedPlayback must have a netId");
+        validateCondition(timedPlayback.getStartTime() != timedPlayback.getEndTime(), "Start and end time must not be the same");
+        playlistLookupService.getPlaylist(timedPlayback.getPlaylist().getId())
+                .orElseThrow(() -> new EntityNotFoundException(
+                        "Playlist not found with id: " + timedPlayback.getPlaylist().getId()));
+    }
+
+    /**
+     * Validate a condition
+     *
+     * @param condition the condition to validate
+     * @param message   the error message to throw if the condition is not met
+     */
+    private void validateCondition(boolean condition, String message) {
+        if (!condition) {
+            throw new InvalidEntityException(message);
+        }
+    }
+}

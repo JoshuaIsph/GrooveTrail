@@ -1,13 +1,19 @@
 package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.*;
+import at.qe.skeleton.services.PlaylistLookupService;
 import org.springframework.stereotype.Service;
-
-import java.time.Duration;
 
 @Service
 public class NetCreateMapper implements DTOMapper<Net, NetCreateDTO> {
+
+    private final PlaylistLookupService playlistLookupService;
+
+    public NetCreateMapper(PlaylistLookupService playlistLookupService) {
+        this.playlistLookupService = playlistLookupService;
+    }
 
     @Override
     public NetCreateDTO mapTo(Net entity) {
@@ -16,27 +22,13 @@ public class NetCreateMapper implements DTOMapper<Net, NetCreateDTO> {
 
     @Override
     public Net mapFrom(NetCreateDTO dto) {
-        return switch (dto) {
-            case NetEcoCreateDTO eco -> {
-                EcoNet ecoNet = new EcoNet();
-                ecoNet.setName(eco.name());
-                ecoNet.setTimeoutDuration(Duration.ofMillis(eco.timeout()));
-                yield ecoNet;
-            }
-            case NetTimedCreateDTO timed -> {
-                TimedPlaybackNet timedNet = new TimedPlaybackNet();
-                timedNet.setName(timed.name());
-                timedNet.setStartTime(timed.startTime());
-                timedNet.setEndTime(timed.endTime());
-                // Playlist left out for now
-                yield timedNet;
-            }
-            case NetDefaultCreateDTO def -> {
-                Net net = new Net();
-                net.setName(def.name());
-                yield net;
-            }
-        };
+        ModeConfig config = new ModeConfig();
+        Net net = new Net();
+        net.setName(dto.name());
+        net.setModeConfig(config);
+        Playlist defaultPlaylist = playlistLookupService.getPlaylist(dto.defaultPlaylistId())
+                        .orElseThrow(() -> new EntityNotFoundException("Playlist with ID " + dto.defaultPlaylistId() + " not found"));
+        net.setDefaultPlaylist(defaultPlaylist);
+        return net;
     }
-
 }

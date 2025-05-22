@@ -3,101 +3,54 @@
   "info": {
     "title": "SWE Skeleton API",
     "description": "This is the API documentation for the SWE Skeleton project.",
-    "contact": { "name": "SWE Skeleton Team" },
+    "contact": {
+      "name": "SWE Skeleton Team"
+    },
     "version": "0.1"
   },
-  "servers": [{ "url": "http://localhost:8080", "description": "Development" }],
+  "servers": [
+    {
+      "url": "http://localhost:8080",
+      "description": "Development"
+    }
+  ],
   "paths": {
-    "/api/playlists/{id}": {
+    "/api/timedPlaybacks/{id}": {
       "get": {
-        "tags": ["playlist-controller"],
-        "operationId": "getPlaylistById",
+        "tags": [
+          "TimedPlayback Controller"
+        ],
+        "summary": "Get timedPlayback by ID",
+        "description": "Get timedPlayback by ID.",
+        "operationId": "getTimedPlaybackById",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": ["playlist-controller"],
-        "operationId": "updateNet",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/PlaylistCreateDTO" }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": ["playlist-controller"],
-        "operationId": "deletePlaylist",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "responses": { "200": { "description": "OK" } }
-      }
-    },
-    "/api/nets/{id}": {
-      "get": {
-        "tags": ["net-controller"],
-        "operationId": "getNetById",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
+            "description": "TimedPlayback returned.",
             "content": {
               "*/*": {
                 "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
-                    { "$ref": "#/components/schemas/NetEcoResponseDTO" },
-                    { "$ref": "#/components/schemas/NetTimedResponseDTO" }
-                  ]
+                  "$ref": "#/components/schemas/TimedPlaybackDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TimedPlayback not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimedPlaybackDTO"
                 }
               }
             }
@@ -105,25 +58,1105 @@
         }
       },
       "put": {
-        "tags": ["net-controller"],
-        "operationId": "updateNet_1",
+        "tags": [
+          "TimedPlayback Controller"
+        ],
+        "summary": "Update a timedPlayback",
+        "description": "Update an existing timedPlayback.",
+        "operationId": "updateTimedPlayback",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  { "$ref": "#/components/schemas/NetDefaultCreateDTO" },
-                  { "$ref": "#/components/schemas/NetEcoCreateDTO" },
-                  { "$ref": "#/components/schemas/NetTimedCreateDTO" }
-                ]
+                "$ref": "#/components/schemas/TimedPlaybackDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimedPlaybackDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "TimedPlayback updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimedPlaybackDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "TimedPlayback not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimedPlaybackDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "TimedPlayback Controller"
+        ],
+        "summary": "Delete a timedPlayback",
+        "description": "Delete a timedPlayback by ID.",
+        "operationId": "deleteTimedPlayback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "TimedPlayback deleted."
+          },
+          "404": {
+            "description": "No timedPlayback found."
+          }
+        }
+      }
+    },
+    "/api/sensorStations/{id}": {
+      "get": {
+        "tags": [
+          "sensor-station-controller"
+        ],
+        "summary": "Get a SensorStation by id",
+        "description": "Get a SensorStation by id.",
+        "operationId": "getSensorStation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "SensorStation found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SensorStation not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "sensor-station-controller"
+        ],
+        "summary": "Update a SensorStation",
+        "description": "Update an existing SensorStation.",
+        "operationId": "updateSensorStation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorStationDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "SensorStation updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "SensorStation not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "sensor-station-controller"
+        ],
+        "summary": "Delete a SensorStation",
+        "description": "Delete a SensorStation by ID.",
+        "operationId": "deleteSensorStation",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "SensorStation deleted."
+          },
+          "404": {
+            "description": "No room found."
+          }
+        }
+      }
+    },
+    "/api/rooms/{id}": {
+      "get": {
+        "tags": [
+          "room-controller"
+        ],
+        "operationId": "getRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Room not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Room found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "room-controller"
+        ],
+        "summary": "Update a room",
+        "description": "Update an existing room.",
+        "operationId": "updateRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Room not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Room updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "room-controller"
+        ],
+        "summary": "Delete a room",
+        "description": "Delete a room by ID.",
+        "operationId": "deleteRoom",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "No room found."
+          },
+          "204": {
+            "description": "Room deleted."
+          }
+        }
+      }
+    },
+    "/api/raspberries/{id}": {
+      "get": {
+        "tags": [
+          "raspberry-controller"
+        ],
+        "summary": "Get raspberry by id",
+        "description": "Get raspberry by ID.",
+        "operationId": "getRaspberryById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The net found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberryDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No net found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberryDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "raspberry-controller"
+        ],
+        "summary": "Update a raspberry",
+        "description": "Update an existing raspberry.",
+        "operationId": "updateRaspberry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaspberryDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Raspberry updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberryDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberryDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Raspberry not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberryDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "raspberry-controller"
+        ],
+        "summary": "Delete a raspberry",
+        "description": "Delete a raspberry by ID.",
+        "operationId": "deleteRaspberry",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Raspberry deleted."
+          },
+          "404": {
+            "description": "No raspberry found."
+          }
+        }
+      }
+    },
+    "/api/playlists/{id}": {
+      "get": {
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Get playlist by id",
+        "description": "Get playlist by ID.",
+        "operationId": "getPlaylistById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The playlist found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No playlist found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Update a playlist",
+        "description": "Update an existing playlist.",
+        "operationId": "updatePlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Playlist not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Playlist updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Delete a playlist",
+        "description": "Delete a playlist by ID.",
+        "operationId": "deletePlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "No cluster found."
+          },
+          "204": {
+            "description": "Playlist deleted."
+          }
+        }
+      }
+    },
+    "/api/nets/{id}": {
+      "get": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Get net by id",
+        "description": "Get net by ID.",
+        "operationId": "getNetById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The net found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No net found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Update a net",
+        "description": "Update an existing net.",
+        "operationId": "updateNet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NetDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Delete a net",
+        "description": "Delete a net by ID.",
+        "operationId": "deleteNet",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Net deleted."
+          },
+          "404": {
+            "description": "No net found."
+          }
+        }
+      }
+    },
+    "/api/clusters/{id}": {
+      "get": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Get a cluster",
+        "description": "Get a cluster by ID.",
+        "operationId": "getClusterById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of the cluster",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "No cluster found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "The cluster found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Update a cluster",
+        "description": "Update an existing cluster.",
+        "operationId": "updateCluster",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClusterDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cluster not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Cluster updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Delete a cluster",
+        "description": "Delete a cluster by ID.",
+        "operationId": "deleteCluster",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of the cluster",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "No cluster found."
+          },
+          "204": {
+            "description": "Cluster deleted."
+          }
+        }
+      }
+    },
+    "/api/clusters/{clusterId}/mode-config": {
+      "put": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Update cluster mode configuration",
+        "description": "Update the mode configuration of an existing cluster.",
+        "operationId": "updateClusterModeConfig",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModeConfigDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Cluster mode configuration updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cluster not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/buildings/{id}": {
+      "get": {
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Get building by id",
+        "description": "Get building by ID.",
+        "operationId": "getBuildingById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The building found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No building found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Update a building",
+        "description": "Update an existing building.",
+        "operationId": "updateBuilding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuildingDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Building updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Building not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Delete a building",
+        "description": "Delete a building by ID.",
+        "operationId": "deleteBuilding",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Building deleted."
+          },
+          "404": {
+            "description": "No building found."
+          }
+        }
+      }
+    },
+    "/authentication/login": {
+      "post": {
+        "tags": [
+          "authentication-controller"
+        ],
+        "operationId": "authenticateUser",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequestDTO"
               }
             }
           },
@@ -135,116 +1168,306 @@
             "content": {
               "*/*": {
                 "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
-                    { "$ref": "#/components/schemas/NetEcoResponseDTO" },
-                    { "$ref": "#/components/schemas/NetTimedResponseDTO" }
-                  ]
+                  "$ref": "#/components/schemas/LoginResponseDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timedPlaybacks": {
+      "get": {
+        "tags": [
+          "TimedPlayback Controller"
+        ],
+        "summary": "Get all timedPlaybacks",
+        "description": "Get all existing timedPlaybacks.",
+        "operationId": "getAllTimedPlaybacks",
+        "responses": {
+          "200": {
+            "description": "All timedPlaybacks returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimedPlaybackDTO"
+                  }
                 }
               }
             }
           }
         }
       },
-      "delete": {
-        "tags": ["net-controller"],
-        "operationId": "deleteNet",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "responses": { "200": { "description": "OK" } }
-      }
-    },
-    "/api/buildings/{id}": {
-      "get": {
-        "tags": ["building-controller"],
-        "operationId": "getBuildingById",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
-              }
-            }
-          }
-        }
-      },
-      "put": {
-        "tags": ["building-controller"],
-        "operationId": "updateBuilding",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/BuildingCreateDTO" }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "description": "OK",
-            "content": {
-              "*/*": {
-                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": ["building-controller"],
-        "operationId": "deleteBuilding",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "responses": { "200": { "description": "OK" } }
-      }
-    },
-    "/authentication/login": {
       "post": {
-        "tags": ["authentication-controller"],
-        "operationId": "authenticateUser",
+        "tags": [
+          "TimedPlayback Controller"
+        ],
+        "summary": "Create a timedPlayback",
+        "description": "Create a new timedPlayback.",
+        "operationId": "createTimedPlayback",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/LoginRequestDTO" }
+              "schema": {
+                "$ref": "#/components/schemas/TimedPlaybackCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimedPlaybackDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "TimedPlayback created.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/TimedPlaybackDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/songs/{userId}/remove-favourite": {
+      "post": {
+        "tags": [
+          "song-controller"
+        ],
+        "operationId": "RemoveFavouriteSongs",
+        "parameters": [
+          {
+            "name": "songIds",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/songs/{userId}/add-favourite": {
+      "post": {
+        "tags": [
+          "song-controller"
+        ],
+        "operationId": "AddFavouriteSongs",
+        "parameters": [
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
             }
           },
           "required": true
         },
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/songs/{playlistId}/{userId}/remove-from-playlist": {
+      "post": {
+        "tags": [
+          "song-controller"
+        ],
+        "operationId": "RemoveSongsFromPlaylist",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/songs/{playlistId}/{userId}/add-to-playlist": {
+      "post": {
+        "tags": [
+          "song-controller"
+        ],
+        "operationId": "AddSongsToPlaylist",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "items": {
+                  "type": "integer",
+                  "format": "int64"
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/sensorStations": {
+      "get": {
+        "tags": [
+          "sensor-station-controller"
+        ],
+        "summary": "Get all SensorStations",
+        "description": "Get all SensorStations.",
+        "operationId": "getAllSensorStations",
+        "responses": {
+          "200": {
+            "description": "All existing SensorStations.",
             "content": {
               "*/*": {
-                "schema": { "$ref": "#/components/schemas/LoginResponseDTO" }
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SensorStationDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "sensor-station-controller"
+        ],
+        "summary": "Create a SensorStation",
+        "description": "Create a new SensorStation.",
+        "operationId": "createSensorStation",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SensorStationCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "SensorStation created.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
               }
             }
           }
@@ -253,17 +1476,21 @@
     },
     "/api/playlists": {
       "get": {
-        "tags": ["playlist-controller"],
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Get all playlists",
+        "description": "Get all existing playlists.",
         "operationId": "getAllPlaylists",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "All playlists returned.",
             "content": {
               "*/*": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/PlaylistResponseDTO"
+                    "$ref": "#/components/schemas/PlaylistDTO"
                   }
                 }
               }
@@ -272,77 +1499,327 @@
         }
       },
       "post": {
-        "tags": ["playlist-controller"],
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Create a playlist",
+        "description": "Create a new playlist.",
         "operationId": "createPlaylist",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/PlaylistCreateDTO" }
+              "schema": {
+                "$ref": "#/components/schemas/PlaylistCreateDTO"
+              }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Playlist created.",
             "content": {
               "*/*": {
-                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
               }
             }
           }
         }
       }
     },
-    "/api/playlists/{id}/songs": {
+    "/api/playlists/{id}/songs/{songId}": {
       "post": {
-        "tags": ["playlist-controller"],
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Add existing song to playlist",
+        "description": "Add existing song to playlist.",
         "operationId": "addExistingSongToPlaylist",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": { "$ref": "#/components/schemas/SongReferenceDTO" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
             }
           },
-          "required": true
-        },
+          {
+            "name": "songId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Song added to playlist.",
             "content": {
               "*/*": {
-                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Remove existing song from playlist",
+        "description": "Remove existing song from playlist.",
+        "operationId": "removeSongFromPlaylist",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "songId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Song removed from playlist.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
               }
             }
           }
         }
       }
     },
+    "/api/playback/stop/net/{id}": {
+      "post": {
+        "tags": [
+          "playback-controller"
+        ],
+        "operationId": "stopNetPlayback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/playback/stop/cluster/{id}": {
+      "post": {
+        "tags": [
+          "playback-controller"
+        ],
+        "operationId": "stopClusterPlayback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/playback/start/{playlistId}/net/{id}": {
+      "post": {
+        "tags": [
+          "playback-controller"
+        ],
+        "operationId": "startNetPlayback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/playback/start/{playlistId}/cluster/{id}": {
+      "post": {
+        "tags": [
+          "playback-controller"
+        ],
+        "operationId": "startClusterPlayback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/playback/skip/net/{id}": {
+      "post": {
+        "tags": [
+          "playback-controller"
+        ],
+        "operationId": "skipNetPlayback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/playback/skip/cluster/{id}": {
+      "post": {
+        "tags": [
+          "playback-controller"
+        ],
+        "operationId": "skipClusterPlayback",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/api/nets": {
       "get": {
-        "tags": ["net-controller"],
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Get all nets",
+        "description": "Get all existing nets.",
         "operationId": "getAllNets",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "All nets returned.",
             "content": {
               "*/*": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "oneOf": [
-                      { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
-                      { "$ref": "#/components/schemas/NetEcoResponseDTO" },
-                      { "$ref": "#/components/schemas/NetTimedResponseDTO" }
-                    ]
+                    "$ref": "#/components/schemas/NetDTO"
                   }
                 }
               }
@@ -351,33 +1828,947 @@
         }
       },
       "post": {
-        "tags": ["net-controller"],
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Create a net",
+        "description": "Create a new net.",
         "operationId": "createNet",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  { "$ref": "#/components/schemas/NetDefaultCreateDTO" },
-                  { "$ref": "#/components/schemas/NetEcoCreateDTO" },
-                  { "$ref": "#/components/schemas/NetTimedCreateDTO" }
-                ]
+                "$ref": "#/components/schemas/NetCreateDTO"
               }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
-                  "oneOf": [
-                    { "$ref": "#/components/schemas/NetDefaultResponseDTO" },
-                    { "$ref": "#/components/schemas/NetEcoResponseDTO" },
-                    { "$ref": "#/components/schemas/NetTimedResponseDTO" }
-                  ]
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Net created.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/nets/{netId}/timedPlaybacks/{timedPlaybackId}": {
+      "post": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Assign a timedPlayback to a net",
+        "description": "Assign a timedPlayback to an existing net.",
+        "operationId": "assignTimedPlaybackToNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "timedPlaybackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Unassign a timedPlayback from a net",
+        "description": "Unassign a timedPlayback from an existing net.",
+        "operationId": "unassignTimedPlaybackFromNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "timedPlaybackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/nets/{netId}/members/{userId}": {
+      "post": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Add a member to a net",
+        "description": "Add a member to a net.",
+        "operationId": "addMemberToNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Remove a member from a net",
+        "description": "Remove a member from a net.",
+        "operationId": "removeMemberFromNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "userId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters": {
+      "get": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Get all clusters",
+        "description": "Get all existing clusters.",
+        "operationId": "getAllClusters",
+        "responses": {
+          "200": {
+            "description": "All clusters returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClusterDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Create a cluster",
+        "description": "Create a new cluster.",
+        "operationId": "createCluster",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClusterCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Cluster created.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{sourceClusterId}/move-raspberry/{raspberryId}/to/{targetClusterId}": {
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Move a raspberry between clusters",
+        "description": "Move a raspberry from one cluster to another.",
+        "operationId": "moveRaspberry",
+        "parameters": [
+          {
+            "name": "sourceClusterId",
+            "in": "path",
+            "description": "Source cluster ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "targetClusterId",
+            "in": "path",
+            "description": "Target cluster ID",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "raspberryId",
+            "in": "path",
+            "description": "Raspberry ID to move",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Raspberry moved successfully.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid operation.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{clusterId}/timedPlaybacks/{timedPlaybackId}": {
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Assign a timedPlayback to a cluster",
+        "description": "Assign a timedPlayback to an existing cluster.",
+        "operationId": "assignTimedPlaybackToCluster",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "timedPlaybackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Cluster updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Unassign a timedPlayback from a cluster",
+        "description": "Unassign a timedPlayback from an existing cluster.",
+        "operationId": "unassignTimedPlaybackFromCluster",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "timedPlaybackId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{clusterId}/raspberries": {
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Add a new raspberry to a cluster",
+        "description": "Add a new raspberry to a cluster.",
+        "operationId": "addNewRaspberryToCluster",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RaspberryCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberryDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "New raspberry added.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberryDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{clusterId}/mode/night": {
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Enable night mode for a cluster",
+        "description": "Enable night mode for a cluster with specified start and end times.",
+        "operationId": "enableNightMode",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "startTime",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "endTime",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Cluster not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Night mode enabled.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Disable night mode for a cluster",
+        "description": "Disable night mode for a cluster.",
+        "operationId": "disableNightMode",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Cluster not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Night mode disabled.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{clusterId}/mode/eco": {
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Enable eco mode for a cluster",
+        "description": "Enable eco mode for a cluster with a specified timeout.",
+        "operationId": "enableEcoMode",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "timeout",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eco mode enabled.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cluster not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Disable eco mode for a cluster",
+        "description": "Disable eco mode for a cluster.",
+        "operationId": "disableEcoMode",
+        "parameters": [
+          {
+            "name": "clusterId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Eco mode disabled.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Cluster not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/split": {
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Split cluster",
+        "description": "Split a cluster by moving selected raspberries to a new cluster.",
+        "operationId": "splitCluster",
+        "parameters": [
+          {
+            "name": "sourceClusterId",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "useSourcePlaylist",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "raspberryIds",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "uniqueItems": true,
+              "type": "array",
+              "items": {
+                "type": "integer",
+                "format": "int64"
+              }
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClusterCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid operation.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Cluster split successfully.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/merge": {
+      "post": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Merge clusters",
+        "description": "Merge one cluster into another, moving all raspberries.",
+        "operationId": "mergeClusters",
+        "parameters": [
+          {
+            "name": "sourceClusterId",
+            "in": "query",
+            "description": "Source cluster ID (will be deleted)",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "targetClusterId",
+            "in": "query",
+            "description": "Target cluster ID (will receive content)",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          {
+            "name": "useSourcePlaylist",
+            "in": "query",
+            "description": "Whether to use source playlist",
+            "required": false,
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Clusters merged successfully.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Resource not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid operation.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
                 }
               }
             }
@@ -387,17 +2778,21 @@
     },
     "/api/buildings": {
       "get": {
-        "tags": ["building-controller"],
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Get all buildings",
+        "description": "Get all existing buildings.",
         "operationId": "getAllBuildings",
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "All nets returned.",
             "content": {
               "*/*": {
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/BuildingResponseDTO"
+                    "$ref": "#/components/schemas/BuildingDTO"
                   }
                 }
               }
@@ -406,80 +2801,127 @@
         }
       },
       "post": {
-        "tags": ["building-controller"],
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Create a building",
+        "description": "Create a new building.",
         "operationId": "createBuilding",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/BuildingCreateDTO" }
+              "schema": {
+                "$ref": "#/components/schemas/BuildingCreateDTO"
+              }
             }
           },
           "required": true
         },
         "responses": {
-          "200": {
-            "description": "OK",
+          "201": {
+            "description": "Building created.",
             "content": {
               "*/*": {
-                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
               }
             }
           }
         }
       }
     },
-    "/api/buildings/{id}/rooms/{roomId}": {
-      "post": {
-        "tags": ["building-controller"],
-        "operationId": "addRoomToBuilding",
+    "/api/buildings/{id}/rooms": {
+      "get": {
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Get rooms of a building",
+        "description": "Get rooms of a building.",
+        "operationId": "getRoomsByBuilding",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          },
-          {
-            "name": "roomId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "All rooms from the building returned.",
             "content": {
               "*/*": {
-                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomDTO"
+                  }
+                }
               }
             }
           }
         }
       },
-      "delete": {
-        "tags": ["building-controller"],
-        "operationId": "removeRoomFromBuilding",
+      "post": {
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Add existing room to building",
+        "description": "Add existing room to building.",
+        "operationId": "addNewRoomToBuilding",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          },
-          {
-            "name": "roomId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoomCreateDTO"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "200": {
-            "description": "OK",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
-                "schema": { "$ref": "#/components/schemas/BuildingResponseDTO" }
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Room added to building.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/BuildingDTO"
+                }
               }
             }
           }
@@ -488,7 +2930,9 @@
     },
     "/api/admin": {
       "get": {
-        "tags": ["Admin Controller"],
+        "tags": [
+          "Admin Controller"
+        ],
         "summary": "Get all Users ",
         "description": "Get all existing Users.",
         "operationId": "getAllUsers",
@@ -499,7 +2943,9 @@
               "*/*": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/UserxDTO" }
+                  "items": {
+                    "$ref": "#/components/schemas/UserxDTO"
+                  }
                 }
               }
             }
@@ -510,7 +2956,9 @@
               "*/*": {
                 "schema": {
                   "type": "array",
-                  "items": { "$ref": "#/components/schemas/UserxDTO" }
+                  "items": {
+                    "$ref": "#/components/schemas/UserxDTO"
+                  }
                 }
               }
             }
@@ -518,14 +2966,18 @@
         }
       },
       "post": {
-        "tags": ["Admin Controller"],
+        "tags": [
+          "Admin Controller"
+        ],
         "summary": "Create User",
         "description": "Create a new User.",
         "operationId": "createUser",
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UserxCreateDTO" }
+              "schema": {
+                "$ref": "#/components/schemas/UserxCreateDTO"
+              }
             }
           },
           "required": true
@@ -534,13 +2986,21 @@
           "201": {
             "description": "User created.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           },
           "409": {
             "description": "User already exists.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           }
         }
@@ -548,7 +3008,9 @@
     },
     "/api/admin/{id}": {
       "get": {
-        "tags": ["Admin Controller"],
+        "tags": [
+          "Admin Controller"
+        ],
         "summary": "Get a User",
         "description": "Get a User by id.",
         "operationId": "getUser",
@@ -558,26 +3020,39 @@
             "in": "path",
             "description": "The id of the User to get.",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
           "200": {
             "description": "The User found.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           },
           "404": {
             "description": "No User found.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           }
         }
       },
       "delete": {
-        "tags": ["Admin Controller"],
+        "tags": [
+          "Admin Controller"
+        ],
         "summary": "Delete User",
         "description": "Delete a User by id.",
         "operationId": "deleteUser",
@@ -587,16 +3062,25 @@
             "in": "path",
             "description": "The id of the User to delete.",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
-          "404": { "description": "User not found." },
-          "204": { "description": "User deleted." }
+          "404": {
+            "description": "User not found."
+          },
+          "204": {
+            "description": "User deleted."
+          }
         }
       },
       "patch": {
-        "tags": ["Admin Controller"],
+        "tags": [
+          "Admin Controller"
+        ],
         "summary": "Update User",
         "description": "Update a User by id.",
         "operationId": "updateUser",
@@ -606,13 +3090,18 @@
             "in": "path",
             "description": "The id of the User to update.",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "requestBody": {
           "content": {
             "application/json": {
-              "schema": { "$ref": "#/components/schemas/UserxDTO" }
+              "schema": {
+                "$ref": "#/components/schemas/UserxDTO"
+              }
             }
           },
           "required": true
@@ -621,13 +3110,21 @@
           "404": {
             "description": "User not found.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           },
           "200": {
             "description": "The updated User.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           }
         }
@@ -635,7 +3132,9 @@
     },
     "/api/users/me": {
       "get": {
-        "tags": ["userx-controller"],
+        "tags": [
+          "userx-controller"
+        ],
         "summary": "Get current user",
         "description": "Get the currently authenticated user.",
         "operationId": "getCurrentUser",
@@ -643,19 +3142,31 @@
           "401": {
             "description": "User not authenticated.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           },
           "403": {
             "description": "User not authorized.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           },
           "200": {
             "description": "The currently authenticated user.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/UserxDTO" } }
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
             }
           }
         }
@@ -663,106 +3174,100 @@
     },
     "/api/users/authenticated": {
       "get": {
-        "tags": ["userx-controller"],
+        "tags": [
+          "userx-controller"
+        ],
         "summary": "Check if user is authenticated",
         "description": "Check if the user is authenticated.",
         "operationId": "isAuthenticated",
         "responses": {
           "200": {
             "description": "OK",
-            "content": { "*/*": { "schema": { "type": "string" } } }
-          }
-        }
-      }
-    },
-    "/api/rooms/{id}": {
-      "get": {
-        "tags": ["room-controller"],
-        "operationId": "getRoom",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/RoomDTO" } }
+              "*/*": {
+                "schema": {
+                  "type": "string"
+                }
+              }
             }
           }
         }
       }
     },
-    "/api/rooms/{id}/toggle-night-mode": {
+    "/api/timedPlaybacks/by-net/{netId}": {
       "get": {
-        "tags": ["room-controller"],
-        "operationId": "toggleNightMode",
+        "tags": [
+          "TimedPlayback Controller"
+        ],
+        "summary": "Get timedPlayback of a net",
+        "description": "Get timedPlayback of a net.",
+        "operationId": "getTimedPlaybackByNet",
         "parameters": [
           {
-            "name": "id",
+            "name": "netId",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
           "200": {
-            "description": "OK",
+            "description": "All timedPlaybacks from the net returned.",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/RoomDTO" } }
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimedPlaybackDTO"
+                  }
+                }
+              }
             }
           }
         }
       }
     },
-    "/api/rooms/{id}/night-schedule": {
+    "/api/songs": {
       "get": {
-        "tags": ["room-controller"],
-        "operationId": "updateNightSchedule",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          },
-          {
-            "name": "roomDTO",
-            "in": "query",
-            "required": true,
-            "schema": { "$ref": "#/components/schemas/RoomDTO" }
-          }
+        "tags": [
+          "song-controller"
         ],
+        "operationId": "getAllSongs",
         "responses": {
           "200": {
             "description": "OK",
             "content": {
-              "*/*": { "schema": { "$ref": "#/components/schemas/RoomDTO" } }
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SongDTO"
+                  }
+                }
+              }
             }
           }
         }
       }
     },
-    "/api/playlists/{id}/songs/{songId}": {
-      "delete": {
-        "tags": ["playlist-controller"],
-        "operationId": "removeSongFromPlaylist",
+    "/api/songs/{id}": {
+      "get": {
+        "tags": [
+          "song-controller"
+        ],
+        "operationId": "getSong",
         "parameters": [
           {
             "name": "id",
             "in": "path",
             "required": true,
-            "schema": { "type": "integer", "format": "int64" }
-          },
-          {
-            "name": "songId",
-            "in": "path",
-            "required": true,
-            "schema": { "type": "integer", "format": "int64" }
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         ],
         "responses": {
@@ -770,7 +3275,399 @@
             "description": "OK",
             "content": {
               "*/*": {
-                "schema": { "$ref": "#/components/schemas/PlaylistResponseDTO" }
+                "schema": {
+                  "$ref": "#/components/schemas/SongDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "song-controller"
+        ],
+        "operationId": "deleteSong",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/api/songs/{id}/file": {
+      "get": {
+        "tags": [
+          "song-controller"
+        ],
+        "operationId": "getSongFile",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/sensorStations/by-raspberry/{raspberryId}": {
+      "get": {
+        "tags": [
+          "sensor-station-controller"
+        ],
+        "summary": "Get SensorStations by Raspberry id",
+        "description": "Get SensorStations by Raspberry id.",
+        "operationId": "getSensorStationsByRaspberry",
+        "parameters": [
+          {
+            "name": "raspberryId",
+            "in": "path",
+            "description": "ID of the Raspberry",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filtered SensorStations returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SensorStationDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/rooms/{id}/sensorStation": {
+      "get": {
+        "tags": [
+          "room-controller"
+        ],
+        "summary": "Get SensorStation of a Room",
+        "description": "Get the SensorStation of a Room.",
+        "operationId": "getSensorStation_1",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Room has no Sensorstation not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "SensorStation of the room.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/raspberries": {
+      "get": {
+        "tags": [
+          "raspberry-controller"
+        ],
+        "summary": "Get all raspberries",
+        "description": "Get all existing raspberries.",
+        "operationId": "getAllRaspberries",
+        "responses": {
+          "200": {
+            "description": "All raspberries returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RaspberryDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/raspberries/{id}/sync": {
+      "get": {
+        "tags": [
+          "raspberry-controller"
+        ],
+        "summary": "Get raspberry settings",
+        "description": "Get Settings to initialize raspberry pi.",
+        "operationId": "getRaspberrySettings",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Settings returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberrySyncDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Raspberry not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RaspberrySyncDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/nets/{id}/members": {
+      "get": {
+        "tags": [
+          "Net Controller"
+        ],
+        "summary": "Get net members by id",
+        "description": "Get net members by ID.",
+        "operationId": "getMembersOfNetById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The net members found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No net found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/{id}/raspberries": {
+      "get": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Get raspberries by cluster",
+        "description": "Get raspberries by cluster.",
+        "operationId": "getAllRaspberriesByCluster",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "description": "ID of the cluster",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "No cluster found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RaspberryDTO"
+                  }
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "All raspberries in cluster.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RaspberryDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/clusters/by-net/{netId}": {
+      "get": {
+        "tags": [
+          "Cluster Controller"
+        ],
+        "summary": "Get clusters by net",
+        "description": "Get clusters filtered by net ID.",
+        "operationId": "getClustersByNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "description": "ID of the net",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "404": {
+            "description": "Net not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClusterDTO"
+                  }
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Filtered clusters returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ClusterDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/buildings/by-net/{netId}": {
+      "get": {
+        "tags": [
+          "building-controller"
+        ],
+        "summary": "Get buildings by Net ID",
+        "operationId": "getBuildingsByNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "List of buildings returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/BuildingDTO"
+                  }
+                }
               }
             }
           }
@@ -780,211 +3677,567 @@
   },
   "components": {
     "schemas": {
-      "PlaylistCreateDTO": {
+      "LocalTime": {
         "type": "object",
         "properties": {
-          "name": { "type": "string" },
-          "description": { "type": "string" },
-          "state": { "type": "string", "enum": ["DRAFT", "PRIVATE", "PUBLIC"] }
+          "hour": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "minute": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "second": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nano": {
+            "type": "integer",
+            "format": "int32"
+          }
         }
       },
-      "PlaylistResponseDTO": {
+      "TimedPlaybackDTO": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "name": { "type": "string" },
-          "description": { "type": "string" },
-          "state": { "type": "string", "enum": ["DRAFT", "PRIVATE", "PUBLIC"] },
-          "songs": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "startTime": {
+            "$ref": "#/components/schemas/LocalTime"
+          },
+          "endTime": {
+            "$ref": "#/components/schemas/LocalTime"
+          },
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SensorStationDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "macAddress": {
+            "type": "string"
+          },
+          "raspberryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roomId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "ModeConfigDTO": {
+        "type": "object",
+        "properties": {
+          "timeout": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "eco": {
+            "type": "boolean"
+          },
+          "nightMode": {
+            "type": "boolean"
+          },
+          "nightStartTime": {
+            "$ref": "#/components/schemas/LocalTime"
+          },
+          "nightEndTime": {
+            "$ref": "#/components/schemas/LocalTime"
+          },
+          "assignedTimedPlaybacks": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/SongResponseDTO" }
-          }
-        }
-      },
-      "SongResponseDTO": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "name": { "type": "string" },
-          "artist": { "type": "string" },
-          "duration": { "type": "number", "format": "double" },
-          "path": { "type": "string" }
-        }
-      },
-      "NetCreateDTO": {
-        "required": ["type"],
-        "type": "object",
-        "properties": { "type": { "type": "string" } },
-        "discriminator": { "propertyName": "type" }
-      },
-      "NetDefaultCreateDTO": {
-        "required": ["name"],
-        "type": "object",
-        "allOf": [
-          { "$ref": "#/components/schemas/NetCreateDTO" },
-          { "type": "object", "properties": { "name": { "type": "string" } } }
-        ]
-      },
-      "NetEcoCreateDTO": {
-        "required": ["name"],
-        "type": "object",
-        "allOf": [
-          { "$ref": "#/components/schemas/NetCreateDTO" },
-          {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "timeout": { "type": "integer", "format": "int64" }
+            "items": {
+              "$ref": "#/components/schemas/TimedPlaybackDTO"
             }
-          }
-        ]
-      },
-      "NetTimedCreateDTO": {
-        "required": ["endTime", "name", "startTime"],
-        "type": "object",
-        "allOf": [
-          { "$ref": "#/components/schemas/NetCreateDTO" },
-          {
-            "type": "object",
-            "properties": {
-              "name": { "type": "string" },
-              "startTime": { "type": "string", "format": "date-time" },
-              "endTime": { "type": "string", "format": "date-time" },
-              "playlist": { "type": "string" }
-            }
-          }
-        ]
-      },
-      "NetDefaultResponseDTO": {
-        "type": "object",
-        "allOf": [
-          { "$ref": "#/components/schemas/NetResponseDTO" },
-          {
-            "type": "object",
-            "properties": {
-              "id": { "type": "integer", "format": "int64" },
-              "name": { "type": "string" }
-            }
-          }
-        ]
-      },
-      "NetEcoResponseDTO": {
-        "type": "object",
-        "allOf": [
-          { "$ref": "#/components/schemas/NetResponseDTO" },
-          {
-            "type": "object",
-            "properties": {
-              "id": { "type": "integer", "format": "int64" },
-              "name": { "type": "string" },
-              "timeout": { "type": "integer", "format": "int64" }
-            }
-          }
-        ]
-      },
-      "NetResponseDTO": {
-        "required": ["type"],
-        "type": "object",
-        "properties": { "type": { "type": "string" } },
-        "discriminator": { "propertyName": "type" }
-      },
-      "NetTimedResponseDTO": {
-        "type": "object",
-        "allOf": [
-          { "$ref": "#/components/schemas/NetResponseDTO" },
-          {
-            "type": "object",
-            "properties": {
-              "id": { "type": "integer", "format": "int64" },
-              "name": { "type": "string" },
-              "startTime": { "type": "string", "format": "date-time" },
-              "endTime": { "type": "string", "format": "date-time" },
-              "playlistName": { "type": "string" }
-            }
-          }
-        ]
-      },
-      "BuildingCreateDTO": {
-        "type": "object",
-        "properties": { "address": { "type": "string" } }
-      },
-      "BuildingResponseDTO": {
-        "type": "object",
-        "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "address": { "type": "string" },
-          "rooms": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/RoomDTO" }
           }
         }
       },
       "RoomDTO": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "nightModeEnabled": { "type": "boolean" },
-          "nightStartTime": { "type": "string", "format": "date-time" },
-          "nightEndTime": { "type": "string", "format": "date-time" }
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buildingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "modeConfig": {
+            "$ref": "#/components/schemas/ModeConfigDTO"
+          }
+        }
+      },
+      "RaspberryDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "clusterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "ipAddress": {
+            "type": "string"
+          },
+          "sensorstation": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SensorStationDTO"
+            }
+          }
+        }
+      },
+      "PlaylistDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "isOwnedByUser": {
+            "type": "boolean"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PRIVATE",
+              "PUBLIC"
+            ]
+          },
+          "songs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SongDTO"
+            }
+          }
+        }
+      },
+      "SongDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "title": {
+            "type": "string"
+          },
+          "artist": {
+            "type": "string"
+          },
+          "duration": {
+            "type": "number",
+            "format": "double"
+          },
+          "path": {
+            "type": "string"
+          },
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "userId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NetDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "modeConfig": {
+            "$ref": "#/components/schemas/ModeConfigDTO"
+          },
+          "defaultPlaylist": {
+            "$ref": "#/components/schemas/PlaylistDTO"
+          },
+          "currentPlaylist": {
+            "$ref": "#/components/schemas/PlaylistDTO"
+          }
+        }
+      },
+      "ClusterDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "netId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "defaultPlaylist": {
+            "$ref": "#/components/schemas/PlaylistDTO"
+          },
+          "currentPlaylist": {
+            "$ref": "#/components/schemas/PlaylistDTO"
+          },
+          "raspberryIds": {
+            "uniqueItems": true,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
+          },
+          "modeConfig": {
+            "$ref": "#/components/schemas/ModeConfigDTO"
+          }
+        }
+      },
+      "BuildingDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "netId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomDTO"
+            }
+          }
         }
       },
       "LoginRequestDTO": {
         "type": "object",
         "properties": {
-          "username": { "type": "string" },
-          "password": { "type": "string" }
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          }
         }
       },
       "LoginResponseDTO": {
         "type": "object",
-        "properties": { "bearerToken": { "type": "string" } }
-      },
-      "SongReferenceDTO": {
-        "required": ["songId"],
-        "type": "object",
-        "properties": { "songId": { "type": "integer", "format": "int64" } }
-      },
-      "UserxCreateDTO": {
-        "type": "object",
         "properties": {
-          "username": { "type": "string" },
-          "password": { "type": "string" },
-          "firstName": { "type": "string" },
-          "lastName": { "type": "string" },
-          "email": { "type": "string" },
-          "phone": { "type": "string" },
-          "enabled": { "type": "boolean" },
-          "roles": {
-            "type": "array",
-            "items": { "$ref": "#/components/schemas/UserxRole" }
+          "bearerToken": {
+            "type": "string"
           }
         }
       },
-      "UserxRole": {
-        "type": "string",
-        "description": "Enumeration of available user roles.",
-        "enum": ["SYSTEM_ADMIN", "NET_ADMIN", "NET_USER"]
+      "TimedPlaybackCreateDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "netId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "startTime": {
+            "$ref": "#/components/schemas/LocalTime"
+          },
+          "endTime": {
+            "$ref": "#/components/schemas/LocalTime"
+          },
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "SensorStationCreateDTO": {
+        "type": "object",
+        "properties": {
+          "macAddress": {
+            "type": "string"
+          },
+          "raspberryId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "roomId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "PlaylistCreateDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "state": {
+            "type": "string",
+            "enum": [
+              "DRAFT",
+              "PRIVATE",
+              "PUBLIC"
+            ]
+          }
+        }
+      },
+      "NetCreateDTO": {
+        "required": [
+          "defaultPlaylistId",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "defaultPlaylistId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "NetWithMembersDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "members": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserxDTO"
+            }
+          }
+        }
       },
       "UserxDTO": {
         "type": "object",
         "properties": {
-          "id": { "type": "integer", "format": "int64" },
-          "createdBy": { "type": "integer", "format": "int64" },
-          "createDate": { "type": "string", "format": "date-time" },
-          "updatedBy": { "type": "integer", "format": "int64" },
-          "updateDate": { "type": "string", "format": "date-time" },
-          "username": { "type": "string" },
-          "firstName": { "type": "string" },
-          "lastName": { "type": "string" },
-          "email": { "type": "string" },
-          "phone": { "type": "string" },
-          "enabled": { "type": "boolean" },
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createdBy": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "createDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updatedBy": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "updateDate": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "username": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
           "roles": {
             "type": "array",
-            "items": { "$ref": "#/components/schemas/UserxRole" }
+            "items": {
+              "$ref": "#/components/schemas/UserxRole"
+            }
           }
         },
         "description": "The User to update."
+      },
+      "UserxRole": {
+        "type": "string",
+        "description": "Enumeration of available user roles.",
+        "enum": [
+          "SYSTEM_ADMIN",
+          "NET_ADMIN",
+          "NET_USER"
+        ]
+      },
+      "ClusterCreateDTO": {
+        "required": [
+          "name",
+          "netId",
+          "playlistId"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "netId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "playlistId": {
+            "type": "integer",
+            "format": "int64"
+          }
+        }
+      },
+      "RaspberryCreateDTO": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string"
+          }
+        }
+      },
+      "BuildingCreateDTO": {
+        "type": "object",
+        "properties": {
+          "netId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "address": {
+            "type": "string"
+          }
+        }
+      },
+      "RoomCreateDTO": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          }
+        }
+      },
+      "UserxCreateDTO": {
+        "type": "object",
+        "properties": {
+          "username": {
+            "type": "string"
+          },
+          "password": {
+            "type": "string"
+          },
+          "firstName": {
+            "type": "string"
+          },
+          "lastName": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "roles": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/UserxRole"
+            }
+          }
+        }
+      },
+      "RaspberrySyncDTO": {
+        "type": "object",
+        "properties": {
+          "clusterId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "rooms": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/RoomDTO"
+            }
+          },
+          "defaultPlaylist": {
+            "$ref": "#/components/schemas/PlaylistDTO"
+          },
+          "currentPlaylist": {
+            "$ref": "#/components/schemas/PlaylistDTO"
+          }
+        }
       }
     }
   }

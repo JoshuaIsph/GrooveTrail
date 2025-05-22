@@ -32,6 +32,11 @@ int lastMotionState = LOW; // Speichert den letzten Zustand des PIR-Sensors
 String currentSongTitle = ""; // Variable zum Speichern des aktuellen Songtitels
 String currentInfoMessage = ""; // Variable zum Speichern der aktuellen Nachricht
 rgb_lcd lcd;
+unsigned long lastButtonPressTime = 0;
+bool waitingForResponse = false;
+
+void startBLE();
+
 
 void setup() {
     Serial.begin(9600);
@@ -60,12 +65,11 @@ void setup() {
 
     bleService.addCharacteristic(motionCharacteristic);
     bleService.addCharacteristic(buttonCharacteristic);
-    bleService.addCharacteristic(songTitleCharacteristic); 
+    bleService.addCharacteristic(songTitleCharacteristic);
     bleService.addCharacteristic(infoCharacteristic);
     BLE.addService(bleService);
 
-    BLE.advertise();
-    Serial.println("BLE gestartet, warte auf Verbindung...");
+    startBLE();
 }
 
 void loop() {
@@ -73,6 +77,8 @@ void loop() {
 
     if (central) {
         Serial.println("Raspberry Pi verbunden!");
+        lcd.setCursor(0, 1);
+        lcd.print("connected succesfully  ");
 
         while (central.connected()) {
             // Prüfe auf neuen Songtitel
@@ -87,6 +93,8 @@ void loop() {
                 String displayText = currentSongTitle.substring(0, 16);
                 while (displayText.length() < 16) displayText += " "; // Mit Leerzeichen auffüllen
                 lcd.print(displayText);
+
+                waitingForResponse = false; // Empfang erfolgt -> kein Fehler
             }
 
             // Prüfe, ob eine Nachricht an die INFO_UUID gesendet wurde
@@ -101,6 +109,8 @@ void loop() {
                 String displayMessage = currentInfoMessage.substring(0, 16); // Zeige nur 16 Zeichen
                 while (displayMessage.length() < 16) displayMessage += " "; // Mit Leerzeichen auffüllen
                 lcd.print(displayMessage);  // Nachricht anzeigen
+
+                waitingForResponse = false; // Empfang erfolgt -> kein Fehler
             }
 
             // PIR-Sensor Status nur bei Änderung senden
@@ -116,32 +126,61 @@ void loop() {
             if (digitalRead(BUTTON_PLAY) == LOW) {
                 buttonCharacteristic.writeValue(1);
                 Serial.println("Play gedrückt");
+                lastButtonPressTime = millis();
+                waitingForResponse = true;
                 delay(1000); // Debounce-Time
             }
             if (digitalRead(BUTTON_STOP) == LOW) {
                 buttonCharacteristic.writeValue(2);
                 Serial.println("Stop gedrückt");
-                delay(1000); // Debounce-Time
+                lastButtonPressTime = millis();
+                waitingForResponse = true;
+                delay(1000);
             }
             if (digitalRead(BUTTON_SKIP) == LOW) {
                 buttonCharacteristic.writeValue(3);
                 Serial.println("Skip gedrückt");
-                delay(1000); // Debounce-Time
+                lastButtonPressTime = millis();
+                waitingForResponse = true;
+                delay(1000);
             }
             if (digitalRead(BUTTON_MODI) == LOW) {
                 buttonCharacteristic.writeValue(4);
                 Serial.println("Info gedrückt");
-                delay(1000); // Debounce-Time
+                lastButtonPressTime = millis();
+                waitingForResponse = true;
+                delay(1000);
             }
             if (digitalRead(BUTTON_NIGHTMODE) == LOW) {
                 buttonCharacteristic.writeValue(5);
                 Serial.println("Toggle Nightmode gedrückt");
-                delay(1000); // Debounce-Time
+                lastButtonPressTime = millis();
+                waitingForResponse = true;
+                delay(1000);
             }
-            
+            // Wenn nach Button-Druck keine Reaktion kommt
+            if (waitingForResponse && millis() - lastButtonPressTime > 5000) {
+                lcd.setCursor(0, 0);
+                lcd.print("             ");
+
+                lcd.setCursor(0, 1);
+                lcd.print("reconnecting....    ");
+                waitingForResponse = false; // Fehler wurde bereits gemeldet
+                startBLE();
+            }
             delay(100);
         }
 
         Serial.println("Raspberry Pi getrennt!");
+        lcd.setCursor(0, 1);
+        lcd.print("connection lost");
+        lcd.setCursor(0, 0);
+        lcd.clear();
     }
+}
+
+void startBLE(){
+  BLE.advertise();
+  lcd.setCursor(0, 1);
+  lcd.print("waiting for conn......");
 }

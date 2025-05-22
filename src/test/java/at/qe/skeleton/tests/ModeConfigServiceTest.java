@@ -1,0 +1,180 @@
+package at.qe.skeleton.tests;
+
+import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.*;
+import at.qe.skeleton.repositories.NetRepository;
+import at.qe.skeleton.repositories.PlaylistRepository;
+import at.qe.skeleton.repositories.TimedPlaybackRepository;
+import at.qe.skeleton.services.*;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalTime;
+import java.util.*;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+@SpringBootTest
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
+public class ModeConfigServiceTest {
+
+    @Autowired
+    private TimedPlaybackService timeframeService;
+
+    private static final String TIMED_NAME = "timed";
+    @Autowired
+    private TimedPlaybackRepository timedPlaybackRepository;
+    @Autowired
+    private NetRepository netRepository;
+    @Autowired
+    private ModeConfigService modeConfigService;
+    @Autowired
+    private PlaylistService playlistService;
+    @Autowired
+    private UserxService userxService;
+    @Autowired
+    private NetService netService;
+
+    private final String START_TIME = "10:00";
+    private final String END_TIME = "12:00";
+
+    private ModeConfig testConfig;
+    @Autowired
+    private PlaylistRepository playlistRepository;
+
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
+    Net createNet(String name, ModeConfig modeConfig) {
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        return netService.saveNet(net);
+    }
+
+    ModeConfig createModeConfig(boolean eco, boolean night, int timeout, List<TimedPlayback> timed, LocalTime nightStartTime, LocalTime nightEndTime) {
+        ModeConfig config = new ModeConfig();
+        config.setEco(eco);
+        config.setNightMode(night);
+        config.setEcoTimeout(timeout);
+        config.setNightStartTime(nightStartTime);
+        config.setNightEndTime(nightEndTime);
+        config.setAssignedTimedPlaybacks(timed);
+        return modeConfigService.saveModeConfig(config);
+    }
+
+    TimedPlayback createTimedPlayback(String name, LocalTime startTime, LocalTime endTime) {
+        TimedPlayback timedPlayback = new TimedPlayback();
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
+        timedPlayback.setName(name);
+        timedPlayback.setStartTime(startTime);
+        timedPlayback.setEndTime(endTime);
+        timedPlayback.setPlaylist(createPlaylist("Test Playlist", "Test Playlist Desc", State.PUBLIC));
+        return timeframeService.saveTimedPlayback(timedPlayback);
+    }
+
+    @BeforeEach
+    void setup() {
+        netRepository.findAll().forEach(net -> netRepository.delete(net));
+        timedPlaybackRepository.findAll().forEach(timeframe -> timedPlaybackRepository.delete(timeframe));
+
+        testConfig = createModeConfig(false, false, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+    }
+
+    @Test
+    void testGetModeConfig() {
+        ModeConfig result = modeConfigService.getModeConfig(testConfig.getId());
+        assertEquals(result.getId(), testConfig.getId());
+    }
+
+    @Test
+    void testGetModeConfigDoesNotExist() {
+        assertThrows(EntityNotFoundException.class, () -> modeConfigService.getModeConfig(9999L),
+                "ModeConfig with id 9999 should not exist");
+    }
+
+    @Test
+    void testSaveModeConfig() {
+        ModeConfig saved = modeConfigService.saveModeConfig(testConfig);
+        assertEquals(saved.getId(), testConfig.getId());
+        assertEquals(saved.isNightMode(), testConfig.isNightMode());
+        assertEquals(saved.isEco(), testConfig.isEco());
+        assertEquals(saved.getEcoTimeout(), testConfig.getEcoTimeout());
+        assertEquals(saved.getNightStartTime(), testConfig.getNightStartTime());
+        assertEquals(saved.getNightEndTime(), testConfig.getNightEndTime());
+        assertEquals(saved.getAssignedTimedPlaybacks().size(), testConfig.getAssignedTimedPlaybacks().size());
+    }
+
+    @Test
+    void testSaveModeConfigNightValidationThrows() {
+        assertThrows(InvalidEntityException.class,
+                () -> modeConfigService.saveModeConfig(createModeConfig(false, true, 100, new ArrayList<>(), null, LocalTime.parse(END_TIME))),
+                "ModeConfig with Nightmode active, but no start time should throw exception");
+        assertThrows(InvalidEntityException.class,
+                () -> modeConfigService.saveModeConfig(createModeConfig(false, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME), null)),
+                "ModeConfig with Nightmode active, but no end time should throw exception");
+    }
+
+    @Test
+    void testUpdateModeConfig() {
+        ModeConfig newConfig = createModeConfig(true, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        ModeConfig updated = modeConfigService.updateModeConfig(testConfig, newConfig);
+
+        assertEquals(updated.isNightMode(), newConfig.isNightMode());
+        assertEquals(updated.isEco(), newConfig.isEco());
+        assertEquals(newConfig.getEcoTimeout(), updated.getEcoTimeout());
+        assertEquals(newConfig.getNightStartTime(), updated.getNightStartTime());
+        assertEquals(newConfig.getNightEndTime(), updated.getNightEndTime());
+        assertEquals(newConfig.getAssignedTimedPlaybacks().size(), updated.getAssignedTimedPlaybacks().size());
+    }
+
+    @Test
+    @Transactional
+    void testAssignTimedPlaybacksToModeConfig() {
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
+        assertEquals(1, testConfig.getAssignedTimedPlaybacks().size());
+        assertEquals(testConfig.getAssignedTimedPlaybacks().getFirst().getId(), timed.getId());
+    }
+
+    @Test
+    @Transactional
+    void testAssignAlreadyAssignedTimedPlaybacksToModeConfig() {
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
+        assertThrows(InvalidEntityException.class,
+                () -> modeConfigService.assignTimedPlayback(testConfig.getId(), timed),
+        "Trying to assign a timed playback to a mode config that already has one assigned should throw exception");
+    }
+
+    @Test
+    @Transactional
+    void testUnassignTimedPlaybackFromModeConfig() {
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
+        modeConfigService.unassignTimedPlayback(testConfig.getId(), timed);
+        assertEquals(0, testConfig.getAssignedTimedPlaybacks().size());
+    }
+
+    @Test
+    @Transactional
+    void testUnassignNonAssignedTimedPlaybackFromModeConfig() {
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        assertThrows(InvalidEntityException.class,
+                () -> modeConfigService.unassignTimedPlayback(testConfig.getId(), timed),
+        "Trying to unassign a timed playback from a mode config that is not assigned should throw exception");
+    }
+}

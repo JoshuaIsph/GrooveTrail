@@ -1,11 +1,22 @@
 package at.qe.skeleton.controllers;
 
+import at.qe.skeleton.dtos.BuildingDTO;
+import at.qe.skeleton.dtos.NetDTO;
 import at.qe.skeleton.dtos.RoomDTO;
+import at.qe.skeleton.dtos.SensorStationDTO;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.RoomMapper;
+import at.qe.skeleton.mappers.SensorStationMapper;
+import at.qe.skeleton.model.Building;
 import at.qe.skeleton.model.Room;
+import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.services.RoomService;
-import jakarta.persistence.EntityNotFoundException;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,53 +28,60 @@ public class RoomController {
 
     private final RoomService roomService;
     private final RoomMapper roomMapper;
+    private final SensorStationMapper sensorStationMapper;
 
     @Autowired
-    public RoomController(RoomService roomService, RoomMapper roomMapper) {
+    public RoomController(RoomService roomService, RoomMapper roomMapper, SensorStationMapper sensorStationMapper) {
         this.roomService = roomService;
         this.roomMapper = roomMapper;
+        this.sensorStationMapper = sensorStationMapper;
     }
 
+    @ApiResponse(responseCode = "200", description = "Room found.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Room not found.")
     @GetMapping("/{id}")
     public ResponseEntity<RoomDTO> getRoom(@PathVariable Long id) {
-        Optional<Room> existingRoom = roomService.loadRoom(id);
-        if(existingRoom.isPresent()) {
-            return ResponseEntity.ok(roomMapper.mapTo(existingRoom.get()));
-        } else {
-            return ResponseEntity.notFound().build();
-        }
-
+        Room existingRoom = roomService.getRoom(id);
+        return ResponseEntity.ok(roomMapper.mapTo(existingRoom));
     }
 
-    @GetMapping("/{id}/toggle-night-mode")
-    public ResponseEntity<RoomDTO> toggleNightMode(@PathVariable Long id) {
-        Room updatedRoom = roomService.toggleNightMode(id);
-        return ResponseEntity.ok(roomMapper.mapTo(updatedRoom));
+    @Operation(summary = "Get SensorStation of a Room", description = "Get the SensorStation of a Room.")
+    @ApiResponse(responseCode = "200", description = "SensorStation of the room.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Room has no Sensorstation not found.")
+    @GetMapping("/{id}/sensorStation")
+    public ResponseEntity<SensorStationDTO> getSensorStation(@PathVariable Long id) {
+        SensorStation station = roomService.getSensorStationOfRoom(id);
+        return ResponseEntity.ok(sensorStationMapper.mapTo(station));
     }
 
-    @GetMapping("/{id}/nightmode-status")
-    public ResponseEntity<RoomDTO> getNightModeStatus(@PathVariable Long id) {
-        Room room = roomService.getNightModeStatus(id);
-        return ResponseEntity.ok(roomMapper.mapTo(room));
+    @Operation(summary = "Update a room", description = "Update an existing room.")
+    @ApiResponse(responseCode = "200", description = "Room updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Room not found.")
+    @PutMapping("/{id}")
+    public ResponseEntity<RoomDTO> updateRoom(@PathVariable Long id, @RequestBody @Valid RoomDTO dto) {
+        Room updated = roomService.updateRoom(id, roomMapper.mapFrom(dto));
+        return ResponseEntity.ok(roomMapper.mapTo(updated));
     }
 
-
-    @GetMapping("/{id}/night-schedule")
-    public ResponseEntity<RoomDTO> getNightSchedule(@PathVariable Long id) {
-        Room room = roomService.getNightSchedule(id);
-        return ResponseEntity.ok(roomMapper.mapTo(room));
+    @Operation(summary = "Delete a room", description = "Delete a room by ID.")
+    @ApiResponse(responseCode = "204", description = "Room deleted.")
+    @ApiResponse(responseCode = "404", description = "No room found.")
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
+        roomService.deleteRoom(id);
+        return ResponseEntity.noContent().build();
     }
 
+    @ExceptionHandler(InvalidEntityException.class)
+    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
 
-//    @GetMapping("/{id}/night-schedule")
-//    public ResponseEntity<RoomDTO> updateNightSchedule(
-//            @PathVariable Long id,
-//            @RequestBody RoomDTO roomDTO) {
-//        Room updatedRoom = roomService.updateNightSchedule(
-//                id,
-//                roomDTO.nightStartTime(),
-//                roomDTO.nightEndTime()
-//        );
-//        return ResponseEntity.ok(roomMapper.mapTo(updatedRoom));
-//    }
+    @ExceptionHandler(at.qe.skeleton.exceptions.EntityNotFoundException.class)
+    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
 }

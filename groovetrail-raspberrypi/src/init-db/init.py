@@ -1,165 +1,256 @@
-import yaml
+# =========================
+# Imports and Dependencies
+# =========================
 import os
+import requests
+import time
+import sys
+import logging
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.exc import SQLAlchemyError
 from models import (
     Base,
-    Speaker,
     Cluster,
-    Room,
     Playlist,
     Song,
     TimedPlayback,
+    Room,
     NightMode,
     EcoMode,
-    DefaultMode,
-    SensorStation,
 )
-
-# Load configuration from conf.yml
-def load_config():
-    # Get the path to the conf.yml file located in /app/conf/
-    config_path = os.path.join(os.path.dirname(__file__), 'conf', 'conf.yaml')
+from datetime import datetime, date, timedelta
 
 
-    with open(config_path, 'r') as f:
-        return yaml.safe_load(f)
-    
-# Insert all speakers from the YAML configuration into the database
-def load_speakers_config(session, config):
-    # Get the list of speakers from the YAML
-    speakers = config.get("speakers", [])
+# =========================
+# Logging Setup
+# =========================
+LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"
 
-    if not speakers:
-        print("[!] No speakers found in the configuration.")
-        return
+if LOG_TO_FILE:
+    logging.basicConfig(
+        filename="/var/log/groovetrail/groovetrail.log",
+        level=logging.INFO,
+        format='[db_init] %(asctime)s - %(levelname)s - %(message)s',
+    )
 
-    for speaker_data in speakers:
-        mac_address = speaker_data.get("mac", "")
-        name = speaker_data.get("name", "")
+    class PrintLogger:
+        def __init__(self, logger):
+            self.logger = logger
 
-        if not mac_address or not name:
-            print("[!] Skipping invalid speaker entry (missing MAC or name).")
-            continue
+        def write(self, message):
+            if message.strip():
+                self.logger.info(message.strip())
 
-        # Check if a speaker with the same MAC address already exists
-        existing_speaker = session.query(Speaker).filter_by(bluetooth_mac_address=mac_address).first()
+        def flush(self):
+            pass
 
-        if existing_speaker:
-            print(f"[!] Speaker '{name}' with MAC '{mac_address}' already exists in the database.")
-            continue
+    sys.stdout = PrintLogger(logging.getLogger())
+    sys.stderr = PrintLogger(logging.getLogger())
 
-        # Create a new Speaker entry
-        speaker = Speaker(
-            name=name,
-            room_id=None,  # Room association can be updated later
-            bluetooth_mac_address=mac_address,
-        )
+# =========================
+# Environment Variables
+# =========================
+API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
-        session.add(speaker)
-        print(f"[+] Added speaker '{name}' with MAC '{mac_address}' to the database.")
-
-    session.commit()
-    print("[✓] All speakers from the configuration have been loaded into the database.")
-
-
-
-# Initialize Database
+# =========================
+# Database Initialization
+# =========================
 def init_db():
-    # Database URL from environment variable (replace with your actual DB URL)
-    database_url = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
-    engine = create_engine(database_url)
+    engine = create_engine(DATABASE_URL)
     Base.metadata.create_all(bind=engine)
     return engine
 
+# =========================
+# Data Fetching
+# =========================
+def fetch_data_from_webserver():
+    try:
+        print(f"Fetching data from {API_SYNC_ENDPOINT}...")
+        response = requests.get(f"{API_SYNC_ENDPOINT}/sync", timeout=10)
+        response.raise_for_status()
+        print("Data successfully fetched from the web server.")
+        return response.json()
+    except requests.RequestException as e:
+        print(f"Error connecting to the web server: {e}")
+        return None
+
+# =========================
+# Data Persistence
+# =========================
+
+def save_cluster_data_to_database(session, data):
+    data = data.get("response")
+    try:
+        if "clusterId" not in data:
+            raise ValueError("Invalid data format. Missing 'clusterId'.")
+
+        cluster = Cluster(id=data["clusterId"], mode=data.get("clusterMode"))
+        session.merge(cluster)
+        print("Cluster data merged into the database.")
+
+        handle_playlist_sync(session, data.get("defaultPlaylist"), default=True)
+        handle_playlist_sync(session, data.get("currentPlaylist"), default=False)
+
+        rooms = data.get("rooms", [])
+        for room_data in rooms:
+            handle_room_config(session, room_data)
+
+        session.commit()
+        print("Cluster data successfully saved to the database.")
+
+    except Exception as e:
+        session.rollback()
+        print(f"Error saving cluster data to the database: {e}")
+        raise
+
+def handle_playlist_sync(session, playlist_data, default=False):
+    if not playlist_data:
+        print(f"{'Default' if default else 'Current'} Playlist not provided.")
+        return
+
+    playlist_id = playlist_data["id"]
+    print(f"Fetching {'default' if default else 'current'} playlist {playlist_id}...")
+    response = requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+
+    if response.status_code != 200:
+        print(f"Failed to fetch playlist {playlist_id}: {response.status_code}")
+        return
+
+    for _ in range(5):
+        session.expire_all()
+        playlist = session.get(Playlist, playlist_id)
+        if playlist:
+            break
+        time.sleep(1)
+
+    if playlist and default:
+        playlist.default = True
+        session.add(playlist)
+        session.commit()
+        print(f"Set playlist {playlist_id} as default in the database.")
+    elif not playlist:
+        print(f"{'Default' if default else 'Current'} Playlist {playlist_id} not found after sync.")
+
+def handle_room_config(session, room_data):
+    room_id = room_data["id"]
+    room_name = room_data.get("name", f"Room {room_id}")
+
+    room = session.get(Room, room_id)
+    if not room:
+        room = Room(id=room_id, name=room_name)
+        session.add(room)
+    else:
+        room.name = room_name
+
+    mode_config = room_data.get("modeConfig", {})
+    if not mode_config:
+        return
+
+    print(f"Processing room {room_id} with modeConfig: {mode_config}")
+
+    # Eco Mode
+    eco_status = mode_config.get("eco", False)
+    eco_mode = session.query(EcoMode).filter_by(room_id=room_id).first() or EcoMode(room_id=room_id)
+    eco_mode.status = eco_status
+    session.merge(eco_mode)
+
+    # Night Mode
+    night_mode_status = mode_config.get("nightMode", False)
+    night_start = mode_config.get("nightStartTime")
+    night_end = mode_config.get("nightEndTime")
+
+    try:
+        start_time = datetime.strptime(night_start, "%H:%M:%S").time() if night_start else None
+        end_time = datetime.strptime(night_end, "%H:%M:%S").time() if night_end else None
+    except ValueError as ve:
+        print(f"Invalid night mode time for room {room_id}: {ve}")
+        start_time, end_time = None, None
+
+    night_mode = session.query(NightMode).filter_by(room_id=room_id).first() or NightMode(room_id=room_id)
+    night_mode.status = night_mode_status
+    night_mode.start_time = start_time
+    night_mode.end_time = end_time
+    session.merge(night_mode)
+
+    # Timed Playbacks
+    for tp in mode_config.get("assignedTimedPlaybacks", []):
+        try:
+            start = datetime.combine(date.today(), datetime.strptime(tp["startTime"], "%H:%M:%S").time()) if tp.get("startTime") else None
+            end = datetime.combine(date.today(), datetime.strptime(tp["endTime"], "%H:%M:%S").time()) if tp.get("endTime") else None
+            if start and end and end <= start:
+                end += timedelta(days=1)
+        except ValueError as ve:
+            print(f"Invalid time format in TimedPlayback {tp['id']}: {ve}")
+            continue
+
+        tp_obj = TimedPlayback(
+            id=tp["id"],
+            start_time=start,
+            end_time=end,
+            room_id=room_id,
+            playlist_id=tp["playlistId"]
+        )
+        session.merge(tp_obj)
+
+        try:
+            requests.post(f"{SCHEDULE_URL}/{tp['id']}")
+            if response.status_code == 200:
+                print(f"Scheduled TimedPlayback {tp['id']}")
+            else:
+                print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+        except Exception as e:
+            print(f"Error while scheduling playback {tp['id']}: {e}")
+
+# =========================
+# Initialization Routine
+# =========================
+def initialize_app(retry_delay=10, max_retries=5, sync_interval=300):
+    try:
+        engine = init_db()
+        Session = sessionmaker(bind=engine)
+
+        # Initial retry-based fetch
+        retries = 0
+        data = None
 
 
-# Add mock data to the databasedel
-def populate_mock_data(session):
-    # --- Cluster ---
-    cluster = Cluster(name="Main Cluster")
-    session.add(cluster)
+        while retries < max_retries:
+            data = fetch_data_from_webserver()
+            if data:
+                with Session() as session:
+                    save_cluster_data_to_database(session, data)
+                break
+            retries += 1
+            print(f"Retrying in {retry_delay} seconds... ({retries}/{max_retries})")
+            time.sleep(retry_delay)
 
-    # --- Rooms ---
-    room1 = Room(name="Living Room", cluster=cluster)
-    room2 = Room(name="Bedroom", cluster=cluster)
-    session.add_all([room1, room2])
+        if not data:
+            print("No data fetched after retries. Proceeding with periodic syncs anyway.")
 
-    # --- Songs ---
-    song1 = Song(title="Song A", artist="Artist X", duration_seconds=210)
-    song2 = Song(title="Song B", artist="Artist Y", duration_seconds=180)
-    song3 = Song(title="Song C", artist="Artist Z", duration_seconds=240)
-    session.add_all([song1, song2, song3])
+        # Periodic sync every `sync_interval` seconds (5 minutes)
+        while True:
+            print("Waiting for 5 minutes before next sync...")
+            time.sleep(sync_interval)
+            print("Performing periodic sync...")
 
-    # --- Playlist ---
-    playlist = Playlist(name="Morning Playlist", songs=[song1, song2])
-    session.add(playlist)
+            try:
+                data = fetch_data_from_webserver()
+                if data:
+                    with Session() as session:
+                        save_cluster_data_to_database(session, data)
+                else:
+                    print("No data fetched in periodic sync.")
+            except Exception as e:
+                print(f"Periodic sync failed: {e}")
 
-    # --- TimedPlayback ---
-    timed_playback = TimedPlayback(
-        start_time="07:00",
-        end_time="08:00",
-        room=room1,
-        playlist=playlist
-    )
-    session.add(timed_playback)
+    except Exception as e:
+        print(f"Initialization failed: {e}")
 
-    # --- NightMode ---
-    night_mode = NightMode(
-        start_time="22:00",
-        end_time="06:00",
-        status=True,
-        room=room2
-    )
-    session.add(night_mode)
-
-    # --- EcoMode ---
-    eco_mode = EcoMode(status=True)
-    session.add(eco_mode)
-
-    # --- DefaultMode ---
-    default_mode = DefaultMode(status=True)
-    session.add(default_mode)
-
-    # --- Speakers ---
-    speaker = Speaker(
-        name="Mock Speaker",
-        bluetooth_mac_address="00:11:22:33:44:55",
-        room=room1
-    )
-    session.add(speaker)
-
-    # --- SensorStation ---
-    sensor_station = SensorStation(
-        sensor_type="Temperature",
-        status=True,
-        room=room1,
-        speaker=speaker
-    )
-    session.add(sensor_station)
-
-    session.commit()
-    print("Mock data successfully inserted into the database.")
-
-
-# Main Initialization Function
-def initialize_app():
-    # Load the configuration
-    config = load_config()
-
-    # Initialize the database
-    engine = init_db()
-    Session = sessionmaker(bind=engine)
-    session = Session()
-
-    # Load Bluetooth configuration into the database
-    load_speakers_config(session, config)
-
-    # Populate with mock data 
-    #Can be commented out not to load new on container restart !!!!!!
-    populate_mock_data(session)
-
-
-
+# =========================
+# Entry Point
+# =========================
 if __name__ == "__main__":
     initialize_app()

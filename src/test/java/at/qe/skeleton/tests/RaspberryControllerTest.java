@@ -42,7 +42,7 @@ public class RaspberryControllerTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-    private static final String BASE_URL = "/api/raspis";
+    private static final String BASE_URL = "/api/raspberries";
     private static final String NAME_PL_DEFAULT = "Default Playlist";
     private static final String NAME_PL_CURRENT = "Current Playlist";
     private static final String DESC_PL_DEFAULT = "Default Playlist Description";
@@ -73,6 +73,9 @@ public class RaspberryControllerTest {
 
         Net net = new Net();
         net.setName("Test Net");
+        net.setModeConfig(new ModeConfig());
+        net.setIsPlaying(true);
+        net.setDefaultPlaylist(createPlaylist(NAME_PL_DEFAULT, DESC_PL_DEFAULT));
         net = netRepository.save(net);
 
         Playlist defaultPlaylist = createPlaylist(NAME_PL_DEFAULT, DESC_PL_DEFAULT);
@@ -90,7 +93,6 @@ public class RaspberryControllerTest {
 
         Raspberry raspberry = new Raspberry();
         raspberry.setCluster(cluster);
-        raspberry.setWebAppLp(1);
         raspberry.setAddress("127.0.0.1");
         raspberry = raspberryRepository.save(raspberry);
         raspberryId = raspberry.getId();
@@ -101,8 +103,6 @@ public class RaspberryControllerTest {
         mockMvc.perform(get(BASE_URL + "/" + raspberryId + "/sync"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clusterId").value(clusterId))
-                .andExpect(jsonPath("$.clusterMode").value(clusterMode))
-                .andExpect(jsonPath("$.timedPlayback").value(timedPlayback))
                 .andExpect(jsonPath("$.defaultPlaylist.id").value(defaultPlaylistId))
                 .andExpect(jsonPath("$.currentPlaylist.id").value(currentPlaylistId));
     }

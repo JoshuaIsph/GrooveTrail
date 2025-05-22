@@ -74,7 +74,7 @@ export const UserDialog: React.FC<TUserDialogProps> = ({
 					<DialogClose asChild>
 						<Button
 							type="button"
-							variant="secondary"
+							variant="outline"
 						>
 							<X />
 							Cancel
@@ -84,7 +84,7 @@ export const UserDialog: React.FC<TUserDialogProps> = ({
 						onClick={onSubmit}
 						autoFocus
 						type="button"
-						variant="secondary"
+						variant="default"
 					>
 						<Check />
 						{isNewUser ? 'Create' : 'Save'}
