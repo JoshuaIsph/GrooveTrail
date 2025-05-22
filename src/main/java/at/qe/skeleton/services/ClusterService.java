@@ -105,7 +105,6 @@ public class ClusterService {
 	@Transactional
 	public Cluster updateCluster(Long id, Cluster clusterDetails) {
 
-		validateCluster(clusterDetails);
 		Cluster existingCluster = clusterRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
 
@@ -126,7 +125,8 @@ public class ClusterService {
 		existingCluster.setIsPlaying(clusterDetails.isPlaying());
 		existingCluster.setRaspberries(new HashSet<>(clusterDetails.getRaspberries()));
 		if (!existingCluster.getModeConfig().equals(clusterDetails.getModeConfig())) {
-			ModeConfig updated = clusterDetails.getModeConfig();
+			ModeConfig updated = modeConfigService.updateModeConfig(existingCluster.getModeConfig(),
+					clusterDetails.getModeConfig());
 			existingCluster.setModeConfig(updated);
 			getRaspberriesByClusterId(existingCluster.getId());
 			notificationService.notifyCluster(List.of(existingCluster));
