@@ -3,11 +3,14 @@ package at.qe.skeleton.controllers;
 import at.qe.skeleton.dtos.BuildingDTO;
 import at.qe.skeleton.dtos.NetDTO;
 import at.qe.skeleton.dtos.RoomDTO;
+import at.qe.skeleton.dtos.SensorStationDTO;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.RoomMapper;
+import at.qe.skeleton.mappers.SensorStationMapper;
 import at.qe.skeleton.model.Building;
 import at.qe.skeleton.model.Room;
+import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.services.RoomService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -25,17 +28,32 @@ public class RoomController {
 
     private final RoomService roomService;
     private final RoomMapper roomMapper;
+    private final SensorStationMapper sensorStationMapper;
 
     @Autowired
-    public RoomController(RoomService roomService, RoomMapper roomMapper) {
+    public RoomController(RoomService roomService, RoomMapper roomMapper, SensorStationMapper sensorStationMapper) {
         this.roomService = roomService;
         this.roomMapper = roomMapper;
+        this.sensorStationMapper = sensorStationMapper;
     }
 
+    @ApiResponse(responseCode = "200", description = "Room found.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Room not found.")
     @GetMapping("/{id}")
     public ResponseEntity<RoomDTO> getRoom(@PathVariable Long id) {
         Room existingRoom = roomService.getRoom(id);
         return ResponseEntity.ok(roomMapper.mapTo(existingRoom));
+    }
+
+    @Operation(summary = "Get SensorStation of a Room", description = "Get the SensorStation of a Room.")
+    @ApiResponse(responseCode = "200", description = "SensorStation of the room.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Room has no Sensorstation not found.")
+    @GetMapping("/{id}/sensorStation")
+    public ResponseEntity<SensorStationDTO> getSensorStation(@PathVariable Long id) {
+        SensorStation station = roomService.getSensorStationOfRoom(id);
+        return ResponseEntity.ok(sensorStationMapper.mapTo(station));
     }
 
     @Operation(summary = "Update a room", description = "Update an existing room.")

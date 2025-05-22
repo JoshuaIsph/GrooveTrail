@@ -185,9 +185,9 @@ public class ClusterServiceTest {
                 clusterRepository.save(testCluster);
 
                 // Setup mock playlist service behavior
-                Mockito.when(playlistService.getPlaylist(testPlaylist.getId())).thenReturn(Optional.of(testPlaylist));
+                Mockito.when(playlistService.getPlaylist(testPlaylist.getId())).thenReturn(testPlaylist);
                 Mockito.when(playlistService.getPlaylist(secondPlaylist.getId()))
-                                .thenReturn(Optional.of(secondPlaylist));
+                                .thenReturn(secondPlaylist);
         }
 
         @Test

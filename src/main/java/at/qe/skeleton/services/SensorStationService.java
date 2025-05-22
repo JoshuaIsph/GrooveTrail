@@ -63,6 +63,9 @@ public class SensorStationService {
     public SensorStation updateSensorStation(Long id, SensorStation updated) {
         validateSensorStation(updated);
         SensorStation existing = getSensorStation(id);
+        existing.setRaspberry(updated.getRaspberry());
+        existing.setRoom(updated.getRoom());
+        existing.setMacAddress(updated.getMacAddress());
         return saveSensorStation(existing);
     }
 
