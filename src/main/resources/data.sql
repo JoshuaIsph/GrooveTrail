@@ -141,7 +141,7 @@ ON CONFLICT (ID) DO NOTHING;
 
 
 INSERT INTO raspberry (address, cluster_id)
-VALUES ('192.168.0.1', 1),
+VALUES ('192.168.8.31', 1),
        ('192.168.0.2', 1),
        ('192.168.1.22', 2),
        ('192.168.1.28', 4)
