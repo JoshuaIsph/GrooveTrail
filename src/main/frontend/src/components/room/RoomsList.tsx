@@ -88,7 +88,7 @@ export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) 
 								</div>
 
 								{isExpanded && (
-									<div className="mt-4">
+									<div className="mt-4 overflow-hidden rounded-md bg-muted">
 										<SensorStationsSection roomId={room.id} />
 									</div>
 								)}
@@ -98,7 +98,7 @@ export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) 
 				})}
 			</div>
 
-			<div className="hidden overflow-x-auto rounded-md border md:block">
+			<div className="hidden overflow-x-auto rounded-md md:block">
 				<Table className="min-w-[600px]">
 					<TableHeader className="border-b">
 						<TableRow>
@@ -154,7 +154,7 @@ export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) 
 									</TableRow>
 
 									{isExpanded && (
-										<TableRow className="bg-muted">
+										<TableRow className="bg-background">
 											<TableCell colSpan={3}>
 												<SensorStationsSection roomId={room.id} />
 											</TableCell>

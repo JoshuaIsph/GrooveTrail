@@ -151,7 +151,7 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 								</TableRow>
 
 								{isExpanded && (
-									<TableRow className="bg-background">
+									<TableRow className="bg-background max-md:bg-muted">
 										<TableCell colSpan={3}>
 											<SensorStationsSection raspberryId={r.id} />
 										</TableCell>
