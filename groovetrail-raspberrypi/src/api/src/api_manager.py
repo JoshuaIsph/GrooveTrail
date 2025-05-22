@@ -1405,6 +1405,16 @@ def save_cluster_data_to_database(conn, data):
 
                 # --- TimedPlaybacks ---
                 for tp in mode_config.get("assignedTimedPlaybacks", []):
+                    # Convert to datetime if only time is provided
+                    if tp["start_time"]:
+                        start_time = datetime.combine(date.today(), datetime.strptime(tp["start_time"], "%H:%M:%S").time())
+                    else:
+                        start_time = None
+
+                    if tp["end_time"]:
+                        end_time = datetime.combine(date.today(), datetime.strptime(tp["end_time"], "%H:%M:%S").time())
+                    else:
+                        end_time = None
                     cur.execute("""
                         INSERT INTO timedplaybacks (id, start_time, end_time, room_id, playlist_id)
                         VALUES (%s, %s, %s, %s, %s)
