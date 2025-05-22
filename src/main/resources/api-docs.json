@@ -86,8 +86,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "200": {
+            "description": "TimedPlayback updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -96,8 +96,8 @@
               }
             }
           },
-          "200": {
-            "description": "TimedPlayback updated.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -227,8 +227,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "200": {
+            "description": "SensorStation updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -237,8 +237,8 @@
               }
             }
           },
-          "200": {
-            "description": "SensorStation updated.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -305,6 +305,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Room found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -317,16 +327,6 @@
           },
           "404": {
             "description": "Room not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoomDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Room found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -366,6 +366,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "Room updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -378,16 +388,6 @@
           },
           "404": {
             "description": "Room not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/RoomDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Room updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -417,11 +417,11 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "No room found."
-          },
           "204": {
             "description": "Room deleted."
+          },
+          "404": {
+            "description": "No room found."
           }
         }
       }
@@ -628,16 +628,6 @@
           "required": true
         },
         "responses": {
-          "404": {
-            "description": "Playlist not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/PlaylistDTO"
-                }
-              }
-            }
-          },
           "200": {
             "description": "Playlist updated.",
             "content": {
@@ -650,6 +640,16 @@
           },
           "400": {
             "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Playlist not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -679,11 +679,11 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "No cluster found."
-          },
           "204": {
             "description": "Playlist deleted."
+          },
+          "404": {
+            "description": "No cluster found."
           }
         }
       }
@@ -759,6 +759,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -771,16 +781,6 @@
           },
           "404": {
             "description": "Net not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/NetDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Net updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -840,8 +840,8 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "No cluster found.",
+          "200": {
+            "description": "The cluster found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -850,8 +850,8 @@
               }
             }
           },
-          "200": {
-            "description": "The cluster found.",
+          "404": {
+            "description": "No cluster found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -891,6 +891,16 @@
           "required": true
         },
         "responses": {
+          "200": {
+            "description": "Cluster updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -903,16 +913,6 @@
           },
           "404": {
             "description": "Cluster not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClusterDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Cluster updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -943,11 +943,11 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "No cluster found."
-          },
           "204": {
             "description": "Cluster deleted."
+          },
+          "404": {
+            "description": "No cluster found."
           }
         }
       }
@@ -1096,8 +1096,8 @@
               }
             }
           },
-          "404": {
-            "description": "Building not found.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1106,8 +1106,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid input.",
+          "404": {
+            "description": "Building not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1218,8 +1218,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "201": {
+            "description": "TimedPlayback created.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1228,8 +1228,8 @@
               }
             }
           },
-          "201": {
-            "description": "TimedPlayback created.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1451,8 +1451,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "201": {
+            "description": "SensorStation created.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1461,8 +1461,8 @@
               }
             }
           },
-          "201": {
-            "description": "SensorStation created.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1618,8 +1618,8 @@
           }
         ],
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "201": {
+            "description": "Song removed from playlist.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1628,8 +1628,8 @@
               }
             }
           },
-          "201": {
-            "description": "Song removed from playlist.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1845,8 +1845,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "201": {
+            "description": "Net created.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1855,8 +1855,8 @@
               }
             }
           },
-          "201": {
-            "description": "Net created.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1897,6 +1897,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -1909,16 +1919,6 @@
           },
           "404": {
             "description": "Net not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/NetDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Net updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -1957,6 +1957,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -1969,16 +1979,6 @@
           },
           "404": {
             "description": "Net not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/NetDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Net updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2019,6 +2019,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -2031,16 +2041,6 @@
           },
           "404": {
             "description": "Net not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/NetWithMembersDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Net updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2079,6 +2079,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -2091,16 +2101,6 @@
           },
           "404": {
             "description": "Net not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/NetWithMembersDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Net updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2154,8 +2154,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "201": {
+            "description": "Cluster created.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2164,8 +2164,8 @@
               }
             }
           },
-          "201": {
-            "description": "Cluster created.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2228,8 +2228,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2238,8 +2238,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2280,6 +2280,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Cluster updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -2292,16 +2302,6 @@
           },
           "404": {
             "description": "Net not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClusterDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Cluster updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2340,6 +2340,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "Net updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClusterDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -2352,16 +2362,6 @@
           },
           "404": {
             "description": "Net not found.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/ClusterDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "Net updated.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2403,8 +2403,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "201": {
+            "description": "New raspberry added.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2413,8 +2413,8 @@
               }
             }
           },
-          "201": {
-            "description": "New raspberry added.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2462,8 +2462,8 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Cluster not found.",
+          "200": {
+            "description": "Night mode enabled.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2472,8 +2472,8 @@
               }
             }
           },
-          "200": {
-            "description": "Night mode enabled.",
+          "404": {
+            "description": "Cluster not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2503,8 +2503,8 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Cluster not found.",
+          "200": {
+            "description": "Night mode disabled.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2513,8 +2513,8 @@
               }
             }
           },
-          "200": {
-            "description": "Night mode disabled.",
+          "404": {
+            "description": "Cluster not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2670,8 +2670,8 @@
           "required": true
         },
         "responses": {
-          "404": {
-            "description": "Resource not found.",
+          "200": {
+            "description": "Cluster split successfully.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2690,8 +2690,8 @@
               }
             }
           },
-          "200": {
-            "description": "Cluster split successfully.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2753,8 +2753,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2763,8 +2763,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2905,8 +2905,8 @@
           "required": true
         },
         "responses": {
-          "400": {
-            "description": "Invalid input.",
+          "201": {
+            "description": "Room added to building.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2915,8 +2915,8 @@
               }
             }
           },
-          "201": {
-            "description": "Room added to building.",
+          "400": {
+            "description": "Invalid input.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3069,11 +3069,11 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "User not found."
-          },
           "204": {
             "description": "User deleted."
+          },
+          "404": {
+            "description": "User not found."
           }
         }
       },
@@ -3107,8 +3107,8 @@
           "required": true
         },
         "responses": {
-          "404": {
-            "description": "User not found.",
+          "200": {
+            "description": "The updated User.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3117,8 +3117,8 @@
               }
             }
           },
-          "200": {
-            "description": "The updated User.",
+          "404": {
+            "description": "User not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3139,6 +3139,16 @@
         "description": "Get the currently authenticated user.",
         "operationId": "getCurrentUser",
         "responses": {
+          "200": {
+            "description": "The currently authenticated user.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserxDTO"
+                }
+              }
+            }
+          },
           "401": {
             "description": "User not authenticated.",
             "content": {
@@ -3151,16 +3161,6 @@
           },
           "403": {
             "description": "User not authorized.",
-            "content": {
-              "*/*": {
-                "schema": {
-                  "$ref": "#/components/schemas/UserxDTO"
-                }
-              }
-            }
-          },
-          "200": {
-            "description": "The currently authenticated user.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3187,6 +3187,42 @@
               "*/*": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/timedPlaybacks/unassigned/by-net/{netId}": {
+      "get": {
+        "tags": [
+          "TimedPlayback Controller"
+        ],
+        "summary": "Get unassigned timedPlaybacks of a net",
+        "description": "Get timedPlaybacks of a net that are not assigned to any ModeConfig.",
+        "operationId": "getUnassignedTimedPlaybacksByNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "All unassigned timedPlaybacks from the net returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/TimedPlaybackDTO"
+                  }
                 }
               }
             }
@@ -3395,6 +3431,16 @@
           }
         ],
         "responses": {
+          "200": {
+            "description": "SensorStation of the room.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/SensorStationDTO"
+                }
+              }
+            }
+          },
           "400": {
             "description": "Invalid input.",
             "content": {
@@ -3414,13 +3460,39 @@
                 }
               }
             }
-          },
+          }
+        }
+      }
+    },
+    "/api/rooms/without-sensor-station/by-net/{netId}": {
+      "get": {
+        "tags": [
+          "room-controller"
+        ],
+        "summary": "Get all rooms without sensor stations by net",
+        "description": "Get all rooms that don't have a sensor station assigned in a specific net.",
+        "operationId": "getRoomsWithoutSensorStationByNet",
+        "parameters": [
+          {
+            "name": "netId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
           "200": {
-            "description": "SensorStation of the room.",
+            "description": "List of rooms without sensor stations in the specified net.",
             "content": {
               "*/*": {
                 "schema": {
-                  "$ref": "#/components/schemas/SensorStationDTO"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RoomDTO"
+                  }
                 }
               }
             }
@@ -3560,8 +3632,8 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "No cluster found.",
+          "200": {
+            "description": "All raspberries in cluster.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3573,8 +3645,8 @@
               }
             }
           },
-          "200": {
-            "description": "All raspberries in cluster.",
+          "404": {
+            "description": "No cluster found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3610,8 +3682,8 @@
           }
         ],
         "responses": {
-          "404": {
-            "description": "Net not found.",
+          "200": {
+            "description": "Filtered clusters returned.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3623,8 +3695,8 @@
               }
             }
           },
-          "200": {
-            "description": "Filtered clusters returned.",
+          "404": {
+            "description": "Net not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3895,6 +3967,9 @@
           },
           "currentPlaylist": {
             "$ref": "#/components/schemas/PlaylistDTO"
+          },
+          "isPlaying": {
+            "type": "boolean"
           }
         }
       },
@@ -3928,6 +4003,9 @@
           },
           "modeConfig": {
             "$ref": "#/components/schemas/ModeConfigDTO"
+          },
+          "isPlaying": {
+            "type": "boolean"
           }
         }
       },

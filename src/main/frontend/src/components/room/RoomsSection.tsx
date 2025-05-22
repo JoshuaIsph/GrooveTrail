@@ -113,6 +113,7 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 			<RoomDialog
 				isOpen={showAddDialog}
 				room={null}
+				netId={netId}
 				isNewRoom={true}
 				onClose={() => setShowAddDialog(false)}
 				onSubmit={handleAddRoom}
@@ -122,6 +123,7 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 			<RoomDialog
 				isOpen={showEditDialog}
 				room={selectedRoom}
+				netId={netId}
 				isNewRoom={false}
 				onClose={() => setShowEditDialog(false)}
 				onSubmit={handleUpdateRoom}

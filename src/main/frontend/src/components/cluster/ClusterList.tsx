@@ -244,7 +244,7 @@ export function ClustersList({
 							<TableHead>Name</TableHead>
 							<TableHead>Default Playlist</TableHead>
 							<TableHead>Mode Config</TableHead>
-							<TableHead># Raspberries</TableHead>
+							<TableHead>Raspberries</TableHead>
 							<TableHead className="text-right">Actions</TableHead>
 						</TableRow>
 					</TableHeader>
@@ -266,7 +266,8 @@ export function ClustersList({
 													)}
 											</div>
 										</TableCell>
-										<TableCell>{cluster.raspberryIds?.size ?? 0}</TableCell>
+										{/* @ts-expect-error: allow .length on Set<number> */}
+										<TableCell>{cluster.raspberryIds?.length ?? 0}</TableCell>
 										<TableCell className="flex justify-end space-x-2">
 											<Button
 												size="sm"

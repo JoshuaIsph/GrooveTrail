@@ -101,6 +101,7 @@ export function ClusterDialog({
 
 					{!isNew && modeConfig !== undefined && (
 						<ModeConfigPanel
+							netId={netId}
 							modeConfig={modeConfig}
 							onSave={(cfg) => setModeConfig(cfg)}
 						/>

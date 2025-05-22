@@ -59,8 +59,6 @@ export function PlaybackPage() {
 			const [netsRes, clustersRes] = await Promise.all([netApi.getAllNets(), clusterApi.getAllClusters()]);
 			setNets(netsRes.data);
 			setClusters(clustersRes.data);
-			console.log('Nets:', netsRes.data);
-			console.log('Clusters:', clustersRes.data);
 		} catch (e) {
 			console.error('PlaybackPage load error', e);
 		} finally {

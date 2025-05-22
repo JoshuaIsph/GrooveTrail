@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @Transactional
@@ -23,7 +24,8 @@ public class RoomService {
     private final NotificationService notificationService;
 
     @Autowired
-    public RoomService(RoomRepository roomRepository, RaspberryService raspberryService, NotificationService notificationService) {
+    public RoomService(RoomRepository roomRepository, RaspberryService raspberryService,
+            NotificationService notificationService) {
         this.roomRepository = roomRepository;
         this.raspberryService = raspberryService;
         this.notificationService = notificationService;
@@ -78,7 +80,7 @@ public class RoomService {
     /**
      * Update a room
      *
-     * @param id the id of the room to update
+     * @param id      the id of the room to update
      * @param updated the data to update the room to
      * @return the updated room
      */
@@ -88,7 +90,9 @@ public class RoomService {
         Room existing = getRoom(id);
         existing.setName(updated.getName());
         existing.setDescription(updated.getDescription());
-        if (!existing.getModeConfig().equals(updated.getModeConfig())) {
+        existing.setSensorStation(updated.getSensorStation());
+        if (!existing.getModeConfig().equals(updated.getModeConfig())
+                && updated.getSensorStation() != null) {
             existing.setModeConfig(updated.getModeConfig());
             notificationService.notifyCluster(List.of(existing.getSensorStation().getRaspberry().getCluster()));
         }
@@ -104,7 +108,9 @@ public class RoomService {
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteRoom(Long id) {
         Room room = getRoom(id);
-        notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
+        if (room.getSensorStation() != null) {
+            notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
+        }
         roomRepository.delete(room);
     }
 
@@ -122,10 +128,41 @@ public class RoomService {
     }
 
     /**
+     * Get all rooms without sensor stations
+     *
+     * @return a list of all rooms that don't have a sensor station assigned
+     */
+    public List<Room> getRoomsWithoutSensorStation() {
+        List<Room> allRooms = roomRepository.findAll();
+        return allRooms.stream()
+                .filter(room -> room.getSensorStation() == null)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Get all rooms without sensor stations for a specific net
+     *
+     * @param netId the ID of the net to filter by
+     * @return a list of all rooms in the specified net that don't have a sensor
+     *         station assigned
+     */
+    public List<Room> getRoomsWithoutSensorStationByNet(Long netId) {
+        List<Room> allRooms = roomRepository.findAll();
+
+        return allRooms.stream()
+                .filter(room -> room.getSensorStation() == null)
+                .filter(room -> room.getBuilding() != null &&
+                        room.getBuilding().getNet() != null &&
+                        room.getBuilding().getNet().getId().equals(netId)) // for now ugly workaround
+                .collect(Collectors.toList());
+    }
+
+    // TODO INCLUDE IN TESTS
+    /**
      * Validate a condition
      *
      * @param condition the condition to validate
-     * @param message the error message to throw if the condition is not met
+     * @param message   the error message to throw if the condition is not met
      */
     private void validateCondition(boolean condition, String message) {
         if (!condition) {

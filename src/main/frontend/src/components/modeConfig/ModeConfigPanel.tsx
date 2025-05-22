@@ -9,11 +9,12 @@ import { TimedPlaybackPickerDialog } from './TimedPlaybackPickerDialog';
 
 type TModeConfigPanelProps = {
 	modeConfig: ModeConfigDTO;
+	netId: number;
 	onSave: (modeConfig: ModeConfigDTO) => void;
 	deferSave?: boolean;
 };
 
-export function ModeConfigPanel({ modeConfig, onSave, deferSave = false }: TModeConfigPanelProps) {
+export function ModeConfigPanel({ modeConfig, netId, onSave, deferSave = false }: TModeConfigPanelProps) {
 	const [localConfig, setLocalConfig] = useState<ModeConfigDTO>(modeConfig);
 	const [isEditing, setIsEditing] = useState(false);
 	const [showPicker, setShowPicker] = useState(false);
@@ -207,7 +208,7 @@ export function ModeConfigPanel({ modeConfig, onSave, deferSave = false }: TMode
 										<div>
 											<div className="font-medium">{tp.name}</div>
 											<div className="text-sm text-muted-foreground">
-												{tp.startTime as string} – {tp.endTime as string}
+												{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
 											</div>
 										</div>
 										<Button
@@ -231,6 +232,7 @@ export function ModeConfigPanel({ modeConfig, onSave, deferSave = false }: TMode
 				isOpen={showPicker}
 				onClose={() => setShowPicker(false)}
 				existingIds={currentConfig.assignedTimedPlaybacks?.map((tp) => tp.id!) ?? []}
+				netId={netId}
 				onSelect={addPlayback}
 			/>
 		</>
