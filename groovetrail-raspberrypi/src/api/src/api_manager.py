@@ -11,7 +11,6 @@ from token_manager import TokenManager  # Custom module to handle token retrieva
 
 import logging
 import sys
-from datetime import datetime
 
 def is_currently_in_night_mode(cur) -> bool:
     # Get all active nightmode time windows
@@ -216,7 +215,7 @@ def play_in_cluster():
         return None
 
 
-@app.get("/stop")
+@app.post("/stop")
 def stop():
     """
     Send a request to the playback service to stop playing music.
@@ -226,7 +225,7 @@ def stop():
         return {"message": "Playback stopped"}
     return {"message": "Failed to stop playback"}, 400
 
-@app.get("/next")
+@app.post("/skip")
 def next_track():
     """
     Send a request to skip to the next track.
@@ -1188,16 +1187,35 @@ def fetch_next_timed_playback_info(room_id: str):
     try:
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT start_time FROM timedplaybacks WHERE room_id = %s;", (room_id,))
+
+        # Stelle sicher, dass der Raum existiert
+        cur.execute("SELECT id FROM rooms WHERE id = %s;", (room_id,))
+        room_exists = cur.fetchone()
+
+        if not room_exists:
+            raise HTTPException(status_code=400, detail=f"Raum mit room_id {room_id} existiert nicht.")
+
+        # Lade den nächsten geplanten Timed Playback-Eintrag
+        cur.execute("""
+            SELECT start_time 
+            FROM timedplaybacks 
+            WHERE room_id = %s 
+            ORDER BY start_time ASC 
+            LIMIT 1;
+        """, (room_id,))
         row = cur.fetchone()
 
+        cur.close()
+        conn.close()
+
         if row:
-            print("Next timed playback aus der Datenbank geladen.")
             start_time = row[0]
-            return {"start_time": str(start_time), "source": "database"}
+            # Nur die Uhrzeit als String extrahieren
+            time_only = start_time.strftime("%H:%M:%S")
+            return {"start_time": time_only, "source": "database"}
         else:
-            print("TODO: Implement API call to fetch next timed playback info")
-            #TODO
+            raise HTTPException(status_code=404, detail="Kein Timed Playback für diesen Raum gefunden.")
+
     except Exception as e:
         print("Fehler beim Abrufen der Next Timed Playback Info:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
