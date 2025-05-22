@@ -102,69 +102,75 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 				</Button>
 			</div>
 
-			<Table className="overflow-hidden rounded-md">
-				<TableHeader className="border-b">
-					<TableRow>
-						<TableHead>IP</TableHead>
-						<TableHead className="text-right">Actions</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{raspberries.map((r) => {
-						const isExpanded = expandedId === r.id;
-						return (
-							<Fragment key={r.id}>
-								<TableRow>
-									<TableCell>{r.ipAddress}</TableCell>
+			{raspberries.length === 0 ? (
+				<div className="flex h-10 items-center justify-center">
+					<p className="text-muted-foreground">No raspberries found.</p>
+				</div>
+			) : (
+				<Table className="overflow-hidden rounded-md">
+					<TableHeader className="border-b">
+						<TableRow>
+							<TableHead>IP</TableHead>
+							<TableHead className="text-right">Actions</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{raspberries.map((r) => {
+							const isExpanded = expandedId === r.id;
+							return (
+								<Fragment key={r.id}>
+									<TableRow>
+										<TableCell>{r.ipAddress}</TableCell>
 
-									<TableCell className="flex justify-end gap-2">
-										<Button
-											type="button"
-											size="sm"
-											variant="outline"
-											onClick={() => setExpandedId(isExpanded ? null : r.id!)}
-										>
-											<ScanEye />
-											Sensors
-										</Button>
-										<Button
-											size="sm"
-											variant="outline"
-											onClick={() => {
-												setSelected(r);
-												setShowEdit(true);
-											}}
-										>
-											<PenLine />
-										</Button>
-										<Button
-											size="sm"
-											variant="destructive"
-											onClick={() => {
-												setSelected(r);
-												setShowDelete(true);
-											}}
-										>
-											<Trash2 />
-										</Button>
-									</TableCell>
-								</TableRow>
-
-								{isExpanded && (
-									<TableRow className="bg-background max-md:bg-muted">
-										<TableCell colSpan={3}>
-											<SensorStationsSection
-												raspberryId={r.id}
-												contextNetId={contextNetId}
-											/>
+										<TableCell className="flex justify-end gap-2">
+											<Button
+												type="button"
+												size="sm"
+												variant="outline"
+												onClick={() => setExpandedId(isExpanded ? null : r.id!)}
+											>
+												<ScanEye />
+												Sensors
+											</Button>
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => {
+													setSelected(r);
+													setShowEdit(true);
+												}}
+											>
+												<PenLine />
+											</Button>
+											<Button
+												size="sm"
+												variant="destructive"
+												onClick={() => {
+													setSelected(r);
+													setShowDelete(true);
+												}}
+											>
+												<Trash2 />
+											</Button>
 										</TableCell>
 									</TableRow>
-								)}
-							</Fragment>
-						);
-					})}
-				</TableBody>
-			</Table>
+
+									{isExpanded && (
+										<TableRow className="bg-background max-md:bg-muted">
+											<TableCell colSpan={3}>
+												<SensorStationsSection
+													raspberryId={r.id}
+													contextNetId={contextNetId}
+												/>
+											</TableCell>
+										</TableRow>
+									)}
+								</Fragment>
+							);
+						})}
+					</TableBody>
+				</Table>
+			)}
 
 			<RaspberryDialog
 				isOpen={showAdd}

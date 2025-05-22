@@ -1,6 +1,7 @@
 import { Badge } from '@/components/ui/badge';
 import { UserxDTO } from '@/generated-skeleton-api';
 import { MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { rolesToPrettyName } from '../general';
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui';
 
@@ -13,6 +14,7 @@ type TUserLineProps = {
 
 export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProps) {
 	const fullName = `${user.firstName} ${user.lastName}`;
+	const [menuOpen, setMenuOpen] = useState(false);
 
 	return (
 		<div
@@ -37,7 +39,10 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 				))}
 			</div>
 
-			<DropdownMenu>
+			<DropdownMenu
+				open={menuOpen}
+				onOpenChange={setMenuOpen}
+			>
 				<DropdownMenuTrigger asChild>
 					<Button
 						variant="ghost"
@@ -48,7 +53,12 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end">
 					{onEditUser && (
-						<DropdownMenuItem onClick={() => onEditUser(user)}>
+						<DropdownMenuItem
+							onClick={() => {
+								setMenuOpen(false);
+								onEditUser(user);
+							}}
+						>
 							<PenLine className="mr-2 h-4 w-4" />
 							Edit
 						</DropdownMenuItem>
@@ -56,7 +66,10 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 					{!isMe && (
 						<DropdownMenuItem
 							className="text-destructive"
-							onClick={() => onDeleteUser(user)}
+							onClick={() => {
+								setMenuOpen(false);
+								onDeleteUser(user);
+							}}
 						>
 							<Trash2 className="mr-2 h-4 w-4 text-destructive" />
 							Delete
