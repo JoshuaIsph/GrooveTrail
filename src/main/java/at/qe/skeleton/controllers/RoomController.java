@@ -77,11 +77,11 @@ public class RoomController {
         return ResponseEntity.noContent().build();
     }
 
-    @Operation(summary = "Get all rooms without sensor stations", description = "Get all rooms that don't have a sensor station assigned.")
-    @ApiResponse(responseCode = "200", description = "List of rooms without sensor stations.")
-    @GetMapping("/without-sensor-station")
-    public ResponseEntity<List<RoomDTO>> getRoomsWithoutSensorStation() {
-        List<Room> rooms = roomService.getRoomsWithoutSensorStation();
+    @Operation(summary = "Get all rooms without sensor stations by net", description = "Get all rooms that don't have a sensor station assigned in a specific net.")
+    @ApiResponse(responseCode = "200", description = "List of rooms without sensor stations in the specified net.")
+    @GetMapping("/without-sensor-station/by-net/{netId}")
+    public ResponseEntity<List<RoomDTO>> getRoomsWithoutSensorStationByNet(@PathVariable Long netId) {
+        List<Room> rooms = roomService.getRoomsWithoutSensorStationByNet(netId);
         List<RoomDTO> roomDTOs = rooms.stream()
                 .map(roomMapper::mapTo)
                 .collect(Collectors.toList());

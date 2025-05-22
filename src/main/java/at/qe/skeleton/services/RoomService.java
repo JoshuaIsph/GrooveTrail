@@ -140,6 +140,25 @@ public class RoomService {
     }
 
     /**
+     * Get all rooms without sensor stations for a specific net
+     *
+     * @param netId the ID of the net to filter by
+     * @return a list of all rooms in the specified net that don't have a sensor
+     *         station assigned
+     */
+    public List<Room> getRoomsWithoutSensorStationByNet(Long netId) {
+        List<Room> allRooms = roomRepository.findAll();
+
+        // Filter rooms by net ID and no sensor station
+        return allRooms.stream()
+                .filter(room -> room.getSensorStation() == null)
+                .filter(room -> room.getBuilding() != null &&
+                        room.getBuilding().getNet() != null &&
+                        room.getBuilding().getNet().getId().equals(netId))
+                .collect(Collectors.toList());
+    }
+
+    /**
      * Validate a condition
      *
      * @param condition the condition to validate
