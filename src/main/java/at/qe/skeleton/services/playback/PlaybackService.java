@@ -71,7 +71,7 @@ public class PlaybackService {
 
         for (Raspberry raspberry : raspberries) {
             String address = raspberry.getAddress();
-            String url = "http://" + address + ":8000/start/" + playlistId;
+            String url = "http://" + address + ":8000/playlist/"+ playlistId + "/start" ;
 
             // send a request to start playback
             raspberryService.postToRaspberry(url, null);
