@@ -352,7 +352,8 @@ public class ClusterService {
 			newModeConfig.setEco(sourceModeConfig.isEco());
 			newModeConfig.setNightMode(sourceModeConfig.isNightMode());
 			newModeConfig.setEcoTimeout(sourceModeConfig.getEcoTimeout());
-
+			newModeConfig.setNightStartTime(sourceModeConfig.getNightStartTime());
+			newModeConfig.setNightEndTime(sourceModeConfig.getNightEndTime());
 			newModeConfig.setAssignedTimedPlaybacks(new ArrayList<>());
 
 			// If the source has timed playbacks, copy them to the new config
