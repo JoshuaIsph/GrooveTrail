@@ -31,7 +31,7 @@ import {
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
-import { Building, Clock, Cpu, Network, PenLine, Settings, Trash2, Users } from 'lucide-react';
+import { Building, Clock, Cpu, Network, PenLine, Settings, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BuildingsList } from '../buildings';
@@ -340,13 +340,13 @@ export function NetDetailsPage() {
 						<PenLine />
 						Edit
 					</Button>
-					<Button
+					{/* <Button
 						onClick={() => setShowDeleteModal(true)}
 						variant="destructive"
 					>
 						<Trash2 />
 						Delete
-					</Button>
+					</Button> */}
 				</div>
 			</div>
 
