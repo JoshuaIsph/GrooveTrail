@@ -1,7 +1,12 @@
 'use client';
 
 import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
-import { SensorStationControllerApi, SensorStationCreateDTO, SensorStationDTO } from '@/generated-skeleton-api';
+import {
+	RoomControllerApi,
+	SensorStationControllerApi,
+	SensorStationCreateDTO,
+	SensorStationDTO,
+} from '@/generated-skeleton-api';
 import { PenLine, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { SensorStationDeleteDialog } from './SensorStationDeleteDialog';
@@ -10,10 +15,12 @@ import { SensorStationDialog } from './SensorStationDialog';
 type TSensorStationSectionProps = {
 	raspberryId?: number;
 	roomId?: number;
+	contextNetId: number;
 };
 
-export function SensorStationsSection({ raspberryId, roomId }: TSensorStationSectionProps) {
+export function SensorStationsSection({ contextNetId, raspberryId, roomId }: TSensorStationSectionProps) {
 	const api = useMemo(() => new SensorStationControllerApi(), []);
+	const roomControllerApi = useMemo(() => new RoomControllerApi(), []);
 	const [stations, setStations] = useState<SensorStationDTO[]>([]);
 	const [loading, setLoading] = useState(false);
 
@@ -25,21 +32,30 @@ export function SensorStationsSection({ raspberryId, roomId }: TSensorStationSec
 	const fetch = useCallback(async () => {
 		setLoading(true);
 		try {
-			const res = await api.getAllSensorStations();
-			let data = res.data;
-			if (raspberryId != null) {
-				data = data.filter((s) => s.raspberryId === raspberryId);
+			if (!raspberryId && !roomId) {
+				setLoading(false);
+				return;
 			}
-			if (roomId != null) {
-				data = data.filter((s) => s.roomId === roomId);
+
+			if (roomId) {
+				const res = await roomControllerApi.getSensorStation1({ id: roomId });
+				setStations([res.data]);
+				setLoading(false);
+				return;
 			}
-			setStations(data);
+
+			if (raspberryId) {
+				const res = await api.getSensorStationsByRaspberry({ raspberryId: raspberryId });
+				setStations(res.data);
+				setLoading(false);
+				return;
+			}
 		} catch (e) {
 			console.error(e);
 		} finally {
 			setLoading(false);
 		}
-	}, [api, raspberryId, roomId]);
+	}, [api, raspberryId, roomId, roomControllerApi]);
 
 	useEffect(() => {
 		void fetch();
@@ -65,18 +81,28 @@ export function SensorStationsSection({ raspberryId, roomId }: TSensorStationSec
 		setShowDelete(false);
 	};
 
+	if (loading) {
+		return (
+			<div className="flex flex-col items-center justify-center py-10">
+				<p className="mb-4 text-muted-foreground">Loading...</p>
+			</div>
+		);
+	}
+
 	return (
 		<>
-			<div className="mb-4 flex">
-				<Button
-					className="max-md:w-full"
-					type="button"
-					size="sm"
-					onClick={() => setShowAdd(true)}
-				>
-					<Plus /> Add Sensor
-				</Button>
-			</div>
+			{roomId && stations.length > 0 ? null : (
+				<div className="mb-4 flex">
+					<Button
+						className="max-md:w-full"
+						type="button"
+						size="sm"
+						onClick={() => setShowAdd(true)}
+					>
+						<Plus /> Add Sensor
+					</Button>
+				</div>
+			)}
 
 			{stations.length === 0 ? (
 				<div className="flex flex-col items-center justify-center py-10">
@@ -130,6 +156,7 @@ export function SensorStationsSection({ raspberryId, roomId }: TSensorStationSec
 				isNew
 				contextRaspberryId={raspberryId}
 				contextRoomId={roomId}
+				contextNetId={contextNetId}
 				onClose={() => setShowAdd(false)}
 				onSubmit={async (dto) => {
 					await handleAdd(dto as SensorStationCreateDTO);
@@ -143,6 +170,7 @@ export function SensorStationsSection({ raspberryId, roomId }: TSensorStationSec
 				isNew={false}
 				contextRaspberryId={raspberryId}
 				contextRoomId={roomId}
+				contextNetId={contextNetId}
 				onClose={() => setShowEdit(false)}
 				onSubmit={async (dto) => {
 					await handleUpdate(dto as SensorStationDTO);

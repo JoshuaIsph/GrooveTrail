@@ -225,7 +225,10 @@ export function ClustersList({
 
 								{isExpanded && (
 									<div className="mt-4">
-										<RaspberriesSection clusterId={cluster.id!} />
+										<RaspberriesSection
+											clusterId={cluster.id!}
+											contextNetId={cluster.netId!}
+										/>
 									</div>
 								)}
 							</CardContent>
@@ -319,7 +322,10 @@ export function ClustersList({
 									{isExpanded && (
 										<TableRow className="bg-muted">
 											<TableCell colSpan={5}>
-												<RaspberriesSection clusterId={cluster.id!} />
+												<RaspberriesSection
+													clusterId={cluster.id!}
+													contextNetId={cluster.netId!}
+												/>
 											</TableCell>
 										</TableRow>
 									)}

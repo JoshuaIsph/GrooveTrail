@@ -13,9 +13,9 @@ import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
 import { RaspberryDeleteDialog } from './RaspberryDeleteDialog';
 import { RaspberryDialog } from './RaspberryDialog';
 
-type TRaspberriesSectionProps = { clusterId: number };
+type TRaspberriesSectionProps = { clusterId: number; contextNetId: number };
 
-export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
+export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSectionProps) {
 	const clusterApi = useMemo(() => new ClusterControllerApi(), []);
 	const raspApi = useMemo(() => new RaspberryControllerApi(), []);
 	const [raspberries, setRaspberries] = useState<RaspberryDTO[]>([]);
@@ -153,7 +153,10 @@ export function RaspberriesSection({ clusterId }: TRaspberriesSectionProps) {
 								{isExpanded && (
 									<TableRow className="bg-background max-md:bg-muted">
 										<TableCell colSpan={3}>
-											<SensorStationsSection raspberryId={r.id} />
+											<SensorStationsSection
+												raspberryId={r.id}
+												contextNetId={contextNetId}
+											/>
 										</TableCell>
 									</TableRow>
 								)}

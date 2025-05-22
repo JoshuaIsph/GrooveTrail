@@ -18,13 +18,12 @@ import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
 
 type TRoomsListProps = {
 	rooms: RoomDTO[];
-	buildingId: number;
-	netId: number;
+	contextNetId: number;
 	onEditRoom: (room: RoomDTO) => void;
 	onDeleteRoom: (room: RoomDTO) => void;
 };
 
-export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) {
+export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRoomsListProps) {
 	const [expandedRoomId, setExpandedRoomId] = useState<number | null>(null);
 
 	if (rooms.length === 0) {
@@ -89,7 +88,10 @@ export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) 
 
 								{isExpanded && (
 									<div className="mt-4 overflow-hidden rounded-md bg-muted">
-										<SensorStationsSection roomId={room.id} />
+										<SensorStationsSection
+											roomId={room.id}
+											contextNetId={contextNetId}
+										/>
 									</div>
 								)}
 							</CardContent>
@@ -156,7 +158,10 @@ export function RoomsList({ rooms, onEditRoom, onDeleteRoom }: TRoomsListProps) 
 									{isExpanded && (
 										<TableRow className="bg-background">
 											<TableCell colSpan={3}>
-												<SensorStationsSection roomId={room.id} />
+												<SensorStationsSection
+													roomId={room.id}
+													contextNetId={contextNetId}
+												/>
 											</TableCell>
 										</TableRow>
 									)}
