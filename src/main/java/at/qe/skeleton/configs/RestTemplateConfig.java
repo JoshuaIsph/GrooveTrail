@@ -17,6 +17,6 @@ public class RestTemplateConfig {
         requestFactory.setReadTimeout(3000);    // 3 seconds
 
         restTemplate.setRequestFactory(requestFactory);
-        return new RestTemplate();
+        return restTemplate;
     }
 }
