@@ -59,6 +59,8 @@ export function PlaybackPage() {
 			const [netsRes, clustersRes] = await Promise.all([netApi.getAllNets(), clusterApi.getAllClusters()]);
 			setNets(netsRes.data);
 			setClusters(clustersRes.data);
+			console.log('Nets:', netsRes.data);
+			console.log('Clusters:', clustersRes.data);
 		} catch (e) {
 			console.error('PlaybackPage load error', e);
 		} finally {
@@ -101,16 +103,31 @@ export function PlaybackPage() {
 		}
 	};
 
-	const handleStop = async (target: 'net' | 'cluster', id: number) => {
-		try {
-			if (target === 'net') {
-				await playbackApi.stopNetPlayback({ id });
-			} else {
-				await playbackApi.stopClusterPlayback({ id });
+	const handleStop = async (target: 'net' | 'cluster', id: number, restartPlaylistId?: number) => {
+		if (restartPlaylistId) {
+			// TODO: remove when resume endpoint is created on BE
+			try {
+				if (target === 'net') {
+					await playbackApi.startNetPlayback({ id, playlistId: restartPlaylistId });
+				} else {
+					await playbackApi.startClusterPlayback({ id, playlistId: restartPlaylistId });
+				}
+				await loadAll();
+			} catch (e) {
+				console.error(e);
 			}
-			await loadAll();
-		} catch (e) {
-			console.error(e);
+			return;
+		} else {
+			try {
+				if (target === 'net') {
+					await playbackApi.stopNetPlayback({ id });
+				} else {
+					await playbackApi.stopClusterPlayback({ id });
+				}
+				await loadAll();
+			} catch (e) {
+				console.error(e);
+			}
 		}
 	};
 
@@ -170,9 +187,9 @@ export function PlaybackPage() {
 										className={isPlayingNet ? 'flex-1' : ''}
 										variant="outline"
 										disabled={!isPlayingNet}
-										onClick={() => void handleStop('net', net.id!)}
+										onClick={() => void handleStop('net', net.id!, net.isPlaying ? undefined : net.defaultPlaylist?.id)}
 									>
-										<PauseCircle className="min-h-5 min-w-5" /> {isPlayingNet ? 'Stop' : ''}
+										<PauseCircle className="min-h-5 min-w-5" /> {!isPlayingNet ? '' : net.isPlaying ? 'Stop' : 'Resume'}
 									</Button>
 									{!isPlayingNet && (
 										<Button
@@ -235,9 +252,16 @@ export function PlaybackPage() {
 																className={isPlayingCluster ? 'flex-1' : ''}
 																variant="outline"
 																disabled={!isPlayingCluster}
-																onClick={() => void handleStop('cluster', cluster.id!)}
+																onClick={() =>
+																	void handleStop(
+																		'cluster',
+																		cluster.id!,
+																		cluster.isPlaying ? undefined : cluster.defaultPlaylist?.id
+																	)
+																}
 															>
-																<PauseCircle className="min-h-5 min-w-5" /> {isPlayingCluster ? 'Stop' : ''}
+																<PauseCircle className="min-h-5 min-w-5" />{' '}
+																{!isPlayingCluster ? '' : cluster.isPlaying ? 'Stop' : 'Resume'}
 															</Button>
 															{!isPlayingCluster && (
 																<Button
