@@ -283,6 +283,41 @@ export function NetDetailsPage() {
 		}
 	};
 
+	const handleMergeClusters = async (sourceClusterId: number, targetClusterId: number, useSourcePlaylist?: boolean) => {
+		if (!sourceClusterId || !targetClusterId) return;
+		try {
+			await clusterControllerApi.mergeClusters({
+				sourceClusterId,
+				targetClusterId,
+				useSourcePlaylist,
+			});
+			const updatedClusters = clusters.filter((c) => c.id !== sourceClusterId);
+			setClusters(updatedClusters);
+		} catch (err) {
+			console.error('Error merging clusters:', err);
+		}
+	};
+
+	const handleSplitCluster = async (
+		sourceClusterId: number,
+		raspberryIds: Set<number>,
+		clusterCreateDTO: ClusterCreateDTO,
+		useSourcePlaylist?: boolean
+	) => {
+		if (!sourceClusterId || raspberryIds.size === 0) return;
+		try {
+			const res = await clusterControllerApi.splitCluster({
+				sourceClusterId,
+				raspberryIds,
+				clusterCreateDTO,
+				useSourcePlaylist,
+			});
+			setClusters((prev) => [...prev, res.data]);
+		} catch (err) {
+			console.error('Error splitting cluster:', err);
+		}
+	};
+
 	if (loading) {
 		return <div className="text-muted-foreground">Loading...</div>;
 	}
@@ -451,6 +486,8 @@ export function NetDetailsPage() {
 						onAddCluster={handleAddCluster}
 						onUpdateCluster={handleUpdateCluster}
 						onDeleteCluster={handleDeleteCluster}
+						onMergeCluster={handleMergeClusters}
+						onSplitCluster={handleSplitCluster}
 					/>
 				</TabsContent>
 
