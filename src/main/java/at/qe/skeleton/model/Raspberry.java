@@ -12,7 +12,7 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(nullable = false)
+    @Column(nullable = false, unique = true)
     private String address;
 
     @ManyToOne(optional = false)
@@ -67,8 +67,10 @@ public class Raspberry implements Comparable<Raspberry>, Persistable<Long>, Seri
 
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Raspberry)) return false;
+        if (this == o)
+            return true;
+        if (!(o instanceof Raspberry))
+            return false;
         Raspberry that = (Raspberry) o;
         return id.equals(that.id);
     }

@@ -31,7 +31,8 @@ public class RaspberryService {
 	private final RestTemplate restTemplate;
 
 	@Autowired
-	public RaspberryService(RaspberryRepository raspberryRepository, ClusterService clusterService, RestTemplate restTemplate) {
+	public RaspberryService(RaspberryRepository raspberryRepository, ClusterService clusterService,
+			RestTemplate restTemplate) {
 		this.raspberryRepository = raspberryRepository;
 		this.clusterService = clusterService;
 		this.restTemplate = restTemplate;
@@ -165,7 +166,9 @@ public class RaspberryService {
 		validateCondition(!raspberry.getAddress().isEmpty(), "Address must not be empty");
 		validateCondition(raspberry.getCluster() != null, "Raspberry must be assigned to a cluster");
 
-
+		// TODO validate if IP adress of raspberry is unique here aswell not only
+		// database level? Coud throw more precise error. Not unique address causes
+		// DataIntegrityViolationException atm
 
 		if (raspberry.getId() != null) {
 			Raspberry existing = raspberryRepository.findById(raspberry.getId())
@@ -181,7 +184,7 @@ public class RaspberryService {
 	 * Validate a condition
 	 *
 	 * @param condition the condition to validate
-	 * @param message the error message to throw if the condition is not met
+	 * @param message   the error message to throw if the condition is not met
 	 */
 	private void validateCondition(boolean condition, String message) {
 		if (!condition) {
