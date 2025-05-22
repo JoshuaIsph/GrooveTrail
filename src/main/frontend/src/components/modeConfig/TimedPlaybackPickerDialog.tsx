@@ -9,10 +9,17 @@ type TTimedPlaybackPickerDialogProps = {
 	isOpen: boolean;
 	onClose: () => void;
 	onSelect: (tp: TimedPlaybackDTO) => void;
+	netId: number;
 	existingIds: number[];
 };
 
-export function TimedPlaybackPickerDialog({ isOpen, onClose, onSelect, existingIds }: TTimedPlaybackPickerDialogProps) {
+export function TimedPlaybackPickerDialog({
+	isOpen,
+	onClose,
+	onSelect,
+	netId,
+	existingIds,
+}: TTimedPlaybackPickerDialogProps) {
 	const api = useMemo(() => new TimedPlaybackControllerApi(), []);
 	const [all, setAll] = useState<TimedPlaybackDTO[]>([]);
 	const [loading, setLoading] = useState(false);
@@ -21,11 +28,11 @@ export function TimedPlaybackPickerDialog({ isOpen, onClose, onSelect, existingI
 		if (!isOpen) return;
 		setLoading(true);
 		api
-			.getAllTimedPlaybacks()
+			.getUnassignedTimedPlaybacksByNet({ netId: netId })
 			.then((res) => setAll(res.data))
 			.catch(console.error)
 			.finally(() => setLoading(false));
-	}, [isOpen, api]);
+	}, [isOpen, api, netId]);
 
 	return (
 		<Dialog
@@ -39,6 +46,8 @@ export function TimedPlaybackPickerDialog({ isOpen, onClose, onSelect, existingI
 
 				{loading ? (
 					<div className="py-8 text-center text-muted-foreground">Loading…</div>
+				) : all.length === 0 ? (
+					<div className="py-8 text-center text-muted-foreground">No timed playback available</div>
 				) : (
 					<div className="max-h-[60vh] divide-y overflow-y-auto">
 						{all.map((tp) => {

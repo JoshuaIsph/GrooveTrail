@@ -65,7 +65,6 @@ export function NetDetailsPage() {
 		try {
 			const res = await buildingControllerApi.getBuildingsByNet({ netId: Number(id) });
 			setBuildings(res.data);
-			console.log('Buildings:', res.data);
 		} catch (error) {
 			console.error('Error fetching buildings:', error);
 		}
@@ -77,7 +76,6 @@ export function NetDetailsPage() {
 			try {
 				const res = await clusterControllerApi.getClustersByNet({ netId: netId });
 				setClusters(res.data);
-				console.log('Clusters:', res.data);
 			} catch (error) {
 				console.error('Error fetching clusters:', error);
 			}
@@ -87,13 +85,12 @@ export function NetDetailsPage() {
 
 	const fetchTimedPlaybacks = useCallback(async () => {
 		try {
-			const res = await timedPlaybackControllerApi.getAllTimedPlaybacks();
+			const res = await timedPlaybackControllerApi.getTimedPlaybackByNet({ netId: Number(id) });
 			setTimedPlaybacks(res.data);
-			console.log('Timed Playbacks:', res.data);
 		} catch (error) {
 			console.error('Error fetching timed playbacks:', error);
 		}
-	}, [timedPlaybackControllerApi]);
+	}, [timedPlaybackControllerApi, id]);
 
 	const fetchMembers = useCallback(
 		async (netId: number) => {
@@ -169,7 +166,7 @@ export function NetDetailsPage() {
 	const handleAddBuilding = async (building: BuildingDTO) => {
 		if (!net?.id) return;
 		try {
-			const res = await buildingControllerApi.createBuilding({ buildingCreateDTO: building });
+			const res = await buildingControllerApi.createBuilding({ buildingCreateDTO: { netId: Number(id), ...building } });
 			setBuildings([...buildings, res.data]);
 		} catch (error) {
 			console.error('Error adding building:', error);
@@ -201,7 +198,9 @@ export function NetDetailsPage() {
 	const handleAddTimedPlayback = async (timedPlayback: TimedPlaybackCreateDTO) => {
 		if (!timedPlayback) return;
 		try {
-			const res = await timedPlaybackControllerApi.createTimedPlayback({ timedPlaybackCreateDTO: timedPlayback });
+			const res = await timedPlaybackControllerApi.createTimedPlayback({
+				timedPlaybackCreateDTO: { netId: Number(id), ...timedPlayback },
+			});
 			setTimedPlaybacks([...timedPlaybacks, res.data]);
 		} catch (error) {
 			console.error('Error adding timed playback:', error);
@@ -517,6 +516,7 @@ export function NetDetailsPage() {
 				<TabsContent value="settings">
 					<ModeConfigPanel
 						modeConfig={net.modeConfig ?? {}}
+						netId={net.id!}
 						onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
 						deferSave
 					/>

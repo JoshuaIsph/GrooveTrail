@@ -26,7 +26,6 @@ export function PlaylistPage() {
 			});
 
 			setPlaylists(res.data);
-			console.log('Playlists:', res);
 		} catch (error: any) {
 			console.error('Error fetching playlists:', error);
 		} finally {
@@ -40,9 +39,9 @@ export function PlaylistPage() {
 
 	const createAction = async (newPlaylist: PlaylistCreateDTO) => {
 		try {
-			await playlistControllerApi.createPlaylist({ playlistCreateDTO: newPlaylist });
+			const res = await playlistControllerApi.createPlaylist({ playlistCreateDTO: newPlaylist });
+			setPlaylists((prev) => [...prev, res.data]);
 			setShowCreateModal(false);
-			await reloadPlaylists();
 		} catch (error) {
 			console.error('Error saving playlist:', error);
 		}
@@ -77,7 +76,7 @@ export function PlaylistPage() {
 			<PlaylistGrid
 				playlists={playlists}
 				playlistControllerApi={playlistControllerApi}
-				reloadPlaylists={reloadPlaylists}
+				setPlaylists={setPlaylists}
 			/>
 		</>
 	);

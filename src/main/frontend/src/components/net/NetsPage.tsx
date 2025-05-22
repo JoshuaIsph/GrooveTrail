@@ -17,7 +17,6 @@ export function NetsPage() {
 		try {
 			const res = await netControllerApi.getAllNets();
 			setNets(res.data);
-			console.log('Nets:', res);
 		} catch (error: any) {
 			console.error('Error fetching nets:', error);
 		} finally {

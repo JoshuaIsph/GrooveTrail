@@ -90,25 +90,8 @@ export function SensorStationDialog({
 		if (!isOpen) return;
 		const loadRooms = async () => {
 			try {
-				let allRooms: RoomDTO[] = [];
-				const bres = await buildApi.getBuildingsByNet({ netId: contextNetId });
-				const lists = await Promise.all(
-					bres.data.map((b) => buildApi.getRoomsByBuilding({ id: b.id! }).then((r) => r.data))
-				);
-				allRooms = lists.flat();
-
-				// getSensorStation1 for each room and if it has a sensor station, dont add it to the list
-				const roomsWithStation = await Promise.all(
-					allRooms.map((room) => roomApi.getSensorStation1({ id: room.id! }).then((res) => res.data))
-				);
-				console.log('Rooms with stations:', roomsWithStation);
-
-				const filteredRooms = allRooms.filter((_, index) => {
-					const roomWithStation = roomsWithStation[index];
-					return !roomWithStation?.id;
-				});
-
-				setRooms(filteredRooms);
+				const rooms = await roomApi.getRoomsWithoutSensorStationByNet({ netId: contextNetId });
+				setRooms(rooms.data);
 			} catch (e) {
 				console.error('Error loading rooms:', e);
 			}
@@ -162,84 +145,86 @@ export function SensorStationDialog({
 						/>
 					</div>
 
-					<div className="flex flex-row items-center gap-4">
-						<div className="w-full space-y-1">
-							<Label htmlFor="rasp-select">Raspberry</Label>
-							<Select
-								value={String(form.raspberryId ?? '')}
-								onValueChange={(val) =>
-									setForm((f) => ({
-										...f,
-										raspberryId: val === '' ? undefined : Number(val),
-									}))
-								}
-							>
-								<SelectTrigger
-									className="w-full"
-									id="rasp-select"
+					{isNew && (
+						<div className="flex flex-row items-center gap-4">
+							<div className="w-full space-y-1">
+								<Label htmlFor="rasp-select">Raspberry</Label>
+								<Select
+									value={String(form.raspberryId ?? '')}
+									onValueChange={(val) =>
+										setForm((f) => ({
+											...f,
+											raspberryId: val === '' ? undefined : Number(val),
+										}))
+									}
 								>
-									<SelectValue placeholder="Select Raspberry" />
-								</SelectTrigger>
-								<SelectContent>
-									{rasps.length === 0 ? (
-										<SelectItem
-											value="__no_rps__"
-											disabled
-										>
-											No RPs available
-										</SelectItem>
-									) : (
-										rasps.map((r) => (
+									<SelectTrigger
+										className="w-full"
+										id="rasp-select"
+									>
+										<SelectValue placeholder="Select Raspberry" />
+									</SelectTrigger>
+									<SelectContent>
+										{rasps.length === 0 ? (
 											<SelectItem
-												key={r.id}
-												value={String(r.id!)}
+												value="__no_rps__"
+												disabled
 											>
-												{r.ipAddress}
+												No RPs available
 											</SelectItem>
-										))
-									)}
-								</SelectContent>
-							</Select>
-						</div>
-						<div className="w-full space-y-1">
-							<Label htmlFor="room-select">Room</Label>
-							<Select
-								value={String(form.roomId ?? '')}
-								onValueChange={(val) =>
-									setForm((f) => ({
-										...f,
-										roomId: val === '' ? undefined : Number(val),
-									}))
-								}
-							>
-								<SelectTrigger
-									className="w-full"
-									id="room-select"
+										) : (
+											rasps.map((r) => (
+												<SelectItem
+													key={r.id}
+													value={String(r.id!)}
+												>
+													{r.ipAddress}
+												</SelectItem>
+											))
+										)}
+									</SelectContent>
+								</Select>
+							</div>
+							<div className="w-full space-y-1">
+								<Label htmlFor="room-select">Room</Label>
+								<Select
+									value={String(form.roomId ?? '')}
+									onValueChange={(val) =>
+										setForm((f) => ({
+											...f,
+											roomId: val === '' ? undefined : Number(val),
+										}))
+									}
 								>
-									<SelectValue placeholder="Select Room" />
-								</SelectTrigger>
-								<SelectContent>
-									{rooms.length === 0 ? (
-										<SelectItem
-											value="__no_rooms__"
-											disabled
-										>
-											No rooms available
-										</SelectItem>
-									) : (
-										rooms.map((rm) => (
+									<SelectTrigger
+										className="w-full"
+										id="room-select"
+									>
+										<SelectValue placeholder="Select Room" />
+									</SelectTrigger>
+									<SelectContent>
+										{rooms.length === 0 ? (
 											<SelectItem
-												key={rm.id}
-												value={String(rm.id!)}
+												value="__no_rooms__"
+												disabled
 											>
-												{rm.name}
+												No rooms available
 											</SelectItem>
-										))
-									)}
-								</SelectContent>
-							</Select>
+										) : (
+											rooms.map((rm) => (
+												<SelectItem
+													key={rm.id}
+													value={String(rm.id!)}
+												>
+													{rm.name}
+												</SelectItem>
+											))
+										)}
+									</SelectContent>
+								</Select>
+							</div>
 						</div>
-					</div>
+					)}
 				</div>
 
 				<DialogFooter>
