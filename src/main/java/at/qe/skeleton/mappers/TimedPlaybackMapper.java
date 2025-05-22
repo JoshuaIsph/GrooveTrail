@@ -1,5 +1,6 @@
 package at.qe.skeleton.mappers;
 
+import at.qe.skeleton.model.Net;
 import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.services.NetService;
@@ -41,9 +42,12 @@ public class TimedPlaybackMapper implements DTOMapper<TimedPlayback, TimedPlayba
     public TimedPlayback mapFrom(TimedPlaybackDTO dto) {
         TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(dto.id());
 
-        Playlist playlist = playlistService.getPlaylist(dto.playlistId())
-                .orElseThrow(() -> new EntityNotFoundException("Playlist not found"));
-        timedPlayback.setNet(netService.getNet(dto.netId()));
+        Playlist playlist = playlistService.getPlaylist(dto.playlistId());
+        Long netId = dto.netId();
+        if (dto.netId() == null && timedPlayback.getId() != null) {
+            netId = timedPlaybackService.getTimedPlayback(dto.id()).getNet().getId();
+        }
+        timedPlayback.setNet(netService.getNet(netId));
         timedPlayback.setName(dto.name());
         timedPlayback.setStartTime(dto.startTime());
         timedPlayback.setEndTime(dto.endTime());

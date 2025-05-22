@@ -144,16 +144,15 @@ public class PlaylistServiceTest {
 
     @Test
     void testGetPlaylistById() {
-        Optional<Playlist> result = playlistService.getPlaylist(playlistPublic.getId());
+        Playlist result = playlistService.getPlaylist(playlistPublic.getId());
 
-        assertTrue(result.isPresent());
-        assertEquals(playlistPublic.getId(), result.get().getId());
-        assertEquals(playlistPublic.getName(), result.get().getName());
-        assertEquals(playlistPublic.getDescription(), result.get().getDescription());
-        assertEquals(playlistPublic.getState(), result.get().getState());
+        assertEquals(playlistPublic.getId(), result.getId());
+        assertEquals(playlistPublic.getName(), result.getName());
+        assertEquals(playlistPublic.getDescription(), result.getDescription());
+        assertEquals(playlistPublic.getState(), result.getState());
 
-        Optional<Playlist> notFound = playlistService.getPlaylist(9999L);
-        assertFalse(notFound.isPresent(), "Non-existent playlist should not be found");
+        assertThrows(EntityNotFoundException.class, () -> playlistService.getPlaylist(9999L),
+                "Should throw EntityNotFoundException for non-existent playlist");
 
         Playlist privatePlaylist = createPlaylist("Private Playlist", "Private Playlist Description", State.PRIVATE);
         Playlist draftPlaylist = createPlaylist("Draft Playlist", "Draft Playlist Description", State.DRAFT);
@@ -185,8 +184,7 @@ public class PlaylistServiceTest {
     @Test
     void testUpdatePlaylist() {
         final String NAME_NEW = "Updated Playlist Name";
-        Playlist existing = playlistService.getPlaylist(playlistPublic.getId())
-                .orElseThrow();
+        Playlist existing = playlistService.getPlaylist(playlistPublic.getId());
         Playlist newPlaylist = createPlaylist(NAME_NEW, DESCRIPTION_PUBLIC, STATE_PUBLIC);
         Playlist updated = playlistService.updatePlaylist(existing.getId(), newPlaylist);
 
@@ -223,12 +221,12 @@ public class PlaylistServiceTest {
     @Transactional
     void testRemoveSongFromPlaylist() {
         playlistService.addSongToPlaylist(playlistPublic.getId(), song.getId());
-        Playlist playlistWithSong = playlistService.getPlaylist(playlistPublic.getId()).orElseThrow();
+        Playlist playlistWithSong = playlistService.getPlaylist(playlistPublic.getId());
 
         assertEquals(1, playlistWithSong.getSongs().size());
 
         playlistService.removeSongFromPlaylist(playlistPublic.getId(), song.getId());
-        Playlist updated = playlistService.getPlaylist(playlistPublic.getId()).orElseThrow();
+        Playlist updated = playlistService.getPlaylist(playlistPublic.getId());
 
         assertFalse(updated.getSongs().contains(song));
 
@@ -244,8 +242,8 @@ public class PlaylistServiceTest {
         Long id = playlistPublic.getId();
         playlistService.deletePlaylist(id);
 
-        Optional<Playlist> loaded = playlistService.getPlaylist(id);
-        assertTrue(loaded.isEmpty());
+        assertThrows(EntityNotFoundException.class, () -> playlistService.getPlaylist(id),
+                "Playlist should be deleted from database");
 
         Playlist newPlaylist = createPlaylist("Owned by user1", "desc", State.PUBLIC);
         authenticateAs("user2", "NET_USER");

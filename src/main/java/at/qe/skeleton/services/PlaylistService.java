@@ -36,10 +36,11 @@ public class PlaylistService {
      * @return the playlist if found
      */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
-    public Optional<Playlist> getPlaylist(Long id) {
-        Optional<Playlist> playlistOpt = playlistRepository.findById(id);
-        playlistOpt.ifPresent(this::checkAccess);
-        return playlistOpt;
+    public Playlist getPlaylist(Long id) {
+        Playlist playlist = playlistRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
+        checkAccess(playlist);
+        return playlist;
     }
 
     /**
@@ -92,8 +93,7 @@ public class PlaylistService {
         if (updated == null) {
             throw new InvalidEntityException("Playlist must not be null");
         }
-        Playlist existing = getPlaylist(id)
-                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
+        Playlist existing = getPlaylist(id);
 
         checkOwner(existing);
 
