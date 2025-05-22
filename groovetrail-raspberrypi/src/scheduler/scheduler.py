@@ -148,9 +148,12 @@ def schedule_endpoint(playback_id):
     start_time, end_time, playlist_id = row
     threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id, key)).start()
     return jsonify({
-        "status": "playback scheduled",
-        "playback_id": playback_id
-    })
+        "status": "scheduled",
+        "playback_id": playback_id,
+        "playlist_id": playlist_id,
+        "start_time": start_time.isoformat(),
+        "end_time": end_time.isoformat()
+    }),200
 
 @app.route("/schedule/nightmode/<int:nightmode_id>", methods=["POST"])
 def schedule_nightmode_from_db(nightmode_id):
