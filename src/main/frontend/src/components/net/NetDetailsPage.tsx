@@ -63,13 +63,13 @@ export function NetDetailsPage() {
 
 	const fetchBuildings = useCallback(async () => {
 		try {
-			const res = await buildingControllerApi.getAllBuildings();
+			const res = await buildingControllerApi.getBuildingsByNet({ netId: Number(id) });
 			setBuildings(res.data);
 			console.log('Buildings:', res.data);
 		} catch (error) {
 			console.error('Error fetching buildings:', error);
 		}
-	}, [buildingControllerApi]);
+	}, [buildingControllerApi, id]);
 
 	const fetchClusters = useCallback(
 		async (netId: number) => {

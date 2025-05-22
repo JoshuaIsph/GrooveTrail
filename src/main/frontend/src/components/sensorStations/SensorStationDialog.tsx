@@ -159,7 +159,7 @@ export function SensorStationDialog({
 											key={r.id}
 											value={String(r.id!)}
 										>
-											{r.id}: {r.ipAddress}
+											{r.ipAddress}
 										</SelectItem>
 									))}
 								</SelectContent>
