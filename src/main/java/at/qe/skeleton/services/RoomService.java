@@ -108,7 +108,9 @@ public class RoomService {
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteRoom(Long id) {
         Room room = getRoom(id);
-        notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
+        if (room.getSensorStation() != null) {
+            notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
+        }
         roomRepository.delete(room);
     }
 
