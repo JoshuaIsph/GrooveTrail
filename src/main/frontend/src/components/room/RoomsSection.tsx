@@ -99,8 +99,7 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 
 			<RoomsList
 				rooms={rooms}
-				buildingId={building.id ?? 0}
-				netId={netId}
+				contextNetId={netId}
 				onEditRoom={(room: RoomDTO) => {
 					setSelectedRoom(room);
 					setShowEditDialog(true);

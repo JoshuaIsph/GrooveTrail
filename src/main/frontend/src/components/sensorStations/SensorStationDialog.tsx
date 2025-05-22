@@ -18,8 +18,10 @@ import {
 } from '@/components/ui';
 import {
 	BuildingControllerApi,
+	ClusterControllerApi,
 	RaspberryControllerApi,
 	RaspberryDTO,
+	RoomControllerApi,
 	RoomDTO,
 	SensorStationCreateDTO,
 	SensorStationDTO,
@@ -31,6 +33,7 @@ type TSensorStationDialogProps = {
 	isOpen: boolean;
 	station: SensorStationDTO | null;
 	isNew: boolean;
+	contextNetId: number;
 	contextRaspberryId?: number;
 	contextRoomId?: number;
 	onClose: () => void;
@@ -42,6 +45,7 @@ export function SensorStationDialog({
 	isOpen,
 	station,
 	isNew,
+	contextNetId,
 	contextRaspberryId,
 	contextRoomId,
 	onClose,
@@ -54,8 +58,10 @@ export function SensorStationDialog({
 		roomId: contextRoomId,
 	});
 
+	const clusterControllerApi = useMemo(() => new ClusterControllerApi(), []);
 	const raspApi = useMemo(() => new RaspberryControllerApi(), []);
 	const buildApi = useMemo(() => new BuildingControllerApi(), []);
+	const roomApi = useMemo(() => new RoomControllerApi(), []);
 
 	const [rasps, setRasps] = useState<RaspberryDTO[]>([]);
 	const [rooms, setRooms] = useState<RoomDTO[]>([]);
@@ -63,33 +69,52 @@ export function SensorStationDialog({
 	useEffect(() => {
 		async function load() {
 			try {
-				const r = await raspApi.getAllRaspberries();
-				setRasps(r.data);
+				const { data: clusters } = await clusterControllerApi.getClustersByNet({ netId: contextNetId });
+				const raspPromises = clusters.map((cluster) =>
+					clusterControllerApi.getAllRaspberriesByCluster({ id: cluster.id! })
+				);
+
+				const raspResults = await Promise.all(raspPromises);
+				const allRaspberries = raspResults.flatMap((res) => res.data);
+
+				setRasps(allRaspberries);
 			} catch (e) {
 				console.error('Error fetching raspberries:', e);
 			}
 		}
 
 		void load();
-	}, [raspApi]);
+	}, [raspApi, contextNetId, clusterControllerApi]);
 
 	useEffect(() => {
 		if (!isOpen) return;
 		const loadRooms = async () => {
 			try {
 				let allRooms: RoomDTO[] = [];
-				const bres = await buildApi.getAllBuildings();
+				const bres = await buildApi.getBuildingsByNet({ netId: contextNetId });
 				const lists = await Promise.all(
 					bres.data.map((b) => buildApi.getRoomsByBuilding({ id: b.id! }).then((r) => r.data))
 				);
 				allRooms = lists.flat();
-				setRooms(allRooms);
+
+				// getSensorStation1 for each room and if it has a sensor station, dont add it to the list
+				const roomsWithStation = await Promise.all(
+					allRooms.map((room) => roomApi.getSensorStation1({ id: room.id! }).then((res) => res.data))
+				);
+				console.log('Rooms with stations:', roomsWithStation);
+
+				const filteredRooms = allRooms.filter((_, index) => {
+					const roomWithStation = roomsWithStation[index];
+					return !roomWithStation?.id;
+				});
+
+				setRooms(filteredRooms);
 			} catch (e) {
 				console.error('Error loading rooms:', e);
 			}
 		};
 		void loadRooms();
-	}, [isOpen, buildApi]);
+	}, [isOpen, buildApi, contextNetId, roomApi]);
 
 	useEffect(() => {
 		if (station && !isNew) {
@@ -114,6 +139,8 @@ export function SensorStationDialog({
 			void onSubmit({ ...station, ...form });
 		}
 	};
+
+	const isFormValid = form.macAddress?.trim() !== '' && form.raspberryId != null && form.roomId != null;
 
 	return (
 		<Dialog
@@ -154,14 +181,23 @@ export function SensorStationDialog({
 									<SelectValue placeholder="Select Raspberry" />
 								</SelectTrigger>
 								<SelectContent>
-									{rasps.map((r) => (
+									{rasps.length === 0 ? (
 										<SelectItem
-											key={r.id}
-											value={String(r.id!)}
+											value="__no_rps__"
+											disabled
 										>
-											{r.ipAddress}
+											No RPs available
 										</SelectItem>
-									))}
+									) : (
+										rasps.map((r) => (
+											<SelectItem
+												key={r.id}
+												value={String(r.id!)}
+											>
+												{r.ipAddress}
+											</SelectItem>
+										))
+									)}
 								</SelectContent>
 							</Select>
 						</div>
@@ -183,14 +219,23 @@ export function SensorStationDialog({
 									<SelectValue placeholder="Select Room" />
 								</SelectTrigger>
 								<SelectContent>
-									{rooms.map((rm) => (
+									{rooms.length === 0 ? (
 										<SelectItem
-											key={rm.id}
-											value={String(rm.id!)}
+											value="__no_rooms__"
+											disabled
 										>
-											{rm.name}
+											No rooms available
 										</SelectItem>
-									))}
+									) : (
+										rooms.map((rm) => (
+											<SelectItem
+												key={rm.id}
+												value={String(rm.id!)}
+											>
+												{rm.name}
+											</SelectItem>
+										))
+									)}
 								</SelectContent>
 							</Select>
 						</div>
@@ -209,7 +254,7 @@ export function SensorStationDialog({
 					<Button
 						type="button"
 						onClick={handleSubmit}
-						disabled={isLoading}
+						disabled={isLoading || !isFormValid}
 					>
 						<Check /> {isNew ? 'Create' : 'Save'}
 					</Button>
