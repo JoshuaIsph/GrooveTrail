@@ -16,6 +16,8 @@ from models import (
     Song,
     TimedPlayback,
     Room,
+    NightMode,
+    EcoMode,
 )
 
 # =========================
@@ -76,6 +78,8 @@ def fetch_data_from_webserver():
 # =========================
 # Data Persistence
 # =========================
+from datetime import datetime
+
 def save_cluster_data_to_database(session, data):
     data = data.get("response")
     try:
@@ -127,37 +131,73 @@ def save_cluster_data_to_database(session, data):
         else:
             print("Current Playlist not provided.")
 
-        # Save timed playbacks
-        timed_playbacks = data.get("timedPlayback")
-        if timed_playbacks and isinstance(timed_playbacks, list):
-            for tp in timed_playbacks:
-                room_id = tp["room_id"]
+        # Save rooms and their configs
+        rooms = data.get("rooms", [])
+        for room_data in rooms:
+            room_id = room_data["id"]
+            room_name = room_data.get("name", f"Room {room_id}")
 
-                if not session.get(Room, room_id):
-                    session.add(Room(id=room_id, name=f"Room {room_id}"))
+            room = session.get(Room, room_id)
+            if not room:
+                room = Room(id=room_id, name=room_name)
+                session.add(room)
+            else:
+                room.name = room_name
 
-                session.merge(TimedPlayback(
-                    id=tp["id"],
-                    start_time=tp["start_time"],
-                    end_time=tp["end_time"],
-                    room_id=room_id,
-                    playlist_id=tp["playlist_id"]
-                ))
+            # Save modeConfig
+            mode_config = room_data.get("modeConfig", {})
+            print(f"Processing room {room_id} with modeConfig: {mode_config}")
+            if mode_config:
 
-                session.commit()
+                print(f"Processing EcoMode for room {room_id}...")
+                eco_mode_status = mode_config.get("eco", False)
+                eco_mode = session.query(EcoMode).filter_by(room_id=room_id).first()
+                if not eco_mode:
+                    eco_mode = EcoMode(room_id=room_id)
+                eco_mode.status = eco_mode_status
+                session.merge(eco_mode)
+                print(f"EcoMode for room {room_id} set to {eco_mode_status}")
 
-                try:
-                    response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
-                    if response.status_code == 200:
-                        print(f"Scheduled TimedPlayback {tp['id']}")
-                    else:
-                        print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
-                except Exception as e:
-                    print(f"Error while scheduling playback {tp['id']}: {e}")
-        else:
-            session.commit()
-            print("No timed playbacks to process.")
+                night_mode_status = mode_config.get("nightMode", False)
+                night_start = mode_config.get("nightStartTime")
+                night_end = mode_config.get("nightEndTime")
 
+                # Convert strings to time objects
+                start_time = datetime.strptime(night_start, "%H:%M:%S").time() if night_start else None
+                end_time = datetime.strptime(night_end, "%H:%M:%S").time() if night_end else None
+
+                night_mode = session.query(NightMode).filter_by(room_id=room_id).first()
+                if not night_mode:
+                    night_mode = NightMode(room_id=room_id)
+
+                night_mode.status = night_mode_status
+                night_mode.start_time = start_time
+                night_mode.end_time = end_time
+
+                session.merge(night_mode)
+
+                # Save assigned timed playbacks
+                timed_playbacks = mode_config.get("assignedTimedPlaybacks", [])
+                for tp in timed_playbacks:
+                    tp_obj = TimedPlayback(
+                        id=tp["id"],
+                        start_time=tp["start_time"],
+                        end_time=tp["end_time"],
+                        room_id=room_id,
+                        playlist_id=tp["playlist_id"]
+                    )
+                    session.merge(tp_obj)
+
+                    try:
+                        response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
+                        if response.status_code == 200:
+                            print(f"Scheduled TimedPlayback {tp['id']}")
+                        else:
+                            print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+                    except Exception as e:
+                        print(f"Error while scheduling playback {tp['id']}: {e}")
+
+        session.commit()
         print("Cluster data successfully saved to the database.")
 
     except Exception as e:

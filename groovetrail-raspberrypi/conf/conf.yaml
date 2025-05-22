@@ -1,7 +1,5 @@
-webserver: "http://192.168.0.151:8080"
+webserver: "http://192.168.0.150:8080"
 room: "as"
 id: "1"
 
 speakers:
-  - mac: "2C:FD:B4:95:14:D3"
-    name: "jbl"
