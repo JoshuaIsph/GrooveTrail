@@ -10,6 +10,7 @@ import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
 import at.qe.skeleton.services.UserxService;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -244,6 +245,7 @@ public class TimedPlaybackServiceTest {
     }
 
     @Test
+    @Transactional
     void testUpdateTimedPlayback() {
         final String NAME_NEW = "Updated TimedPlayback Name";
         TimedPlayback existing = timedPlaybackService.getTimedPlayback(nightTimedPlayback.getId());
@@ -266,6 +268,7 @@ public class TimedPlaybackServiceTest {
     }
 
     @Test
+    @Transactional
     public void testDeleteTimedPlayback() {
         Long id = nightTimedPlayback.getId();
         timedPlaybackService.deleteTimedPlayback(id);

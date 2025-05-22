@@ -78,6 +78,9 @@ public class NotificationService {
     }
 
     public void notifyCluster(List<Cluster> clusters) {
+        if (clusters == null || clusters.isEmpty()) {
+            return;
+        }
         clusters.stream()
                 .flatMap(cluster -> cluster.getRaspberries().stream())
                 .distinct()

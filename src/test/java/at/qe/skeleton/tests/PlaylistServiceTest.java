@@ -25,7 +25,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@WithMockUser(username = "user1", authorities = {"NET_USER"})
+@WithMockUser(username = "user1", authorities = {"NET_USER", "SYSTEM_ADMIN"})
 public class PlaylistServiceTest {
 
     @Autowired
