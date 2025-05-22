@@ -120,8 +120,18 @@ public class ClusterService {
 
 		validateCluster(clusterDetails);
 		existingCluster.setName(clusterDetails.getName());
-		existingCluster.setDefaultPlaylist(clusterDetails.getDefaultPlaylist());
-		existingCluster.setCurrentPlaylist(clusterDetails.getCurrentPlaylist());
+		Playlist defaultPlaylist = playlistLookupService.getPlaylist(clusterDetails.getDefaultPlaylist().getId())
+				.orElseThrow(() -> new EntityNotFoundException("Default playlist not found"));
+
+		Playlist currentPlaylist = null;
+		if (clusterDetails.getCurrentPlaylist() != null) {
+			currentPlaylist = playlistLookupService.getPlaylist(clusterDetails.getCurrentPlaylist().getId())
+					.orElseThrow(() -> new EntityNotFoundException("Current playlist not found"));
+		}
+		// existingCluster.setNet(clusterDetails.getNet()); //not sure if this is
+		// allowed
+		existingCluster.setDefaultPlaylist(defaultPlaylist);
+		existingCluster.setCurrentPlaylist(currentPlaylist);
 		existingCluster.setModeConfig(clusterDetails.getModeConfig());
 		existingCluster.setRaspberries(new HashSet<>(clusterDetails.getRaspberries()));
 
