@@ -76,7 +76,7 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 UPLOAD_FOLDER = "/app/music"
 
-RASPI_ID = os.getenv("CONFIG_ID")
+RASPI_ID = 1#TODO
 
 SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 

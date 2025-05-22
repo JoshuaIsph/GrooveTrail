@@ -2,5 +2,3 @@ sqlalchemy==2.0.10
 psycopg2-binary
 pyyaml==6.0
 requests
-Flask
-Thread
