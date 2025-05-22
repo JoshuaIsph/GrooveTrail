@@ -1,6 +1,16 @@
-import { PlaylistControllerApi, PlaylistDTO } from '@/generated-skeleton-api';
-import { useState } from 'react';
-import ClusterSelectionModal from '../cluster/ClusterSelectionModal';
+'use client';
+
+import {
+	ClusterControllerApi,
+	NetControllerApi,
+	PlaybackControllerApi,
+	PlaylistControllerApi,
+	PlaylistDTO,
+	type ClusterDTO,
+	type NetDTO,
+} from '@/generated-skeleton-api';
+import { useEffect, useMemo, useState } from 'react';
+import { NetClusterSelectionDialog, TSelection } from './NetClusterSelectionDialog';
 import { PlaylistCard } from './PlaylistCard';
 import { PlaylistCreateDialog } from './PlaylistCreateDialog';
 import PlaylistDeleteDialog from './PlaylistDeleteDialog';
@@ -13,90 +23,114 @@ type TPlaylistGridProps = {
 };
 
 export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists }: TPlaylistGridProps) {
+	const playbackApi = useMemo(() => new PlaybackControllerApi(), []);
+	const netApi = useMemo(() => new NetControllerApi(), []);
+	const clusterApi = useMemo(() => new ClusterControllerApi(), []);
+
+	const [nets, setNets] = useState<NetDTO[]>([]);
+	const [clusters, setClusters] = useState<ClusterDTO[]>([]);
+
 	const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistDTO | null>(null);
-	const [showClusterModal, setShowClusterModal] = useState(false);
-	const [showEditModal, setShowEditModal] = useState(false);
-	const [showEditSongsModal, setShowEditSongsModal] = useState(false);
-	const [showDeleteModal, setShowDeleteModal] = useState(false);
+	const [showSelectDialog, setShowSelectDialog] = useState(false);
+	const [showEditDialog, setShowEditDialog] = useState(false);
+	const [showEditSongsDialog, setShowEditSongsDialog] = useState(false);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
-	const handlePlayClick = (playlist: PlaylistDTO) => {
-		setSelectedPlaylist(playlist);
-		setShowClusterModal(true);
+	useEffect(() => {
+		async function loadAll() {
+			try {
+				const netsRes = await netApi.getAllNets();
+				setNets(netsRes.data);
+				const clustersRes = await clusterApi.getAllClusters();
+				setClusters(clustersRes.data);
+			} catch (e) {
+				console.error('Error loading nets/clusters', e);
+			}
+		}
+		void loadAll();
+	}, [netApi, clusterApi]);
+
+	const handlePlayClick = (pl: PlaylistDTO) => {
+		setSelectedPlaylist(pl);
+		setShowSelectDialog(true);
+	};
+	const handleEditClick = (pl: PlaylistDTO) => {
+		setSelectedPlaylist(pl);
+		setShowEditDialog(true);
+	};
+	const handleEditSongsClick = (pl: PlaylistDTO) => {
+		setSelectedPlaylist(pl);
+		setShowEditSongsDialog(true);
+	};
+	const handleDeleteClick = (pl: PlaylistDTO) => {
+		setSelectedPlaylist(pl);
+		setShowDeleteDialog(true);
 	};
 
-	const handleEditClick = (playlist: PlaylistDTO) => {
-		setSelectedPlaylist(playlist);
-		setShowEditModal(true);
-	};
-
-	const handleEditSongsClick = (playlist: PlaylistDTO) => {
-		setSelectedPlaylist(playlist);
-		setShowEditSongsModal(true);
-	};
-
-	const handleDeleteClick = (playlist: PlaylistDTO) => {
-		setSelectedPlaylist(playlist);
-		setShowDeleteModal(true);
-	};
-
-	const handleClose = () => {
+	const handleCloseAll = () => {
 		setSelectedPlaylist(null);
-		setShowClusterModal(false);
-		setShowEditModal(false);
-		setShowDeleteModal(false);
+		setShowSelectDialog(false);
+		setShowEditDialog(false);
+		setShowEditSongsDialog(false);
+		setShowDeleteDialog(false);
 	};
 
-	const editAction = async (playlist: PlaylistDTO) => {
-		if (!playlist.id) return;
-
-		console.log('Editing playlist:', playlist);
-
+	const handleStart = async (sel: TSelection) => {
+		if (!selectedPlaylist?.id) return;
+		const { type, id } = sel;
 		try {
-			await playlistControllerApi.updatePlaylist({ id: playlist.id, playlistDTO: playlist });
-			setSelectedPlaylist(null);
-			setShowEditModal(false);
-			await reloadPlaylists();
-		} catch (error) {
-			console.error('Error saving playlist:', error);
+			if (type === 'net') {
+				await playbackApi.startNetPlayback({ id, playlistId: selectedPlaylist.id });
+			} else {
+				await playbackApi.startClusterPlayback({ id, playlistId: selectedPlaylist.id });
+			}
+		} catch (e) {
+			console.error('Error starting playback', e);
+		} finally {
+			setShowSelectDialog(false);
 		}
 	};
 
+	const editAction = async (pl: PlaylistDTO) => {
+		if (!pl.id) return;
+		try {
+			await playlistControllerApi.updatePlaylist({ id: pl.id, playlistDTO: pl });
+			await reloadPlaylists();
+		} catch (e) {
+			console.error('Error saving playlist', e);
+		} finally {
+			handleCloseAll();
+		}
+	};
 	const deleteAction = async () => {
 		if (!selectedPlaylist?.id) return;
-
 		try {
 			await playlistControllerApi.deletePlaylist({ id: selectedPlaylist.id });
-			setSelectedPlaylist(null);
-			setShowDeleteModal(false);
 			await reloadPlaylists();
-		} catch (error) {
-			console.error('Error deleting playlist:', error);
+		} catch (e) {
+			console.error('Error deleting playlist', e);
+		} finally {
+			handleCloseAll();
 		}
 	};
-
 	const addSongAction = async (playlistId: number, songId: number) => {
-		if (!playlistId || !songId) return;
-
 		try {
-			const updatedPlaylist = await playlistControllerApi.addExistingSongToPlaylist({ id: playlistId, songId });
-			setSelectedPlaylist(updatedPlaylist.data);
-		} catch (error) {
-			console.error('Error adding song to playlist:', error);
+			const res = await playlistControllerApi.addExistingSongToPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(res.data);
+		} catch (e) {
+			console.error('Error adding song', e);
 		}
 	};
-
 	const removeSongAction = async (playlistId: number, songId: number) => {
-		if (!playlistId || !songId) return;
-
 		try {
-			const updatedPlaylist = await playlistControllerApi.removeSongFromPlaylist({ id: playlistId, songId });
-			setSelectedPlaylist(updatedPlaylist.data);
-		} catch (error) {
-			console.error('Error removing song from playlist:', error);
+			const res = await playlistControllerApi.removeSongFromPlaylist({ id: playlistId, songId });
+			setSelectedPlaylist(res.data);
+		} catch (e) {
+			console.error('Error removing song', e);
 		}
 	};
 
-	if (!playlists || playlists.length === 0) {
+	if (!playlists.length) {
 		return (
 			<div className="flex h-full items-center justify-center">
 				<p className="text-muted-foreground">No playlists available.</p>
@@ -107,10 +141,10 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 	return (
 		<>
 			<div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-				{playlists.map((playlist) => (
+				{playlists.map((pl) => (
 					<PlaylistCard
-						key={playlist.id}
-						playlist={playlist}
+						key={pl.id}
+						playlist={pl}
 						onPlay={handlePlayClick}
 						onEdit={handleEditClick}
 						onEditSongs={handleEditSongsClick}
@@ -121,32 +155,35 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 
 			{selectedPlaylist && (
 				<>
-					<ClusterSelectionModal
-						isOpen={showClusterModal}
-						onClose={handleClose}
+					<NetClusterSelectionDialog
+						isOpen={showSelectDialog}
+						onClose={handleCloseAll}
 						playlist={selectedPlaylist}
+						nets={nets}
+						clusters={clusters}
+						onSelect={(sel) => void handleStart(sel)}
 					/>
 
 					<PlaylistCreateDialog
 						playlist={selectedPlaylist}
-						isOpen={showEditModal}
+						isOpen={showEditDialog}
 						editAction={editAction}
-						onClose={handleClose}
+						onClose={handleCloseAll}
 					/>
 
 					<PlaylistEditSongsDialog
-						isOpen={showEditSongsModal}
 						playlist={selectedPlaylist}
+						isOpen={showEditSongsDialog}
 						addSongAction={addSongAction}
 						removeSongAction={removeSongAction}
-						onClose={handleClose}
+						onClose={handleCloseAll}
 					/>
 
 					<PlaylistDeleteDialog
 						playlist={selectedPlaylist}
+						isOpen={showDeleteDialog}
 						deleteAction={deleteAction}
-						isOpen={showDeleteModal}
-						onClose={handleClose}
+						onClose={handleCloseAll}
 					/>
 				</>
 			)}
