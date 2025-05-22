@@ -20,7 +20,9 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.Optional;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/rooms")
@@ -73,6 +75,17 @@ public class RoomController {
     public ResponseEntity<Void> deleteRoom(@PathVariable Long id) {
         roomService.deleteRoom(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @Operation(summary = "Get all rooms without sensor stations", description = "Get all rooms that don't have a sensor station assigned.")
+    @ApiResponse(responseCode = "200", description = "List of rooms without sensor stations.")
+    @GetMapping("/without-sensor-station")
+    public ResponseEntity<List<RoomDTO>> getRoomsWithoutSensorStation() {
+        List<Room> rooms = roomService.getRoomsWithoutSensorStation();
+        List<RoomDTO> roomDTOs = rooms.stream()
+                .map(roomMapper::mapTo)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(roomDTOs);
     }
 
     @ExceptionHandler(InvalidEntityException.class)
