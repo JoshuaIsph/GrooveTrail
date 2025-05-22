@@ -16,21 +16,15 @@ import java.util.HashMap;
 @Service
 
 public class PlaybackService {
-    private final NetService netService;
-    private final PlaylistService playlistService;
-    private final ClusterService clusterService;
     private final RaspberryService raspberryService;
     private final Map<PlayType, PlaybackStrategy> playbackStrategies;
 
 
     @Autowired
-    public PlaybackService(ClusterService clusterService, RaspberryService raspberryService,
+    public PlaybackService(RaspberryService raspberryService,
                            ClusterPlaybackStrategy clusterStrategy,
-                           NetPlaybackStrategy netStrategy, NetService netService, PlaylistService playlistService) {
-        this.clusterService = clusterService;
+                           NetPlaybackStrategy netStrategy) {
         this.raspberryService = raspberryService;
-        this.netService = netService;
-        this.playlistService = playlistService;
 
         // Initialize strategies map
         this.playbackStrategies = new HashMap<>();
@@ -57,6 +51,9 @@ public class PlaybackService {
             // send a request to stop playback
             raspberryService.postToRaspberry(url, null);
         }
+
+        //set the playing state to false
+        strategy.setPlayingState(id, false);
     }
 
     /**
@@ -80,24 +77,11 @@ public class PlaybackService {
             raspberryService.postToRaspberry(url, null);
         }
 
-        //todo: might need some refactoring and testing
-        //update current playlist in cluster and save it
+        //set the playing state to true
+        strategy.setPlayingState(id, true);
 
-        Playlist playlist = playlistService.getPlaylist(playlistId);
-
-        if (playType == PlayType.CLUSTER) {
-            Cluster cluster = clusterService.getCluster(id);
-            cluster.setCurrentPlaylist(playlist);
-            clusterService.saveCluster(cluster);
-        } else {
-            Net net = netService.getNet(id);
-            net.setCurrentPlaylist(playlist);
-            List<Cluster> clusters = clusterService.getClustersByNet(id);
-            for (Cluster cluster : clusters) {
-                cluster.setCurrentPlaylist(playlist);
-                clusterService.saveCluster(cluster);
-            }
-        }
+        //update the current playlist
+        strategy.updateCurrentPlaylist(id, playlistId);
     }
 
     /**
