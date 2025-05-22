@@ -62,23 +62,29 @@ export function SensorStationsSection({ contextNetId, raspberryId, roomId }: TSe
 	}, [fetch]);
 
 	const handleAdd = async (dto: SensorStationCreateDTO) => {
+		setLoading(true);
 		await api.createSensorStation({ sensorStationCreateDTO: dto });
 		await fetch();
 		setShowAdd(false);
+		setLoading(false);
 	};
 
 	const handleUpdate = async (dto: SensorStationDTO) => {
 		if (!dto.id) return;
+		setLoading(true);
 		await api.updateSensorStation({ id: dto.id, sensorStationDTO: dto });
 		await fetch();
 		setShowEdit(false);
+		setLoading(false);
 	};
 
 	const handleDelete = async () => {
 		if (!selected?.id) return;
+		setLoading(true);
 		await api.deleteSensorStation({ id: selected.id });
 		await fetch();
 		setShowDelete(false);
+		setLoading(false);
 	};
 
 	if (loading) {

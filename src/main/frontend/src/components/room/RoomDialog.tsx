@@ -20,6 +20,7 @@ import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
 type TRoomDialogProps = {
 	isOpen: boolean;
 	room: RoomDTO | null;
+	netId: number;
 	isNewRoom: boolean;
 	onClose: () => void;
 	onSubmit: (room: RoomCreateDTO | RoomDTO) => Promise<void>;
@@ -29,6 +30,7 @@ type TRoomDialogProps = {
 export const RoomDialog: React.FC<TRoomDialogProps> = ({
 	isOpen,
 	room,
+	netId,
 	isNewRoom,
 	onClose,
 	onSubmit,
@@ -114,6 +116,7 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 					{!isNewRoom && modeConfig !== undefined && (
 						<ModeConfigPanel
 							modeConfig={modeConfig ?? {}}
+							netId={netId}
 							onSave={(modeConfig: ModeConfigDTO) => void setModeConfig(modeConfig)}
 						/>
 					)}

@@ -19,10 +19,10 @@ import { PlaylistEditSongsDialog } from './PlaylistEditSongsDialog';
 type TPlaylistGridProps = {
 	playlists: PlaylistDTO[];
 	playlistControllerApi: PlaylistControllerApi;
-	reloadPlaylists: () => Promise<void>;
+	setPlaylists: (playlists: PlaylistDTO[]) => void;
 };
 
-export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists }: TPlaylistGridProps) {
+export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }: TPlaylistGridProps) {
 	const playbackApi = useMemo(() => new PlaybackControllerApi(), []);
 	const netApi = useMemo(() => new NetControllerApi(), []);
 	const clusterApi = useMemo(() => new ClusterControllerApi(), []);
@@ -94,8 +94,9 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 	const editAction = async (pl: PlaylistDTO) => {
 		if (!pl.id) return;
 		try {
-			await playlistControllerApi.updatePlaylist({ id: pl.id, playlistDTO: pl });
-			await reloadPlaylists();
+			const res = await playlistControllerApi.updatePlaylist({ id: pl.id, playlistDTO: pl });
+			const updatedPlaylists = playlists.map((p) => (p.id === pl.id ? res.data : p));
+			setPlaylists(updatedPlaylists);
 		} catch (e) {
 			console.error('Error saving playlist', e);
 		} finally {
@@ -106,7 +107,8 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 		if (!selectedPlaylist?.id) return;
 		try {
 			await playlistControllerApi.deletePlaylist({ id: selectedPlaylist.id });
-			await reloadPlaylists();
+			const updatedPlaylists = playlists.filter((p) => p.id !== selectedPlaylist.id);
+			setPlaylists(updatedPlaylists);
 		} catch (e) {
 			console.error('Error deleting playlist', e);
 		} finally {
@@ -117,6 +119,8 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 		try {
 			const res = await playlistControllerApi.addExistingSongToPlaylist({ id: playlistId, songId });
 			setSelectedPlaylist(res.data);
+			const updatedPlaylists = playlists.map((p) => (p.id === playlistId ? res.data : p));
+			setPlaylists(updatedPlaylists);
 		} catch (e) {
 			console.error('Error adding song', e);
 		}
@@ -125,6 +129,8 @@ export function PlaylistGrid({ playlists, playlistControllerApi, reloadPlaylists
 		try {
 			const res = await playlistControllerApi.removeSongFromPlaylist({ id: playlistId, songId });
 			setSelectedPlaylist(res.data);
+			const updatedPlaylists = playlists.map((p) => (p.id === playlistId ? res.data : p));
+			setPlaylists(updatedPlaylists);
 		} catch (e) {
 			console.error('Error removing song', e);
 		}
