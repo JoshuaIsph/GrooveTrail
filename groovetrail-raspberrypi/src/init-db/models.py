@@ -19,7 +19,7 @@ class NightMode(Base):
     end_time = Column(Time, nullable=True)
     status = Column(Boolean, default=False)
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False, unique=True)
     room = relationship("Room", back_populates="night_modes")
 
 
