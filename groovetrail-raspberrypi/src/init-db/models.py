@@ -19,7 +19,7 @@ class NightMode(Base):
     end_time = Column(Time, nullable=True)
     status = Column(Boolean, default=False)
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False, unique=True)
     room = relationship("Room", back_populates="night_modes")
 
 
@@ -29,6 +29,8 @@ class EcoMode(Base):
     id = Column(Integer, primary_key=True)
     status = Column(Boolean, default=False)
 
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False, unique=True)
+    room = relationship("Room", back_populates="eco_mode")
 
 class DefaultMode(Base):
     __tablename__ = "defaultmodes"
@@ -83,6 +85,8 @@ class Room(Base):
     timed_playbacks = relationship("TimedPlayback", back_populates="room", cascade="all, delete-orphan")
     speakers = relationship("Speaker", back_populates="room", cascade="all, delete-orphan")
     sensor_stations = relationship("SensorStation", back_populates="room", cascade="all, delete-orphan")
+    eco_mode = relationship("EcoMode", back_populates="room", uselist=False, cascade="all, delete-orphan")
+
 
 
 class TimedPlayback(Base):
