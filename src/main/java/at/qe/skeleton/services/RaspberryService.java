@@ -107,6 +107,20 @@ public class RaspberryService {
 	}
 
 	/**
+	 * Get SensorStation by Raspberry
+	 *
+	 * @param raspberryId the id of the raspberry
+	 * @return the assigned SensorStations to the raspberry
+	 */
+	public List<SensorStation> getSensorStationsByRaspberry(Long raspberryId) {
+		Raspberry raspberry = getRaspberry(raspberryId);
+		if (raspberry.getSensorStations() == null) {
+			return List.of();
+		}
+		return raspberry.getSensorStations();
+	}
+
+	/**
 	 * Save or update a raspberry
 	 * If the raspberry is new (has no ID), it will be created.
 	 * Otherwise, the existing raspberry will be updated.

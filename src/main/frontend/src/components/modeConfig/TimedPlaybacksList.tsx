@@ -1,6 +1,16 @@
 'use client';
 
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
+import {
+	Button,
+	Card,
+	CardContent,
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from '@/components/ui';
 import { TimedPlaybackCreateDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
 import { PenLine, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
@@ -67,54 +77,102 @@ export function TimedPlaybacksList({
 	return (
 		<>
 			<div className="mb-4">
-				<Button onClick={() => setShowAdd(true)}>
+				<Button
+					className="max-md:w-full"
+					onClick={() => setShowAdd(true)}
+				>
 					<Plus /> Add Timed Playback
 				</Button>
 			</div>
 
-			<Table className="overflow-hidden rounded-md">
-				<TableHeader>
-					<TableRow>
-						<TableHead>Name</TableHead>
-						<TableHead>Start - End</TableHead>
-						<TableHead>Playlist ID</TableHead>
-						<TableHead className="text-right">Actions</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{timedPlaybacks.map((tp) => (
-						<TableRow key={tp.id}>
-							<TableCell>{tp.name}</TableCell>
-							<TableCell>
-								{(tp.startTime as string).substring(0, 5)} - {(tp.endTime as string).substring(0, 5)}
-							</TableCell>
-							<TableCell>{tp.playlistId}</TableCell>
-							<TableCell className="flex justify-end space-x-2">
-								<Button
-									size="sm"
-									variant="outline"
-									onClick={() => {
-										setSelected(tp);
-										setShowEdit(true);
-									}}
-								>
-									<PenLine />
-								</Button>
-								<Button
-									size="sm"
-									variant="destructive"
-									onClick={() => {
-										setSelected(tp);
-										setShowDelete(true);
-									}}
-								>
-									<Trash2 />
-								</Button>
-							</TableCell>
+			<div className="space-y-4 md:hidden">
+				{timedPlaybacks.map((tp) => (
+					<Card
+						key={tp.id}
+						className="overflow-hidden"
+					>
+						<CardContent>
+							<div className="flex items-start justify-between">
+								<div className="space-y-1">
+									<h3 className="font-medium">{tp.name}</h3>
+									<p className="text-sm text-muted-foreground">
+										{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
+									</p>
+									<p className="text-xs text-muted-foreground">Playlist ID: {tp.playlistId}</p>
+								</div>
+								<div className="flex flex-col space-y-2">
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => {
+											setSelected(tp);
+											setShowEdit(true);
+										}}
+									>
+										<PenLine />
+									</Button>
+									<Button
+										size="sm"
+										variant="destructive"
+										onClick={() => {
+											setSelected(tp);
+											setShowDelete(true);
+										}}
+									>
+										<Trash2 />
+									</Button>
+								</div>
+							</div>
+						</CardContent>
+					</Card>
+				))}
+			</div>
+
+			<div className="hidden overflow-x-auto rounded-md md:block">
+				<Table className="min-w-[500px]">
+					<TableHeader>
+						<TableRow>
+							<TableHead>Name</TableHead>
+							<TableHead>Start – End</TableHead>
+							<TableHead>Playlist ID</TableHead>
+							<TableHead className="text-right">Actions</TableHead>
 						</TableRow>
-					))}
-				</TableBody>
-			</Table>
+					</TableHeader>
+					<TableBody>
+						{timedPlaybacks.map((tp) => (
+							<TableRow key={tp.id}>
+								<TableCell>{tp.name}</TableCell>
+								<TableCell>
+									{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
+								</TableCell>
+								<TableCell>{tp.playlistId}</TableCell>
+								<TableCell className="flex justify-end space-x-2">
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => {
+											setSelected(tp);
+											setShowEdit(true);
+										}}
+									>
+										<PenLine />
+									</Button>
+									<Button
+										size="sm"
+										variant="destructive"
+										onClick={() => {
+											setSelected(tp);
+											setShowDelete(true);
+										}}
+									>
+										<Trash2 />
+									</Button>
+								</TableCell>
+							</TableRow>
+						))}
+					</TableBody>
+				</Table>
+			</div>
 
 			<TimedPlaybackDialog
 				isOpen={showAdd}

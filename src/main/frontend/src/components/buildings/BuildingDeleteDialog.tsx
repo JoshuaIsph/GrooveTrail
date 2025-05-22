@@ -1,14 +1,6 @@
 'use client';
 
-import {
-	Button,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/components/ui';
+import { Button, Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui';
 import type { BuildingDTO } from '@/generated-skeleton-api';
 import { Trash2, X } from 'lucide-react';
 import type React from 'react';
@@ -36,9 +28,6 @@ export const BuildingDeleteDialog: React.FC<TBuildingDeleteDialogProps> = ({
 			<DialogContent>
 				<DialogHeader>
 					<DialogTitle>Delete Building</DialogTitle>
-					<DialogDescription>
-						This action cannot be undone. This will permanently delete the building and all associated rooms.
-					</DialogDescription>
 				</DialogHeader>
 
 				<div>

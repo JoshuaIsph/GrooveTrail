@@ -1,70 +1,58 @@
 'use client';
 
 import {
-	Button,
-	Dialog,
-	DialogContent,
-	DialogDescription,
-	DialogFooter,
-	DialogHeader,
-	DialogTitle,
-} from '@/components/ui';
-import type { ClusterDTO } from '@/generated-skeleton-api';
+	AlertDialog,
+	AlertDialogAction,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogDescription,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import { ClusterDTO } from '@/generated-skeleton-api';
 import { Trash2, X } from 'lucide-react';
-import type React from 'react';
 
 type TClusterDeleteDialogProps = {
-	visible: boolean;
-	onHide: () => void;
-	onDelete: () => Promise<void>;
 	cluster: ClusterDTO | null;
+	isOpen: boolean;
+	onClose: () => void;
+	deleteAction: () => Promise<void>;
 	isLoading?: boolean;
 };
 
-export const ClusterDeleteDialog: React.FC<TClusterDeleteDialogProps> = ({
-	visible,
-	onHide,
-	onDelete,
+export function ClusterDeleteDialog({
 	cluster,
+	isOpen,
+	onClose,
+	deleteAction,
 	isLoading = false,
-}) => {
+}: TClusterDeleteDialogProps) {
 	return (
-		<Dialog
-			open={visible}
-			onOpenChange={(isOpen) => !isOpen && onHide()}
+		<AlertDialog
+			open={isOpen}
+			onOpenChange={onClose}
 		>
-			<DialogContent>
-				<DialogHeader>
-					<DialogTitle>Delete Cluster</DialogTitle>
-					<DialogDescription>
-						This action cannot be undone. This will permanently delete the cluster and remove all raspberry assignments.
-					</DialogDescription>
-				</DialogHeader>
-
-				<div>
-					Are you sure you want to <span className="font-semibold">permanently delete</span> the cluster{' '}
-					<span className="font-medium">{cluster?.name}</span>?
-				</div>
-
-				<DialogFooter>
-					<Button
-						onClick={onHide}
-						variant="outline"
-					>
-						<X className="mr-2 h-4 w-4" />
-						Cancel
-					</Button>
-					<Button
-						onClick={void onDelete}
-						autoFocus
-						variant="destructive"
+			<AlertDialogContent>
+				<AlertDialogHeader>
+					<AlertDialogTitle>Delete Cluster?</AlertDialogTitle>
+					<AlertDialogDescription>
+						This will permanently delete “{cluster?.name}” from this network.
+					</AlertDialogDescription>
+				</AlertDialogHeader>
+				<AlertDialogFooter>
+					<AlertDialogCancel>
+						<X /> Cancel
+					</AlertDialogCancel>
+					<AlertDialogAction
+						className="bg-destructive text-destructive-foreground"
+						onClick={() => void deleteAction()}
 						disabled={isLoading}
 					>
-						<Trash2 className="mr-2 h-4 w-4" />
-						{isLoading ? 'Deleting...' : 'Delete'}
-					</Button>
-				</DialogFooter>
-			</DialogContent>
-		</Dialog>
+						<Trash2 /> Delete
+					</AlertDialogAction>
+				</AlertDialogFooter>
+			</AlertDialogContent>
+		</AlertDialog>
 	);
-};
+}

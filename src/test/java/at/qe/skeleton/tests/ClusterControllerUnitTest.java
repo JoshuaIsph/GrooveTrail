@@ -119,7 +119,7 @@ public class ClusterControllerUnitTest {
                                 baseConfigDTO);
 
                 // Use the actual constructor format for your CreateDTO
-                baseClusterCreateDTO = new ClusterCreateDTO("Base Cluster", 10L, 20L, raspberryIds);
+                baseClusterCreateDTO = new ClusterCreateDTO("Base Cluster", 10L, 20L);
 
                 // Set up eco cluster (now a regular cluster with eco mode config)
                 ecoCluster = new Cluster();
@@ -149,7 +149,7 @@ public class ClusterControllerUnitTest {
                                 ecoConfigDTO);
 
                 // For eco create DTO - set proper constructor
-                ecoClusterCreateDTO = new ClusterCreateDTO("Eco Cluster", 10L, 20L, raspberryIds);
+                ecoClusterCreateDTO = new ClusterCreateDTO("Eco Cluster", 10L, 20L);
 
                 // Set up timed cluster (now a regular cluster with timed playback config)
                 timedCluster = new Cluster();
@@ -204,7 +204,7 @@ public class ClusterControllerUnitTest {
                 timedClusterDTO = new ClusterDTO(3L, "Timed Cluster", 10L, playlistDTO, null, raspberryIds,
                                 timedConfigDTO);
 
-                timedClusterCreateDTO = new ClusterCreateDTO("Timed Cluster", 10L, 20L, raspberryIds);
+                timedClusterCreateDTO = new ClusterCreateDTO("Timed Cluster", 10L, 20L);
         }
 
         @Test
@@ -519,7 +519,7 @@ public class ClusterControllerUnitTest {
                 boolean useSourcePlaylist = true;
 
                 // Use the proper constructor for your ClusterCreateDTO
-                ClusterCreateDTO createDTO = new ClusterCreateDTO(newClusterName, 10L, 20L, Set.of());
+                ClusterCreateDTO createDTO = new ClusterCreateDTO(newClusterName, 10L, 20L);
 
                 Mockito.when(clusterService.splitCluster(
                                 eq(sourceClusterId), eq(newClusterName), eq(raspberryIds), eq(useSourcePlaylist),
@@ -549,7 +549,7 @@ public class ClusterControllerUnitTest {
                 Long playlistId = 30L;
 
                 // Create DTO for request body with playlist ID - use proper constructor
-                ClusterCreateDTO createDTO = new ClusterCreateDTO(newClusterName, 10L, playlistId, Set.of());
+                ClusterCreateDTO createDTO = new ClusterCreateDTO(newClusterName, 10L, playlistId);
 
                 Mockito.when(clusterService.splitCluster(
                                 eq(sourceClusterId), eq(newClusterName), eq(raspberryIds), eq(useSourcePlaylist),

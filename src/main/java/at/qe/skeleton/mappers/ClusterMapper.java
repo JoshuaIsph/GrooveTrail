@@ -7,6 +7,8 @@ import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -18,28 +20,34 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
         private final PlaylistMapper playlistMapper;
         private final ModeConfigMapper modeConfigMapper;
         private final NetService netService;
+        private final RaspberryMapper raspberryMapper;
 
         @Autowired
         public ClusterMapper(RaspberryService raspberryService,
                              NetMapper netMapper,
                              PlaylistMapper playlistMapper,
-                             ModeConfigMapper modeConfigMapper, NetService netService) {
+                             ModeConfigMapper modeConfigMapper, NetService netService, RaspberryMapper raspberryMapper) {
                 this.raspberryService = raspberryService;
                 this.netMapper = netMapper;
                 this.playlistMapper = playlistMapper;
                 this.modeConfigMapper = modeConfigMapper;
                 this.netService = netService;
+                this.raspberryMapper = raspberryMapper;
         }
 
         @Override
         public ClusterDTO mapTo(Cluster cluster) {
+                Set<Raspberry> raspberries = new HashSet<>();
+                if (cluster.getRaspberries() != null && !cluster.getRaspberries().isEmpty()) {
+                        raspberries = new HashSet<>(cluster.getRaspberries());
+                }
                 return new ClusterDTO(
                                 cluster.getId(),
                                 cluster.getName(),
                                 cluster.getNet().getId(),
                                 playlistMapper.mapTo(cluster.getDefaultPlaylist()),
                                 playlistMapper.mapTo(cluster.getCurrentPlaylist()),
-                                cluster.getRaspberries().stream().map(Raspberry::getId).collect(Collectors.toSet()),
+                                raspberries.stream().map(Raspberry::getId).collect(Collectors.toSet()),
                                 modeConfigMapper.mapTo(cluster.getModeConfig()));
         }
 

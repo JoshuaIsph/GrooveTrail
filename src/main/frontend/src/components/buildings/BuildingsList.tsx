@@ -1,6 +1,16 @@
 'use client';
 
-import { Button, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui';
+import {
+	Button,
+	Card,
+	CardContent,
+	Table,
+	TableBody,
+	TableCell,
+	TableHead,
+	TableHeader,
+	TableRow,
+} from '@/components/ui';
 import type { BuildingCreateDTO, BuildingDTO } from '@/generated-skeleton-api';
 import { DoorOpen, PenLine, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
@@ -71,84 +81,138 @@ export function BuildingsList({
 	return (
 		<>
 			<div className="mb-4 flex items-center justify-between">
-				<Button onClick={() => setShowAddDialog(true)}>
+				<Button
+					className="max-md:w-full"
+					onClick={() => setShowAddDialog(true)}
+				>
 					<Plus />
 					Add Building
 				</Button>
 			</div>
 
-			<Table className="overflow-hidden rounded-md">
-				<TableHeader>
-					<TableRow>
-						<TableHead>Name</TableHead>
-						<TableHead>Description</TableHead>
-						<TableHead>Address</TableHead>
-						<TableHead className="text-right">Actions</TableHead>
-					</TableRow>
-				</TableHeader>
-				<TableBody>
-					{buildings.map((building) => {
-						const isExpanded = expandedBuildingId === building.id;
+			<div className="space-y-4 md:hidden">
+				{buildings.map((b) => (
+					<Card
+						key={b.id}
+						className="overflow-hidden"
+					>
+						<CardContent>
+							<div className="flex items-start justify-between">
+								<div>
+									<h3 className="font-medium">{b.name}</h3>
+									<p className="text-sm text-muted-foreground">{b.address}</p>
+									<p className="mt-1 text-xs text-muted-foreground">{b.description}</p>
+								</div>
+								<div className="flex flex-col space-y-1">
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => setExpandedBuildingId(b.id!)}
+									>
+										<DoorOpen className="mr-1 h-4 w-4" /> Rooms
+									</Button>
+									<Button
+										size="sm"
+										variant="outline"
+										onClick={() => {
+											setSelectedBuilding(b);
+											setShowEditDialog(true);
+										}}
+									>
+										<PenLine className="h-4 w-4" />
+									</Button>
+									<Button
+										size="sm"
+										variant="destructive"
+										onClick={() => {
+											setSelectedBuilding(b);
+											setShowDeleteDialog(true);
+										}}
+									>
+										<Trash2 className="h-4 w-4" />
+									</Button>
+								</div>
+							</div>
 
-						return (
-							<Fragment key={building.id}>
-								<TableRow>
-									<TableCell>
-										<div>{building.name}</div>
-									</TableCell>
-									<TableCell>{building.description}</TableCell>
-									<TableCell>{building.address}</TableCell>
-									<TableCell className="text-right">
-										<div className="flex justify-end gap-2">
+							{expandedBuildingId === b.id && (
+								<div className="mt-4">
+									<RoomsSection
+										building={b}
+										netId={netId}
+									/>
+								</div>
+							)}
+						</CardContent>
+					</Card>
+				))}
+			</div>
+
+			<div className="hidden overflow-x-auto rounded-md md:block">
+				<Table className="min-w-[600px]">
+					<TableHeader>
+						<TableRow>
+							<TableHead>Name</TableHead>
+							<TableHead>Description</TableHead>
+							<TableHead>Address</TableHead>
+							<TableHead className="text-right">Actions</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{buildings.map((building) => {
+							const isExpanded = expandedBuildingId === building.id;
+							return (
+								<Fragment key={building.id}>
+									<TableRow>
+										<TableCell>{building.name}</TableCell>
+										<TableCell>{building.description}</TableCell>
+										<TableCell>{building.address}</TableCell>
+										<TableCell className="space-x-2 text-right">
 											<Button
-												variant="outline"
 												size="sm"
-												onClick={() => setExpandedBuildingId(isExpanded ? null : (building.id ?? null))}
+												variant="outline"
+												onClick={() => setExpandedBuildingId(isExpanded ? null : building.id!)}
 											>
-												<DoorOpen className="mr-1 h-4 w-4" />
-												Rooms
+												<DoorOpen className="mr-1 h-4 w-4" /> Rooms
 											</Button>
 											<Button
-												variant="outline"
 												size="sm"
+												variant="outline"
 												onClick={() => {
 													setSelectedBuilding(building);
 													setShowEditDialog(true);
 												}}
 											>
 												<PenLine className="h-4 w-4" />
-												<span className="sr-only">Edit</span>
 											</Button>
 											<Button
-												variant="destructive"
 												size="sm"
+												variant="destructive"
 												onClick={() => {
 													setSelectedBuilding(building);
 													setShowDeleteDialog(true);
 												}}
 											>
 												<Trash2 className="h-4 w-4" />
-												<span className="sr-only">Delete</span>
 											</Button>
-										</div>
-									</TableCell>
-								</TableRow>
-
-								{isExpanded && (
-									<TableRow className="bg-muted">
-										<TableCell colSpan={4}>
-											<RoomsSection
-												building={building}
-												netId={netId}
-											/>
 										</TableCell>
 									</TableRow>
-								)}
-							</Fragment>
-						);
-					})}
-				</TableBody>
-			</Table>
+
+									{isExpanded && (
+										<TableRow className="bg-muted">
+											<TableCell colSpan={4}>
+												<RoomsSection
+													building={building}
+													netId={netId}
+												/>
+											</TableCell>
+										</TableRow>
+									)}
+								</Fragment>
+							);
+						})}
+					</TableBody>
+				</Table>
+			</div>
 
 			<BuildingDialog
 				isOpen={showAddDialog}

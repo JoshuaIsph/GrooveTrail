@@ -11,6 +11,31 @@ from token_manager import TokenManager  # Custom module to handle token retrieva
 
 import logging
 import sys
+from datetime import datetime
+
+def is_currently_in_night_mode(cur) -> bool:
+    # Get all active nightmode time windows
+    cur.execute("""
+        SELECT start_time, end_time FROM nightmodes
+        WHERE status = TRUE;
+    """)
+    night_modes = cur.fetchall()
+
+    if not night_modes:
+        return False
+
+    now = datetime.now().time()
+
+    # Check if current time is within any nightmode window
+    for start_time, end_time in night_modes:
+        if start_time < end_time:
+            if start_time <= now < end_time:
+                return True
+        else:
+            if now >= start_time or now < end_time:
+                return True
+
+    return False
 
 LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
 
@@ -281,7 +306,7 @@ async def update_nightmode_times(request: Request):
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
-
+#Dorian
 @app.put("/status-ecomode-only-status")
 async def update_status_ecomode_only_status(request: Request):
     try:
@@ -328,7 +353,7 @@ async def update_status_ecomode_only_status(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
-
+#Joshua
 @app.put("/status-ecomode")
 async def update_status_ecomode(request: Request):
     try:
@@ -511,13 +536,18 @@ def start_playlist(playlist_id: int):
     Returns:
         dict: A response message or the result of the corresponding handler function based on the playlist state.
     """
-    if playlist_id == 0:
-        print("Playlist ID is 0, starting default playback ....")
-        play(0)
     try:
         conn = get_db_connection()
         cur = conn.cursor()
 
+        if is_currently_in_night_mode(cur):
+            print(f"Playlist {playlist_id} skipped due to night mode.")
+            return {"status": "skipped", "reason": "currently in night mode"}
+
+        if playlist_id == 0:
+            print("Playlist ID is 0, starting default playback ....")
+            play(0)
+                
         playlist_exists, is_default = get_playlist_info(playlist_id, cur)
         currently_playing = is_playlist_playing(playlist_id)
 
@@ -1244,7 +1274,7 @@ def play_motion_detection():
         if row:
             print("Ecomode aus der Datenbank geladen.")
             if row[0] == True:
-                response = requests.get(f"{LOCALHOST_URL}/play/1")
+                response = requests.post(f"{LOCALHOST_URL}/playlist/0/start") #TODO
                 if response.status_code == 200:
                     print("Playback started")
                 else:

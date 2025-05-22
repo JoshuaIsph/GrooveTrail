@@ -1,7 +1,6 @@
 'use client';
 
 import {
-	Badge,
 	Button,
 	Card,
 	CardContent,
@@ -11,233 +10,241 @@ import {
 	TableHead,
 	TableHeader,
 	TableRow,
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
 } from '@/components/ui';
-import type { ClusterDTO } from '@/generated-skeleton-api';
-import { Cpu, PenLine, Plus, PiIcon as Raspberry, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { ClusterCreateDTO, ClusterDTO } from '@/generated-skeleton-api';
+import { Grape, PenLine, Plus, Trash2 } from 'lucide-react';
+import { Fragment, useState } from 'react';
+import { RaspberriesSection } from '../raspberries/RaspberriesSection';
 import { ClusterDeleteDialog } from './ClusterDeleteDialog';
 import { ClusterDialog } from './ClusterDialog';
 
-type TClustersListProps = {
+type TClusterListProps = {
 	clusters: ClusterDTO[];
 	netId: number;
-	onAddCluster: (cluster: ClusterDTO) => Promise<void>;
-	onUpdateCluster: (cluster: ClusterDTO) => Promise<void>;
-	onDeleteCluster: (clusterId: number) => Promise<void>;
+	onAddCluster: (c: ClusterCreateDTO) => Promise<void>;
+	onUpdateCluster: (c: ClusterDTO) => Promise<void>;
+	onDeleteCluster: (id: number) => Promise<void>;
 };
 
-export function ClustersList({ clusters, netId, onAddCluster, onUpdateCluster, onDeleteCluster }: TClustersListProps) {
-	const [showAddDialog, setShowAddDialog] = useState(false);
-	const [showEditDialog, setShowEditDialog] = useState(false);
-	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-	// const [showRaspberriesDialog, setShowRaspberriesDialog] = useState(false)
-	const [selectedCluster, setSelectedCluster] = useState<ClusterDTO | null>(null);
+export function ClustersList({ clusters, netId, onAddCluster, onUpdateCluster, onDeleteCluster }: TClusterListProps) {
+	const [showAdd, setShowAdd] = useState(false);
+	const [showEdit, setShowEdit] = useState(false);
+	const [showDelete, setShowDelete] = useState(false);
+	const [selected, setSelected] = useState<ClusterDTO | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
+	const [expandedId, setExpandedId] = useState<number | null>(null);
 
-	const handleAddCluster = async (cluster: ClusterDTO) => {
+	const handleAdd = async (data: ClusterCreateDTO) => {
 		setIsLoading(true);
 		try {
-			await onAddCluster({ ...cluster, id: undefined });
-			setShowAddDialog(false);
-		} catch (error) {
-			console.error('Error adding cluster:', error);
+			await onAddCluster(data);
+			setShowAdd(false);
 		} finally {
 			setIsLoading(false);
 		}
 	};
 
-	const handleUpdateCluster = async (cluster: ClusterDTO) => {
+	const handleUpdate = async (data: ClusterDTO) => {
 		setIsLoading(true);
 		try {
-			await onUpdateCluster(cluster);
-			setShowEditDialog(false);
-		} catch (error) {
-			console.error('Error updating cluster:', error);
+			await onUpdateCluster(data);
+			setShowEdit(false);
 		} finally {
 			setIsLoading(false);
 		}
 	};
 
-	const handleDeleteCluster = async () => {
-		if (!selectedCluster?.id) return;
-
+	const handleDelete = async () => {
+		if (!selected?.id) return;
 		setIsLoading(true);
 		try {
-			await onDeleteCluster(selectedCluster.id);
-			setShowDeleteDialog(false);
-		} catch (error) {
-			console.error('Error deleting cluster:', error);
+			await onDeleteCluster(selected.id);
+			setShowDelete(false);
 		} finally {
 			setIsLoading(false);
 		}
 	};
-
-	if (!clusters.length) {
-		return (
-			<Card>
-				<CardContent className="flex flex-col items-center justify-center py-10">
-					<Cpu className="mb-4 h-10 w-10 text-muted-foreground" />
-					<p className="mb-4 text-muted-foreground">No clusters found</p>
-					<Button onClick={() => setShowAddDialog(true)}>
-						<Plus className="mr-2 h-4 w-4" />
-						Add Cluster
-					</Button>
-
-					<ClusterDialog
-						visible={showAddDialog}
-						cluster={null}
-						netId={netId}
-						isNewCluster={true}
-						onHide={() => setShowAddDialog(false)}
-						onSubmit={handleAddCluster}
-						isLoading={isLoading}
-					/>
-				</CardContent>
-			</Card>
-		);
-	}
 
 	return (
 		<>
-			<div className="mb-4 flex items-center justify-between">
-				<h3 className="text-xl font-semibold">Clusters</h3>
-				<Button onClick={() => setShowAddDialog(true)}>
-					<Plus className="mr-2 h-4 w-4" />
-					Add Cluster
+			<div className="mb-4 flex">
+				<Button
+					className="max-md:w-full"
+					onClick={() => setShowAdd(true)}
+				>
+					<Plus /> Add Cluster
 				</Button>
 			</div>
 
-			<Card>
-				<CardContent className="p-0">
-					<Table>
-						<TableHeader>
-							<TableRow>
-								<TableHead>ID</TableHead>
-								<TableHead>Name</TableHead>
-								<TableHead>Raspberries</TableHead>
-								<TableHead>Playlists</TableHead>
-								<TableHead className="text-right">Actions</TableHead>
-							</TableRow>
-						</TableHeader>
-						<TableBody>
-							{clusters.map((cluster) => (
-								<TableRow key={cluster.id}>
-									<TableCell className="font-medium">{cluster.id}</TableCell>
-									<TableCell>{cluster.name}</TableCell>
-									<TableCell>
-										<TooltipProvider>
-											<Tooltip>
-												<TooltipTrigger asChild>
-													<Badge variant="outline">
-														{cluster.raspberryIds ? cluster.raspberryIds.size : 0} raspberries
-													</Badge>
-												</TooltipTrigger>
-												<TooltipContent>
-													<div className="text-xs">
-														{cluster.raspberryIds &&
-															Array.from(cluster.raspberryIds).map((id) => <div key={id}>Raspberry #{id}</div>)}
-													</div>
-												</TooltipContent>
-											</Tooltip>
-										</TooltipProvider>
-									</TableCell>
-									<TableCell>
-										<div className="flex flex-col gap-1">
-											{cluster.defaultPlaylist && (
-												<div className="text-xs">
-													Default: <span className="font-medium">{cluster.defaultPlaylist.name}</span>
-												</div>
-											)}
-											{cluster.currentPlaylist && (
-												<div className="text-xs">
-													Current: <span className="font-medium">{cluster.currentPlaylist.name}</span>
-												</div>
-											)}
+			<div className="space-y-4 md:hidden">
+				{clusters.map((cluster) => {
+					const isExpanded = expandedId === cluster.id;
+					return (
+						<Card
+							key={cluster.id}
+							className="overflow-hidden"
+						>
+							<CardContent>
+								<div className="flex items-start justify-between">
+									<div className="space-y-1">
+										<h3 className="font-medium">{cluster.name}</h3>
+										<div className="text-sm text-muted-foreground">Default: {cluster.defaultPlaylist?.name ?? '—'}</div>
+										<div className="text-xs text-muted-foreground">
+											{cluster.modeConfig?.eco && <div>Eco Mode: On</div>}
+											{cluster.modeConfig?.nightMode && <div>Night Mode: On</div>}
+											{cluster.modeConfig?.assignedTimedPlaybacks &&
+												cluster.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
+													<div>Playbacks: {cluster.modeConfig.assignedTimedPlaybacks.length}</div>
+												)}
 										</div>
-									</TableCell>
-									<TableCell className="text-right">
-										<div className="flex justify-end gap-2">
+										<div className="text-sm text-muted-foreground">Raspberries: {cluster.raspberryIds?.size ?? 0}</div>
+									</div>
+									<div className="flex flex-col space-y-2">
+										<Button
+											size="sm"
+											variant="outline"
+											onClick={() => setExpandedId(isExpanded ? null : cluster.id!)}
+										>
+											<Grape className="mr-1 h-4 w-4" />
+											Raspberries
+										</Button>
+										<Button
+											size="sm"
+											variant="outline"
+											onClick={() => {
+												setSelected(cluster);
+												setShowEdit(true);
+											}}
+										>
+											<PenLine />
+										</Button>
+										<Button
+											size="sm"
+											variant="destructive"
+											onClick={() => {
+												setSelected(cluster);
+												setShowDelete(true);
+											}}
+										>
+											<Trash2 />
+										</Button>
+									</div>
+								</div>
+
+								{isExpanded && (
+									<div className="mt-4">
+										<RaspberriesSection clusterId={cluster.id!} />
+									</div>
+								)}
+							</CardContent>
+						</Card>
+					);
+				})}
+			</div>
+
+			<div className="hidden overflow-x-auto rounded-md md:block">
+				<Table className="min-w-[600px]">
+					<TableHeader>
+						<TableRow>
+							<TableHead>Name</TableHead>
+							<TableHead>Default Playlist</TableHead>
+							<TableHead>Mode Config</TableHead>
+							<TableHead># Raspberries</TableHead>
+							<TableHead className="text-right">Actions</TableHead>
+						</TableRow>
+					</TableHeader>
+					<TableBody>
+						{clusters.map((cluster) => {
+							const isExpanded = expandedId === cluster.id;
+							return (
+								<Fragment key={cluster.id}>
+									<TableRow>
+										<TableCell>{cluster.name}</TableCell>
+										<TableCell>{cluster.defaultPlaylist?.name ?? '—'}</TableCell>
+										<TableCell>
+											<div className="flex flex-col gap-1 text-xs">
+												{cluster.modeConfig?.eco && <div>Eco Mode: On</div>}
+												{cluster.modeConfig?.nightMode && <div>Night Mode: On</div>}
+												{cluster.modeConfig?.assignedTimedPlaybacks &&
+													cluster.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
+														<div>Playbacks: {cluster.modeConfig.assignedTimedPlaybacks.length}</div>
+													)}
+											</div>
+										</TableCell>
+										<TableCell>{cluster.raspberryIds?.size ?? 0}</TableCell>
+										<TableCell className="flex justify-end space-x-2">
 											<Button
-												variant="outline"
 												size="sm"
-												onClick={() => {
-													setSelectedCluster(cluster);
-													// setShowRaspberriesDialog(true)
-												}}
+												variant="outline"
+												onClick={() => setExpandedId(isExpanded ? null : cluster.id!)}
 											>
-												<Raspberry className="mr-1 h-4 w-4" />
+												<Grape className="h-4 w-4" />
 												Raspberries
 											</Button>
 											<Button
-												variant="outline"
 												size="sm"
+												variant="outline"
 												onClick={() => {
-													setSelectedCluster(cluster);
-													setShowEditDialog(true);
+													setSelected(cluster);
+													setShowEdit(true);
 												}}
 											>
-												<PenLine className="h-4 w-4" />
-												<span className="sr-only">Edit</span>
+												<PenLine />
 											</Button>
 											<Button
-												variant="destructive"
 												size="sm"
+												variant="destructive"
 												onClick={() => {
-													setSelectedCluster(cluster);
-													setShowDeleteDialog(true);
+													setSelected(cluster);
+													setShowDelete(true);
 												}}
 											>
-												<Trash2 className="h-4 w-4" />
-												<span className="sr-only">Delete</span>
+												<Trash2 />
 											</Button>
-										</div>
-									</TableCell>
-								</TableRow>
-							))}
-						</TableBody>
-					</Table>
-				</CardContent>
-			</Card>
+										</TableCell>
+									</TableRow>
 
-			{/* Dialogs */}
+									{isExpanded && (
+										<TableRow className="bg-muted">
+											<TableCell colSpan={5}>
+												<RaspberriesSection clusterId={cluster.id!} />
+											</TableCell>
+										</TableRow>
+									)}
+								</Fragment>
+							);
+						})}
+					</TableBody>
+				</Table>
+			</div>
+
 			<ClusterDialog
-				visible={showAddDialog}
+				isOpen={showAdd}
 				cluster={null}
 				netId={netId}
-				isNewCluster={true}
-				onHide={() => setShowAddDialog(false)}
-				onSubmit={handleAddCluster}
+				isNew
+				onClose={() => setShowAdd(false)}
+				onSubmit={async (dto) => {
+					await handleAdd(dto as ClusterCreateDTO);
+				}}
 				isLoading={isLoading}
 			/>
-
 			<ClusterDialog
-				visible={showEditDialog}
-				cluster={selectedCluster}
+				isOpen={showEdit}
+				cluster={selected}
 				netId={netId}
-				isNewCluster={false}
-				onHide={() => setShowEditDialog(false)}
-				onSubmit={handleUpdateCluster}
+				isNew={false}
+				onClose={() => setShowEdit(false)}
+				onSubmit={handleUpdate}
 				isLoading={isLoading}
 			/>
-
 			<ClusterDeleteDialog
-				visible={showDeleteDialog}
-				cluster={selectedCluster}
-				onHide={() => setShowDeleteDialog(false)}
-				onDelete={handleDeleteCluster}
+				isOpen={showDelete}
+				cluster={selected}
+				onClose={() => setShowDelete(false)}
+				deleteAction={handleDelete}
 				isLoading={isLoading}
 			/>
-
-			{/* <RaspberriesDialog
-        visible={showRaspberriesDialog}
-        cluster={selectedCluster}
-        netId={netId}
-        onHide={() => setShowRaspberriesDialog(false)}
-      /> */}
 		</>
 	);
 }

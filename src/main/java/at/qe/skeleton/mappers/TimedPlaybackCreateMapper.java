@@ -33,9 +33,7 @@ public class TimedPlaybackCreateMapper implements DTOMapper<TimedPlayback, Timed
 	public TimedPlayback mapFrom(TimedPlaybackCreateDTO dto) {
 		TimedPlayback timedPlayback = new TimedPlayback();
 
-		Playlist playlist = playlistService.getPlaylist(dto.playlistId())
-				.orElseThrow(() -> new EntityNotFoundException(
-						"Playlist with ID " + dto.playlistId() + " not found"));
+		Playlist playlist = playlistService.getPlaylist(dto.playlistId());
 		if (dto.netId() == null) {
 			throw new InvalidEntityException("Net ID must not be null for TimedPlaybackCreateDTO");
 		}

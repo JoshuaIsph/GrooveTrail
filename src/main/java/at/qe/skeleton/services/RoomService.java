@@ -3,6 +3,7 @@ package at.qe.skeleton.services;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.Building;
 import at.qe.skeleton.model.Room;
+import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -41,6 +42,21 @@ public class RoomService {
      */
     public List<Room> getAllRooms() {
         return roomRepository.findAll();
+    }
+
+    /**
+     * get assigned SensorStation
+     *
+     * @param roomId the id of the room
+     * @return the sensorstation of the room
+     */
+    public SensorStation getSensorStationOfRoom(Long roomId) {
+        Room room = getRoom(roomId);
+        if (room.getSensorStation() != null) {
+            return room.getSensorStation();
+        } else {
+            throw new EntityNotFoundException("SensorStation not found for room with id: " + roomId);
+        }
     }
 
     /**
