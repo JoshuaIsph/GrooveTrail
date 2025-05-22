@@ -183,6 +183,39 @@ def play(playlist_id: int):
         return {"message": f"Playback started for playlist {playlist_id}"}
     return {"message": f"Failed to send play request for playlist {playlist_id}"}, 400
 
+@app.post("/play_in_cluster")
+def play_in_cluster():
+    """
+    Send a request to the playback service to start playing music in cluster mode.
+    """
+    print("Starting to play in cluster ....")
+
+    try:
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.post(
+            f"{WEBAPP_URL}/api/playback/start/1/cluster/1",
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        response_json = response.json()
+        return None
+
+
+    except Exception as e:
+        return None
+
+
 @app.get("/stop")
 def stop():
     """
