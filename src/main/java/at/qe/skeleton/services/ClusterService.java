@@ -23,7 +23,8 @@ public class ClusterService {
 
 	@Autowired
 	public ClusterService(ClusterRepository clusterRepository, NetService netService,
-						  PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService, NotificationService notificationService) {
+			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService,
+			NotificationService notificationService) {
 		this.modeConfigService = modeConfigService;
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
@@ -53,8 +54,6 @@ public class ClusterService {
 	public List<Cluster> getAllClusters() {
 		return clusterRepository.findAll();
 	}
-
-
 
 	/**
 	 * Get all clusters with a specific playlist either as the default playlist or
@@ -124,6 +123,7 @@ public class ClusterService {
 		// allowed
 		existingCluster.setDefaultPlaylist(defaultPlaylist);
 		existingCluster.setCurrentPlaylist(currentPlaylist);
+		existingCluster.setIsPlaying(clusterDetails.isPlaying());
 		existingCluster.setRaspberries(new HashSet<>(clusterDetails.getRaspberries()));
 		if (!existingCluster.getModeConfig().equals(clusterDetails.getModeConfig())) {
 			ModeConfig updated = clusterDetails.getModeConfig();
@@ -131,7 +131,6 @@ public class ClusterService {
 			getRaspberriesByClusterId(existingCluster.getId());
 			notificationService.notifyCluster(List.of(existingCluster));
 		}
-
 
 		return clusterRepository.save(existingCluster);
 	}
