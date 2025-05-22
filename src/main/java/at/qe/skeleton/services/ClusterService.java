@@ -19,14 +19,16 @@ public class ClusterService {
 	private final NetService netService;
 	private final PlaylistLookupService playlistLookupService;
 	private final ModeConfigService modeConfigService;
+	private final NotificationService notificationService;
 
 	@Autowired
 	public ClusterService(ClusterRepository clusterRepository, NetService netService,
-			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService) {
+						  PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService, NotificationService notificationService) {
 		this.modeConfigService = modeConfigService;
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
 		this.playlistLookupService = playlistLookupService;
+		this.notificationService = notificationService;
 	}
 
 	/**
@@ -52,17 +54,7 @@ public class ClusterService {
 		return clusterRepository.findAll();
 	}
 
-	/**
-	 * Get all clusters for a specific net
-	 *
-	 * @param netId the net ID
-	 * @return list of clusters belonging to the net
-	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	public List<Cluster> getClustersByNet(Long netId) {
-		Net net = netService.getNet(netId);
-		return clusterRepository.findByNet(net);
-	}
+
 
 	/**
 	 * Get all clusters with a specific playlist either as the default playlist or
@@ -132,8 +124,14 @@ public class ClusterService {
 		// allowed
 		existingCluster.setDefaultPlaylist(defaultPlaylist);
 		existingCluster.setCurrentPlaylist(currentPlaylist);
-		existingCluster.setModeConfig(clusterDetails.getModeConfig());
 		existingCluster.setRaspberries(new HashSet<>(clusterDetails.getRaspberries()));
+		if (!existingCluster.getModeConfig().equals(clusterDetails.getModeConfig())) {
+			ModeConfig updated = clusterDetails.getModeConfig();
+			existingCluster.setModeConfig(updated);
+			getRaspberriesByClusterId(existingCluster.getId());
+			notificationService.notifyCluster(List.of(existingCluster));
+		}
+
 
 		return clusterRepository.save(existingCluster);
 	}
@@ -210,6 +208,8 @@ public class ClusterService {
 				.noneMatch(r -> r.getId() != null && r.getId().equals(raspberryId))) {
 			targetCluster.getRaspberries().add(raspberry);
 		}
+
+		notificationService.notifyCluster(List.of(targetCluster));
 
 		return clusterRepository.save(targetCluster);
 	}

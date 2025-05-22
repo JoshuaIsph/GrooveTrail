@@ -18,12 +18,14 @@ public class  NetService {
     private final ModeConfigService modeConfigService;
     private final NetSecurity netSecurity;
     private final UserxService userxService;
+    private final NotificationService notificationService;
 
-    public NetService(NetRepository netRepository, ModeConfigService modeConfigService, NetSecurity netSecurity, UserxService userxService) {
+    public NetService(NetRepository netRepository, ModeConfigService modeConfigService, NetSecurity netSecurity, UserxService userxService, NotificationService notificationService) {
         this.netRepository = netRepository;
         this.modeConfigService = modeConfigService;
         this.netSecurity = netSecurity;
         this.userxService = userxService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -39,6 +41,17 @@ public class  NetService {
             throw new AccessDeniedException("You are not allowed to access this net");
         }
         return net;
+    }
+
+    /**
+     * Get all clusters for a specific net
+     *
+     * @param netId the net ID
+     * @return list of clusters belonging to the net
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    public List<Cluster> getClustersByNet(Long netId) {
+        return getNet(netId).getClusters();
     }
 
     /**
@@ -76,9 +89,12 @@ public class  NetService {
         validateNet(updated);
         Net existing = getNet(id);
         existing.setName(updated.getName());
-        existing.setModeConfig(updated.getModeConfig());
         existing.setDefaultPlaylist(updated.getDefaultPlaylist());
         existing.setCurrentPlaylist(updated.getCurrentPlaylist());
+        if (!existing.getModeConfig().equals(updated.getModeConfig())) {
+            existing.setModeConfig(updated.getModeConfig());
+            notificationService.notifyCluster(updated.getClusters());
+        }
         validateNet(existing);
         return netRepository.save(existing);
     }

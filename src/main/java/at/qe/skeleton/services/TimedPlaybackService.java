@@ -14,10 +14,14 @@ import java.util.Optional;
 public class TimedPlaybackService {
     private final TimedPlaybackRepository timedPlaybackRepository;
     private final PlaylistLookupService playlistLookupService;
+    private final NotificationService notificationService;
+    private final NetService netService;
 
-    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository, PlaylistLookupService playlistLookupService) {
+    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository, PlaylistLookupService playlistLookupService, NotificationService notificationService, NetService netService) {
         this.timedPlaybackRepository = timedPlaybackRepository;
         this.playlistLookupService = playlistLookupService;
+        this.notificationService = notificationService;
+        this.netService = netService;
     }
 
     /**
@@ -78,6 +82,7 @@ public class TimedPlaybackService {
         current.setStartTime(newTimedPlayback.getStartTime());
         current.setEndTime(newTimedPlayback.getEndTime());
         current.setPlaylist(newTimedPlayback.getPlaylist());
+        notificationService.notifyCluster(netService.getClustersByNet(current.getNet().getId()));
         validateTimedPlayback(current);
         return timedPlaybackRepository.save(current);
     }
@@ -90,6 +95,7 @@ public class TimedPlaybackService {
     public void deleteTimedPlayback(Long id) {
         TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
+        notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
         timedPlaybackRepository.delete(timedPlayback);
     }
 

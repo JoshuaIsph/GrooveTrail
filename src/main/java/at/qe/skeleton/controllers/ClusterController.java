@@ -5,11 +5,9 @@ import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Raspberry;
-import at.qe.skeleton.services.ClusterService;
+import at.qe.skeleton.services.*;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.services.ModeConfigService;
-import at.qe.skeleton.services.RaspberryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -37,13 +35,15 @@ public class ClusterController {
     private final RaspberryCreateMapper raspberryCreateMapper;
     private final RaspberryService raspberryService;
     private final RaspberryMapper raspberryMapper;
+    private final NetService netService;
+    private final TimedPlaybackService timedPlaybackService;
 
     @Autowired
     public ClusterController(ClusterService clusterService,
                              ClusterMapper clusterMapper,
                              ClusterCreateMapper clusterCreateMapper,
                              ModeConfigService modeConfigService,
-                             ModeConfigMapper modeConfigMapper, RaspberryCreateMapper raspberryCreateMapper, RaspberryService raspberryService, RaspberryMapper raspberryMapper) {
+                             ModeConfigMapper modeConfigMapper, RaspberryCreateMapper raspberryCreateMapper, RaspberryService raspberryService, RaspberryMapper raspberryMapper, NetService netService, TimedPlaybackService timedPlaybackService) {
         this.modeConfigMapper = modeConfigMapper;
         this.clusterService = clusterService;
         this.clusterMapper = clusterMapper;
@@ -52,6 +52,8 @@ public class ClusterController {
         this.raspberryCreateMapper = raspberryCreateMapper;
         this.raspberryService = raspberryService;
         this.raspberryMapper = raspberryMapper;
+        this.netService = netService;
+        this.timedPlaybackService = timedPlaybackService;
     }
 
     @Operation(summary = "Get all clusters", description = "Get all existing clusters.")
@@ -71,7 +73,7 @@ public class ClusterController {
     public ResponseEntity<List<ClusterDTO>> getClustersByNet(
             @Parameter(description = "ID of the net") @PathVariable Long netId) {
 
-        List<ClusterDTO> response = clusterService.getClustersByNet(netId).stream()
+        List<ClusterDTO> response = netService.getClustersByNet(netId).stream()
                 .map(clusterMapper::mapTo)
                 .toList();
         return ResponseEntity.ok(response);
@@ -144,7 +146,7 @@ public class ClusterController {
     public ResponseEntity<ClusterDTO> assignTimedPlaybackToCluster(@PathVariable Long clusterId,
             @PathVariable Long timedPlaybackId) {
         Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
-        modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
+        modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
     }
 
@@ -156,7 +158,7 @@ public class ClusterController {
     public ResponseEntity<ClusterDTO> unassignTimedPlaybackFromCluster(@PathVariable Long clusterId,
             @PathVariable Long timedPlaybackId) {
         Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
-        modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
+        modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
     }
 

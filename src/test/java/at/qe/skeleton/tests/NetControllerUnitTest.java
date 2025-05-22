@@ -83,6 +83,7 @@ public class NetControllerUnitTest {
         net.setId(id);
         net.setName(name);
         net.setModeConfig(modeConfig);
+        net.setIsPlaying(true);
         return net;
     }
 

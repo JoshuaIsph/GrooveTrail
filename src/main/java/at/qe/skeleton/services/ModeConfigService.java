@@ -19,11 +19,11 @@ import java.util.function.Function;
 public class ModeConfigService {
 
     private final ModeConfigRepository modeConfigRepository;
-    private final TimedPlaybackService timedPlaybackService;
+    private final NotificationService notificationService;
 
-    public ModeConfigService(ModeConfigRepository modeConfigRepository, TimedPlaybackService timedPlaybackService) {
+    public ModeConfigService(ModeConfigRepository modeConfigRepository, NotificationService notificationService) {
         this.modeConfigRepository = modeConfigRepository;
-        this.timedPlaybackService = timedPlaybackService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -45,29 +45,6 @@ public class ModeConfigService {
     public ModeConfig saveModeConfig(ModeConfig modeConfig) {
         validateModeConfig(modeConfig);
         return modeConfigRepository.save(modeConfig);
-    }
-
-    /**
-     * Join ModeConfigs
-     *
-     * @param first the important modeConfig settings
-     * @param second the modeConfig settings to fill from higher entity
-     * @return joined modeConfig
-     */
-    public ModeConfig joinModeConfigs(ModeConfig first, ModeConfig second) {
-        if (first == null || second == null) {
-            throw new InvalidEntityException("ModeConfigs cannot be null");
-        }
-        if (first.getEcoTimeout() == null) {
-            first.setEcoTimeout(second.getEcoTimeout());
-        }
-        if (first.getNightStartTime() == null) {
-            first.setNightStartTime(second.getNightStartTime());
-        }
-        if (first.getNightEndTime() == null) {
-            first.setNightEndTime(second.getNightEndTime());
-        }
-        return first;
     }
 
     public ModeConfig getEffectiveConfig(ModeConfig config) {
@@ -145,17 +122,17 @@ public class ModeConfigService {
      * Assign TimedPlayback to a ModeConfig
      *
      * @param configId the ID of the ModeConfig
-     * @param timedPlaybackId the ID of the TimedPlayback
+     * @param timedPlayback the TimedPlayback
      */
-    public void assignTimedPlayback(Long configId, Long timedPlaybackId) {
+    public void assignTimedPlayback(Long configId, TimedPlayback timedPlayback) {
         ModeConfig existing = getModeConfig(configId);
-        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(timedPlaybackId);
         List<TimedPlayback> assignedTimedPlaybacks = existing.getAssignedTimedPlaybacks();
         if (assignedTimedPlaybacks.contains(timedPlayback)) {
             throw new InvalidEntityException("TimedPlayback with ID " + timedPlayback.getId() + " is already assigned to this ModeConfig");
         }
         assignedTimedPlaybacks.add(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
+        notificationService.notifyCluster(timedPlayback.getNet().getClusters());
         saveModeConfig(existing);
     }
 
@@ -163,17 +140,17 @@ public class ModeConfigService {
      * Unassign a TimedPlayback from a ModeConfig
      *
      * @param configId the ID of the ModeConfig
-     * @param timedPlaybackId the ID of the TimedPlayback
+     * @param timedPlayback the TimedPlayback
      */
-    public void unassignTimedPlayback(Long configId, Long timedPlaybackId) {
+    public void unassignTimedPlayback(Long configId, TimedPlayback timedPlayback) {
         ModeConfig existing = getModeConfig(configId);
-        TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(timedPlaybackId);
         List<TimedPlayback> assignedTimedPlaybacks = existing.getAssignedTimedPlaybacks();
         if (!assignedTimedPlaybacks.contains(timedPlayback)) {
             throw new InvalidEntityException("TimedPlayback with ID " + timedPlayback.getId() + " is not assigned to this ModeConfig");
         }
         assignedTimedPlaybacks.remove(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
+        notificationService.notifyCluster(timedPlayback.getNet().getClusters());
         saveModeConfig(existing);
     }
 
