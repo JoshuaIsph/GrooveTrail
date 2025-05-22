@@ -6,5 +6,6 @@ public record NetDTO(
         String name,
         ModeConfigDTO modeConfig,
         PlaylistDTO defaultPlaylist,
-        PlaylistDTO currentPlaylist
+        PlaylistDTO currentPlaylist,
+        boolean isPlaying
 ) {}

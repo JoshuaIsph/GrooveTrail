@@ -13,8 +13,8 @@ public class RestTemplateConfig {
         RestTemplate restTemplate = new RestTemplate();
         // Configure timeouts
         SimpleClientHttpRequestFactory requestFactory = new SimpleClientHttpRequestFactory();
-        requestFactory.setConnectTimeout(3000); // 3 seconds
-        requestFactory.setReadTimeout(3000);    // 3 seconds
+        requestFactory.setConnectTimeout(1000); // 1 second
+        requestFactory.setReadTimeout(1000);    // 1 second
 
         restTemplate.setRequestFactory(requestFactory);
         return restTemplate;

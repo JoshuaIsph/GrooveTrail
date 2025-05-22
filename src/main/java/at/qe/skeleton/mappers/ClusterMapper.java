@@ -8,7 +8,6 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.util.HashSet;
-import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -48,7 +47,8 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
                                 playlistMapper.mapTo(cluster.getDefaultPlaylist()),
                                 playlistMapper.mapTo(cluster.getCurrentPlaylist()),
                                 raspberries.stream().map(Raspberry::getId).collect(Collectors.toSet()),
-                                modeConfigMapper.mapTo(cluster.getModeConfig()));
+                                modeConfigMapper.mapTo(cluster.getModeConfig()),
+                                cluster.isPlaying());
         }
 
         @Override
@@ -68,6 +68,7 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
                                 .collect(Collectors.toSet());
                 cluster.setRaspberries(raspberries);
                 cluster.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));
+                cluster.setIsPlaying(dto.isPlaying());
                 return cluster;
         }
 }
