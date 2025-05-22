@@ -80,14 +80,24 @@ ON CONFLICT DO NOTHING;
 INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
 VALUES  (300, '22:00:00', '08:00:00', false, false), -- net 1
         (300, '20:00:00', '06:00:00', true, true), -- net 2
-        (300, '19:00:00', '07:00:00', false, false), -- cluster 1 First Floor
+        (null, null, '07:00:00', false, false), -- cluster 1 First Floor
         (300, '19:00:00', '07:00:00', true, true), -- cluster 2 Second Floor
-        (300, '23:00:00', '07:00:00', false, false), -- cluster 3 Hallways
+        (null, '23:00:00', '07:00:00', false, false), -- cluster 3 Hallways
         (300, '21:00:00', '09:00:00', true, false), -- cluster 4 Lecture Rooms A-C
-        (300, '20:00:00', '10:00:00', false, true), -- room 1 Kitchen
-        (300, '23:00:00', '05:00:00', false, false), -- room 2 Living Room
-        (300, '20:00:00', '06:00:00', true, true), -- room 3 Hallway
-        (300, '17:00:00', '06:00:00', false, true); -- room 4 Mensa
+        (null, null, null, false, false), -- room 1 Kitchen
+        (null, null, null, false, false), -- room 2 Living Room
+        (null, null, null, false, false), -- room 3 Hallway
+        (null, null, null, false, false); -- room 4 Mensa
+
+UPDATE mode_config SET parent_id = 1 WHERE id = 3;
+UPDATE mode_config SET parent_id = 1 WHERE id = 4;
+UPDATE mode_config SET parent_id = 2 WHERE id = 5;
+UPDATE mode_config SET parent_id = 2 WHERE id = 6;
+UPDATE mode_config SET parent_id = 3 WHERE id = 7;
+UPDATE mode_config SET parent_id = 4 WHERE id = 8;
+UPDATE mode_config SET parent_id = 5 WHERE id = 9;
+UPDATE mode_config SET parent_id = 6 WHERE id = 10;
+
 
 INSERT INTO net (name, default_playlist_id, mode_config_id)
 VALUES ('Home Net', 1,1),
@@ -99,6 +109,9 @@ VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1, 1),
        ('Good Morning', '07:00:00', '07:30:00', 2, 2),
        ('Please Leave the Building', '19:30:00', '20:00:00', 1, 2)
 ON CONFLICT DO NOTHING;
+
+INSERT INTO mode_config_assigned_timed_playbacks (mode_config_id, assigned_timed_playbacks_id)
+VALUES (7, 1);
 
 -- 2. Create Cluster
 INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id)

@@ -13,7 +13,8 @@ public class ModeConfig {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @OneToOne
+    @ManyToOne
+    @JoinColumn(name = "parent_id", nullable = true)
     private ModeConfig parent;
 
     private Integer ecoTimeout;
