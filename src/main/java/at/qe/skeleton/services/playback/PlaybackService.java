@@ -1,6 +1,8 @@
 package at.qe.skeleton.services.playback;
 
 import at.qe.skeleton.model.*;
+import at.qe.skeleton.services.ClusterService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -13,15 +15,19 @@ import java.util.HashMap;
 @Service
 
 public class PlaybackService {
+    private final PlaylistService playlistService;
+    private final ClusterService clusterService;
     private final RaspberryService raspberryService;
     private final Map<PlayType, PlaybackStrategy> playbackStrategies;
 
 
     @Autowired
-    public PlaybackService(RaspberryService raspberryService, 
-                          ClusterPlaybackStrategy clusterStrategy,
-                          NetPlaybackStrategy netStrategy) {
+    public PlaybackService(ClusterService clusterService, RaspberryService raspberryService,
+                           ClusterPlaybackStrategy clusterStrategy,
+                           NetPlaybackStrategy netStrategy, PlaylistService playlistService) {
+        this.clusterService = clusterService;
         this.raspberryService = raspberryService;
+        this.playlistService = playlistService;
 
         // Initialize strategies map
         this.playbackStrategies = new HashMap<>();
@@ -69,6 +75,23 @@ public class PlaybackService {
 
             // send a request to start playback
             raspberryService.postToRaspberry(url, null);
+        }
+
+        //todo: might need some refactoring and testing
+        //update current playlist in cluster and save it
+
+        Playlist playlist = playlistService.getPlaylist(playlistId);
+
+        if (playType == PlayType.CLUSTER) {
+            Cluster cluster = clusterService.getCluster(id);
+            cluster.setCurrentPlaylist(playlist);
+            clusterService.saveCluster(cluster);
+        } else {
+            List<Cluster> clusters = clusterService.getClustersByNet(id);
+            for (Cluster cluster : clusters) {
+                cluster.setCurrentPlaylist(playlist);
+                clusterService.saveCluster(cluster);
+            }
         }
     }
 
