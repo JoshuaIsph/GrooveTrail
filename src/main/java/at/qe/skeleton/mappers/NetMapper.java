@@ -3,11 +3,7 @@ package at.qe.skeleton.mappers;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.dtos.*;
 
-import at.qe.skeleton.services.NetService;
-import at.qe.skeleton.services.PlaylistService;
 import org.springframework.stereotype.Component;
-
-import java.util.stream.Collectors;
 
 @Component
 public class NetMapper implements DTOMapper<Net, NetDTO>{
@@ -27,7 +23,8 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
                 net.getName(),
                 modeConfigMapper.mapTo(net.getModeConfig()),
                 playlistMapper.mapTo(net.getDefaultPlaylist()),
-                playlistMapper.mapTo(net.getCurrentPlaylist())
+                playlistMapper.mapTo(net.getCurrentPlaylist()),
+                net.isPlaying()
         );
     }
 
@@ -47,6 +44,7 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
         net.setDefaultPlaylist(playlistMapper.mapFrom(dto.defaultPlaylist()));
         net.setCurrentPlaylist(playlistMapper.mapFrom(dto.currentPlaylist()));
         net.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));
+        net.setIsPlaying(dto.isPlaying());
         return net;
     }
 }

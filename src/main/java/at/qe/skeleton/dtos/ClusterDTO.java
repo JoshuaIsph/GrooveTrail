@@ -9,5 +9,6 @@ public record ClusterDTO(
 		PlaylistDTO defaultPlaylist,
 		PlaylistDTO currentPlaylist,
 		Set<Long> raspberryIds,
-		ModeConfigDTO modeConfig) {
+		ModeConfigDTO modeConfig,
+		boolean isPlaying) {
 }
