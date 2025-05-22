@@ -99,9 +99,9 @@ UPDATE mode_config SET parent_id = 5 WHERE id = 9;
 UPDATE mode_config SET parent_id = 6 WHERE id = 10;
 
 
-INSERT INTO net (name, default_playlist_id, mode_config_id)
-VALUES ('Home Net', 1,1),
-       ('University', 1, 2);
+INSERT INTO net (name, default_playlist_id, mode_config_id, is_playing)
+VALUES ('Home Net', 1,1, false),
+       ('University', 1, 2, false);
 
 INSERT INTO timed_playback (name, start_time, end_time, playlist_id, net_id)
 VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1, 1),
@@ -114,11 +114,11 @@ INSERT INTO mode_config_assigned_timed_playbacks (mode_config_id, assigned_timed
 VALUES (7, 1);
 
 -- 2. Create Cluster
-INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id)
-VALUES ('First Floor', 1, 1, 3),
-       ('Second Floor', 1, 1, 4),
-       ('Hallways', 2, 1, 5),
-       ('Lecture Rooms A-C', 2, 2, 6);
+INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id, is_playing)
+VALUES ('First Floor', 1, 1, 3, false),
+       ('Second Floor', 1, 1, 4, false),
+       ('Hallways', 2, 1, 5, false),
+       ('Lecture Rooms A-C', 2, 2, 6, false);
 
 -- Zuerst die Building-Tabelle befüllen (mit address statt name)
 INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS, net_id)
