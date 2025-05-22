@@ -4,8 +4,10 @@ import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.exceptions.*;
 import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.*;
+import at.qe.skeleton.services.RaspberryService;
 import at.qe.skeleton.services.SensorStationService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,11 +23,13 @@ public class SensorStationController {
     private final SensorStationMapper sensorStationMapper;
     private final SensorStationService sensorStationService;
     private final SensorStationCreateMapper sensorStationCreateMapper;
+    private final RaspberryService raspberryService;
 
-    public SensorStationController(SensorStationMapper sensorStationMapper, SensorStationService sensorStationService, SensorStationCreateMapper sensorStationCreateMapper) {
+    public SensorStationController(SensorStationMapper sensorStationMapper, SensorStationService sensorStationService, SensorStationCreateMapper sensorStationCreateMapper, RaspberryService raspberryService) {
         this.sensorStationMapper = sensorStationMapper;
         this.sensorStationService = sensorStationService;
         this.sensorStationCreateMapper = sensorStationCreateMapper;
+        this.raspberryService = raspberryService;
     }
 
     @Operation(summary = "Get all SensorStations", description = "Get all SensorStations.")
@@ -37,6 +41,14 @@ public class SensorStationController {
                 .map(sensorStationMapper::mapTo)
                 .toList();
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Get SensorStations by Raspberry id", description = "Get SensorStations by Raspberry id.")
+    @ApiResponse(responseCode = "200", description = "Filtered SensorStations returned.")
+    @GetMapping("/by-raspberry/{raspberryId}")
+    public ResponseEntity<List<SensorStationDTO>> getSensorStationsByRaspberry(@Parameter(description = "ID of the Raspberry") @PathVariable Long raspberryId) {
+        List<SensorStation> stations = raspberryService.getSensorStationsByRaspberry(raspberryId);
+        return ResponseEntity.ok(stations.stream().map(sensorStationMapper::mapTo).toList());
     }
 
     @Operation(summary = "Get a SensorStation by id", description = "Get a SensorStation by id.")
