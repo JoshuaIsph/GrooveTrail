@@ -22,7 +22,7 @@ public class Room implements Comparable<Room>, Persistable<Long>, Serializable {
     @JoinColumn(name = "building_id", nullable = false)
     private Building building;
 
-    @OneToOne(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToOne(mappedBy = "room", cascade = CascadeType.ALL, orphanRemoval = true, optional = true)
     private SensorStation sensorStation;
 
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)

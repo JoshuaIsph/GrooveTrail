@@ -91,7 +91,8 @@ public class RoomService {
         existing.setName(updated.getName());
         existing.setDescription(updated.getDescription());
         existing.setSensorStation(updated.getSensorStation());
-        if (!existing.getModeConfig().equals(updated.getModeConfig())) {
+        if (!existing.getModeConfig().equals(updated.getModeConfig())
+                && updated.getSensorStation() != null) {
             existing.setModeConfig(updated.getModeConfig());
             notificationService.notifyCluster(List.of(existing.getSensorStation().getRaspberry().getCluster()));
         }
