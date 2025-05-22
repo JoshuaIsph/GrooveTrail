@@ -1325,6 +1325,10 @@ def fetch_timeout_duration():
 # -------------------------------
 #TO  WebApp Sync Endpoint
 # -------------------------------
+from datetime import datetime, date, timedelta
+import time
+import requests
+
 def save_cluster_data_to_database(conn, data):
     """
     Saves cluster, playlist, room, EcoMode, NightMode, and TimedPlayback data to the database.
@@ -1342,8 +1346,8 @@ def save_cluster_data_to_database(conn, data):
             VALUES (%s, %s)
             ON CONFLICT (id) DO UPDATE SET mode = EXCLUDED.mode;
         """, (cluster_id, cluster_mode))
-        print("Cluster data merged into the database.")
         conn.commit()
+        print("Cluster data merged into the database.")
 
         # --- Playlists ---
         for playlist_type in ["defaultPlaylist", "currentPlaylist"]:
@@ -1353,15 +1357,14 @@ def save_cluster_data_to_database(conn, data):
                 print(f"Fetching {playlist_type} {playlist_id}...")
                 fetch_and_save_playlist(playlist_id)
                 if playlist_type == "defaultPlaylist":
-                    # Wait for playlist to be available in DB
                     for _ in range(5):
                         cur.execute("SELECT id FROM playlists WHERE id = %s", (playlist_id,))
                         if cur.fetchone():
                             break
                         time.sleep(1)
                     cur.execute("UPDATE playlists SET \"default\" = TRUE WHERE id = %s", (playlist_id,))
-                    print(f"Set playlist {playlist_id} as default.")
                     conn.commit()
+                    print(f"Set playlist {playlist_id} as default.")
             else:
                 print(f"{playlist_type} not provided.")
 
@@ -1369,7 +1372,6 @@ def save_cluster_data_to_database(conn, data):
         for room_data in data.get("rooms", []):
             room_id = room_data["id"]
             room_name = room_data.get("name", f"Room {room_id}")
-
             cur.execute("""
                 INSERT INTO rooms (id, name, cluster_id)
                 VALUES (%s, %s, %s)
@@ -1378,7 +1380,7 @@ def save_cluster_data_to_database(conn, data):
 
             mode_config = room_data.get("modeConfig", {})
             if mode_config:
-                # --- EcoMode ---
+                # EcoMode
                 eco_status = mode_config.get("eco", False)
                 cur.execute("""
                     INSERT INTO ecomodes (room_id, status)
@@ -1387,13 +1389,12 @@ def save_cluster_data_to_database(conn, data):
                 """, (room_id, eco_status))
                 print(f"EcoMode for room {room_id} set to {eco_status}")
 
-                # --- NightMode ---
+                # NightMode
                 night_status = mode_config.get("nightMode", False)
                 night_start = mode_config.get("nightStartTime")
                 night_end = mode_config.get("nightEndTime")
-                start_time = datetime.strptime(night_start, "%H:%M:%S").time() if night_start else None
-                end_time = datetime.strptime(night_end, "%H:%M:%S").time() if night_end else None
-
+                night_start_time = datetime.strptime(night_start, "%H:%M:%S").time() if night_start else None
+                night_end_time = datetime.strptime(night_end, "%H:%M:%S").time() if night_end else None
                 cur.execute("""
                     INSERT INTO nightmodes (room_id, status, start_time, end_time)
                     VALUES (%s, %s, %s, %s)
@@ -1401,20 +1402,17 @@ def save_cluster_data_to_database(conn, data):
                         SET status = EXCLUDED.status,
                             start_time = EXCLUDED.start_time,
                             end_time = EXCLUDED.end_time;
-                """, (room_id, night_status, start_time, end_time))
+                """, (room_id, night_status, night_start_time, night_end_time))
 
-                # --- TimedPlaybacks ---
+                # TimedPlaybacks
                 for tp in mode_config.get("assignedTimedPlaybacks", []):
-                    # Convert to datetime if only time is provided
-                    if tp["start_time"]:
-                        start_time = datetime.combine(date.today(), datetime.strptime(tp["start_time"], "%H:%M:%S").time())
-                    else:
-                        start_time = None
+                    tp_id = tp["id"]
+                    start_time = datetime.combine(date.today(), datetime.strptime(tp["startTime"], "%H:%M:%S").time()) if tp.get("startTime") else None
+                    end_time = datetime.combine(date.today(), datetime.strptime(tp["endTime"], "%H:%M:%S").time()) if tp.get("endTime") else None
 
-                    if tp["end_time"]:
-                        end_time = datetime.combine(date.today(), datetime.strptime(tp["end_time"], "%H:%M:%S").time())
-                    else:
-                        end_time = None
+                    if start_time and end_time and end_time <= start_time:
+                        end_time += timedelta(days=1)
+
                     cur.execute("""
                         INSERT INTO timedplaybacks (id, start_time, end_time, room_id, playlist_id)
                         VALUES (%s, %s, %s, %s, %s)
@@ -1424,21 +1422,18 @@ def save_cluster_data_to_database(conn, data):
                                 room_id = EXCLUDED.room_id,
                                 playlist_id = EXCLUDED.playlist_id;
                     """, (
-                        tp["id"],
-                        tp["start_time"],
-                        tp["end_time"],
-                        room_id,
-                        tp["playlist_id"]
+                        tp_id, start_time, end_time, room_id, tp["playlistId"]
                     ))
-                    # Optionally trigger scheduling
+
+                    # Scheduling
                     try:
-                        response = requests.post(f"{SCHEDULE_URL}/{tp['id']}", timeout=5)
+                        response = requests.post(f"{SCHEDULE_URL}/{tp_id}", timeout=5)
                         if response.status_code == 200:
-                            print(f"Scheduled TimedPlayback {tp['id']}")
+                            print(f"Scheduled TimedPlayback {tp_id}")
                         else:
-                            print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+                            print(f"Failed to schedule playback {tp_id}: {response.status_code} - {response.text}")
                     except Exception as e:
-                        print(f"Error while scheduling playback {tp['id']}: {e}")
+                        print(f"Error while scheduling playback {tp_id}: {e}")
 
         conn.commit()
         print("Cluster data successfully saved to the database.")
