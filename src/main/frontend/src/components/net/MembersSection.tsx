@@ -62,7 +62,10 @@ export function MembersSection({ members, onAddMember, onRemoveMember }: TMember
 	return (
 		<div className="space-y-4">
 			<div className="flex items-center justify-between">
-				<Button onClick={() => setIsAddDialogOpen(true)}>
+				<Button
+					className="max-md:w-full"
+					onClick={() => setIsAddDialogOpen(true)}
+				>
 					<Plus />
 					Add Member
 				</Button>
@@ -87,7 +90,6 @@ export function MembersSection({ members, onAddMember, onRemoveMember }: TMember
 				</div>
 			)}
 
-			{/* Add Member Dialog */}
 			<Dialog
 				open={isAddDialogOpen}
 				onOpenChange={setIsAddDialogOpen}
@@ -134,7 +136,6 @@ export function MembersSection({ members, onAddMember, onRemoveMember }: TMember
 				</DialogContent>
 			</Dialog>
 
-			{/* Delete Member Dialog */}
 			<AlertDialog
 				open={!!userToDelete}
 				onOpenChange={() => setUserToDelete(null)}

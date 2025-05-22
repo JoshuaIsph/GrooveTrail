@@ -10,6 +10,7 @@ import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.services.RaspberryService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;

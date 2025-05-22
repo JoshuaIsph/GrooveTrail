@@ -8,6 +8,5 @@ import java.util.Set;
 public record ClusterCreateDTO(
 		@NotBlank String name,
 		@NotNull Long netId,
-		@NotNull Long playlistId,
-		Set<Long> raspberryIds) {
-}
+		@NotNull Long playlistId
+) {}

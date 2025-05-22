@@ -13,9 +13,10 @@ export const formatLocalTime = (time: LocalTime | undefined): string => {
 	return `${pad(time.hour)}:${pad(time.minute)}`;
 };
 
-export const parseLocalTime = (timeStr: string): LocalTime => {
+export const parseLocalTime = (timeStr: string | undefined): LocalTime => {
+	if (!timeStr) return { hour: 0, minute: 0, second: 0 };
 	const [hour, minute] = timeStr.split(':').map(Number);
-	return { hour, minute, second: 0 };
+	return { hour, minute, second: 0, nano: 0 };
 };
 
 export const stateColorMap: Record<PlaylistDTOStateEnum, string> = {

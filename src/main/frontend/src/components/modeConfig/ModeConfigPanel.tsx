@@ -4,61 +4,56 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Separat
 import type { ModeConfigDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
 import { formatLocalTime, parseLocalTime } from '@/lib';
 import { Check, Clock, PenLine, Plus, Trash2, X } from 'lucide-react';
-import { useState } from 'react';
-import { TimedPlaybackDialog } from './TimedPlaybackDialog';
+import { useCallback, useEffect, useState } from 'react';
+import { TimedPlaybackPickerDialog } from './TimedPlaybackPickerDialog';
 
 type TModeConfigPanelProps = {
 	modeConfig: ModeConfigDTO;
 	onSave: (modeConfig: ModeConfigDTO) => void;
+	deferSave?: boolean;
 };
 
-export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
-	const [config, setConfig] = useState<ModeConfigDTO>(modeConfig);
-
+export function ModeConfigPanel({ modeConfig, onSave, deferSave = false }: TModeConfigPanelProps) {
+	const [localConfig, setLocalConfig] = useState<ModeConfigDTO>(modeConfig);
 	const [isEditing, setIsEditing] = useState(false);
-	const [showPlaybackDialog, setShowPlaybackDialog] = useState(false);
-	const [selectedPlaybackIndex, setSelectedPlaybackIndex] = useState<number | null>(null);
+	const [showPicker, setShowPicker] = useState(false);
 
-	const handleSave = () => {
-		onSave(config);
-		setIsEditing(false);
-	};
-
-	const handleAddTimedPlayback = () => {
-		setSelectedPlaybackIndex(null);
-		setShowPlaybackDialog(true);
-	};
-
-	const handleEditTimedPlayback = (index: number) => {
-		setSelectedPlaybackIndex(index);
-		setShowPlaybackDialog(true);
-	};
-
-	const handleRemoveTimedPlayback = (index: number) => {
-		const updatedPlaybacks = [...(config.assignedTimedPlaybacks ?? [])];
-		updatedPlaybacks.splice(index, 1);
-
-		setConfig({
-			...config,
-			assignedTimedPlaybacks: updatedPlaybacks,
-		});
-	};
-
-	const handleSaveTimedPlayback = (playback: TimedPlaybackDTO) => {
-		const updatedPlaybacks = [...(config.assignedTimedPlaybacks ?? [])];
-
-		if (selectedPlaybackIndex !== null) {
-			updatedPlaybacks[selectedPlaybackIndex] = playback;
-		} else {
-			updatedPlaybacks.push(playback);
+	useEffect(() => {
+		if (deferSave) {
+			setLocalConfig(modeConfig);
 		}
+	}, [modeConfig, deferSave]);
 
-		setConfig({
-			...config,
-			assignedTimedPlaybacks: updatedPlaybacks,
+	const currentConfig = deferSave ? localConfig : modeConfig;
+
+	const applyChange = useCallback(
+		(patch: Partial<ModeConfigDTO>) => {
+			if (deferSave) {
+				setLocalConfig((c) => ({ ...c, ...patch }));
+			} else {
+				onSave({ ...modeConfig, ...patch });
+			}
+		},
+		[deferSave, modeConfig, onSave]
+	);
+
+	const handleSave = useCallback(() => {
+		onSave(localConfig);
+		setIsEditing(false);
+	}, [localConfig, onSave]);
+
+	const addPlayback = (tp: TimedPlaybackDTO) => {
+		applyChange({
+			assignedTimedPlaybacks: [...(currentConfig.assignedTimedPlaybacks ?? []), tp],
 		});
+		setShowPicker(false);
+	};
 
-		setShowPlaybackDialog(false);
+	const removePlayback = (id?: number) => {
+		if (id == null) return;
+		applyChange({
+			assignedTimedPlaybacks: (currentConfig.assignedTimedPlaybacks ?? []).filter((x) => x.id !== id),
+		});
 	};
 
 	return (
@@ -67,28 +62,32 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 				<CardHeader>
 					<div className="flex items-center justify-between">
 						<CardTitle>Mode Configuration</CardTitle>
-						{!isEditing ? (
-							<Button onClick={() => setIsEditing(true)}>
-								<PenLine />
-								Edit
-							</Button>
-						) : (
-							<div className="flex gap-2">
-								<Button
-									variant="outline"
-									onClick={() => setIsEditing(false)}
-								>
-									<X />
-									Cancel
+
+						{deferSave ? (
+							!isEditing ? (
+								<Button onClick={() => setIsEditing(true)}>
+									<PenLine /> Edit
 								</Button>
-								<Button onClick={() => void handleSave()}>
-									<Check />
-									Save
-								</Button>
-							</div>
-						)}
+							) : (
+								<div className="flex gap-2">
+									<Button
+										variant="outline"
+										onClick={() => {
+											setLocalConfig(modeConfig);
+											setIsEditing(false);
+										}}
+									>
+										<X /> Cancel
+									</Button>
+									<Button onClick={handleSave}>
+										<Check /> Save
+									</Button>
+								</div>
+							)
+						) : null}
 					</div>
 				</CardHeader>
+
 				<CardContent className="space-y-6">
 					<div className="space-y-4">
 						<div className="flex items-center justify-between">
@@ -100,21 +99,20 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 							</div>
 							<Switch
 								id="eco-mode"
-								checked={config.eco}
-								onCheckedChange={(checked) => setConfig({ ...config, eco: checked })}
-								disabled={!isEditing}
+								checked={currentConfig.eco}
+								onCheckedChange={(chk) => applyChange({ eco: chk })}
+								disabled={deferSave && !isEditing}
 							/>
 						</div>
-
-						{config.eco && (
+						{currentConfig.eco && (
 							<div className="ml-6 space-y-2">
-								<Label htmlFor="timeout">Timeout (minutes)</Label>
+								<Label htmlFor="timeout">Timeout (seconds)</Label>
 								<Input
 									id="timeout"
 									type="number"
-									value={config.timeout}
-									onChange={(e) => setConfig({ ...config, timeout: Number.parseInt(e.target.value) })}
-									disabled={!isEditing}
+									value={currentConfig.timeout ?? ''}
+									onChange={(e) => applyChange({ timeout: parseInt(e.target.value, 10) })}
+									disabled={deferSave && !isEditing}
 									className="max-w-xs"
 								/>
 							</div>
@@ -131,22 +129,29 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 							</div>
 							<Switch
 								id="night-mode"
-								checked={config.nightMode}
-								onCheckedChange={(checked) => setConfig({ ...config, nightMode: checked })}
-								disabled={!isEditing}
+								checked={currentConfig.nightMode}
+								onCheckedChange={(chk) => applyChange({ nightMode: chk })}
+								disabled={deferSave && !isEditing}
 							/>
 						</div>
-
-						{config.nightMode && (
+						{currentConfig.nightMode && (
 							<div className="ml-6 grid grid-cols-2 gap-4">
 								<div className="space-y-2">
 									<Label htmlFor="night-start">Start Time</Label>
 									<Input
 										id="night-start"
 										type="time"
-										disabled={!isEditing}
-										value={formatLocalTime(config.nightStartTime)}
-										onChange={(e) => setConfig({ ...config, nightStartTime: parseLocalTime(e.target.value) })}
+										disabled={deferSave && !isEditing}
+										value={
+											typeof currentConfig.nightStartTime === 'string'
+												? currentConfig.nightStartTime
+												: formatLocalTime(currentConfig.nightStartTime)
+										}
+										onChange={(e) =>
+											applyChange({
+												nightStartTime: parseLocalTime(e.target.value),
+											})
+										}
 									/>
 								</div>
 								<div className="space-y-2">
@@ -154,9 +159,17 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 									<Input
 										id="night-end"
 										type="time"
-										disabled={!isEditing}
-										value={formatLocalTime(config.nightEndTime)}
-										onChange={(e) => setConfig({ ...config, nightEndTime: parseLocalTime(e.target.value) })}
+										disabled={deferSave && !isEditing}
+										value={
+											typeof currentConfig.nightEndTime === 'string'
+												? currentConfig.nightEndTime
+												: formatLocalTime(currentConfig.nightEndTime)
+										}
+										onChange={(e) =>
+											applyChange({
+												nightEndTime: parseLocalTime(e.target.value),
+											})
+										}
 									/>
 								</div>
 							</div>
@@ -168,65 +181,45 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 					<div className="space-y-4">
 						<div className="flex items-center justify-between">
 							<h3 className="text-lg font-medium">Timed Playbacks</h3>
-							{isEditing && (
-								<Button
-									onClick={handleAddTimedPlayback}
-									variant="outline"
-									size="sm"
-								>
-									<Plus />
-									Add Playback
-								</Button>
-							)}
+							<Button
+								type="button"
+								variant="outline"
+								size="sm"
+								onClick={() => setShowPicker(true)}
+								disabled={deferSave && !isEditing}
+							>
+								<Plus /> Add Playback
+							</Button>
 						</div>
 
-						{!config.assignedTimedPlaybacks || config.assignedTimedPlaybacks.length === 0 ? (
+						{!currentConfig.assignedTimedPlaybacks || currentConfig.assignedTimedPlaybacks.length === 0 ? (
 							<div className="flex flex-col items-center justify-center py-6 text-center">
 								<Clock className="mb-4 h-10 w-10 text-muted-foreground" />
 								<p className="mb-2 text-muted-foreground">No timed playbacks configured</p>
 							</div>
 						) : (
-							<div className="space-y-4">
-								{config.assignedTimedPlaybacks?.map((playback, index) => (
-									<Card
-										key={index}
-										className="relative"
+							<div className="overflow-hidden rounded-md">
+								{currentConfig.assignedTimedPlaybacks.map((tp) => (
+									<div
+										key={tp.id}
+										className="flex items-center justify-between border-b p-2 last:border-b-0 hover:bg-muted"
 									>
-										{isEditing && (
-											<div className="absolute right-2 top-2 flex gap-2">
-												<Button
-													variant="outline"
-													size="icon"
-													className="h-6 w-6"
-													onClick={() => handleEditTimedPlayback(index)}
-												>
-													<PenLine className="h-4 w-4" />
-												</Button>
-												<Button
-													variant="destructive"
-													size="icon"
-													className="h-6 w-6"
-													onClick={() => handleRemoveTimedPlayback(index)}
-												>
-													<Trash2 className="h-4 w-4" />
-												</Button>
+										<div>
+											<div className="font-medium">{tp.name}</div>
+											<div className="text-sm text-muted-foreground">
+												{tp.startTime as string} – {tp.endTime as string}
 											</div>
-										)}
-										<CardContent className="pt-6">
-											<div className="space-y-2">
-												<h4 className="font-medium">{playback.name}</h4>
-												<div className="flex items-center gap-2 text-sm">
-													<Clock className="h-4 w-4 text-muted-foreground" />
-													<span>
-														{formatLocalTime(playback.startTime)} - {formatLocalTime(playback.endTime)}
-													</span>
-												</div>
-												{playback.playlistId && (
-													<div className="text-sm text-muted-foreground">Playlist ID: {playback.playlistId}</div>
-												)}
-											</div>
-										</CardContent>
-									</Card>
+										</div>
+										<Button
+											type="button"
+											size="icon"
+											variant="destructive"
+											onClick={() => removePlayback(tp.id)}
+											disabled={deferSave && !isEditing}
+										>
+											<Trash2 className="h-4 w-4" />
+										</Button>
+									</div>
 								))}
 							</div>
 						)}
@@ -234,14 +227,11 @@ export function ModeConfigPanel({ modeConfig, onSave }: TModeConfigPanelProps) {
 				</CardContent>
 			</Card>
 
-			<TimedPlaybackDialog
-				visible={showPlaybackDialog}
-				playback={
-					selectedPlaybackIndex !== null ? (config.assignedTimedPlaybacks?.[selectedPlaybackIndex] ?? null) : null
-				}
-				isNewPlayback={selectedPlaybackIndex === null}
-				onHide={() => setShowPlaybackDialog(false)}
-				onSubmit={handleSaveTimedPlayback}
+			<TimedPlaybackPickerDialog
+				isOpen={showPicker}
+				onClose={() => setShowPicker(false)}
+				existingIds={currentConfig.assignedTimedPlaybacks?.map((tp) => tp.id!) ?? []}
+				onSelect={addPlayback}
 			/>
 		</>
 	);

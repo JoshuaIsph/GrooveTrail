@@ -5,180 +5,166 @@ import {
 	Dialog,
 	DialogClose,
 	DialogContent,
-	DialogDescription,
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
 	Input,
 	Label,
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
 } from '@/components/ui';
-import type { TimedPlaybackDTO } from '@/generated-skeleton-api';
+import { PlaylistDTO, TimedPlaybackCreateDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
 import { formatLocalTime, parseLocalTime } from '@/lib';
 import { Check, X } from 'lucide-react';
-import type React from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { PlaylistAddToEntity } from '../playlist';
 
 type TTimedPlaybackDialogProps = {
-	visible: boolean;
-	playback: TimedPlaybackDTO | null;
-	isNewPlayback: boolean;
-	onHide: () => void;
-	onSubmit: (playback: TimedPlaybackDTO) => void;
+	isOpen: boolean;
+	timedPlayback: TimedPlaybackDTO | null;
+	isNew: boolean;
+	onClose: () => void;
+	onSubmit: (dto: TimedPlaybackCreateDTO | TimedPlaybackDTO) => Promise<void>;
+	isLoading?: boolean;
 };
 
-export const TimedPlaybackDialog: React.FC<TTimedPlaybackDialogProps> = ({
-	visible,
-	playback,
-	isNewPlayback,
-	onHide,
+export function TimedPlaybackDialog({
+	isOpen,
+	timedPlayback,
+	isNew,
+	onClose,
 	onSubmit,
-}) => {
-	const playlists = [
-		{ id: 1, name: 'Morning Playlist' },
-		{ id: 2, name: 'Afternoon Playlist' },
-		{ id: 3, name: 'Evening Playlist' },
-	];
-
-	const [formData, setFormData] = useState<TimedPlaybackDTO>({
-		id: undefined,
+	isLoading = false,
+}: TTimedPlaybackDialogProps) {
+	const [form, setForm] = useState<TimedPlaybackCreateDTO>({
 		name: '',
 		startTime: undefined,
 		endTime: undefined,
 		playlistId: undefined,
 	});
 
-	// Update local form state when dialog opens with new playback
 	useEffect(() => {
-		if (playback) {
-			setFormData(playback);
+		if (timedPlayback && !isNew) {
+			setForm({
+				name: timedPlayback.name ?? '',
+				startTime: parseLocalTime(timedPlayback.startTime as string),
+				endTime: parseLocalTime(timedPlayback.endTime as string),
+				playlistId: timedPlayback.playlistId,
+			});
 		} else {
-			setFormData({
-				id: undefined,
+			setForm({
 				name: '',
 				startTime: undefined,
 				endTime: undefined,
 				playlistId: undefined,
 			});
 		}
-	}, [playback]);
+	}, [timedPlayback, isNew]);
 
-	const handleSubmit = (e: React.FormEvent) => {
-		e.preventDefault();
-		onSubmit(formData);
+	const handleChange = (field: keyof TimedPlaybackCreateDTO) => (e: React.ChangeEvent<HTMLInputElement>) => {
+		let value: string | number | undefined | ReturnType<typeof parseLocalTime> = e.target.value;
+
+		if (field === 'playlistId') {
+			value = e.target.value === '' ? undefined : Number(e.target.value);
+		} else if (field === 'startTime' || field === 'endTime') {
+			value = parseLocalTime(e.target.value);
+		}
+
+		setForm((f) => ({
+			...f,
+			[field]: value,
+		}));
 	};
 
-	const handleTimeChange = (field: 'startTime' | 'endTime', value: string) => {
-		setFormData({
-			...formData,
-			[field]: parseLocalTime(value),
-		});
+	const handleSubmit = async () => {
+		try {
+			if (isNew) {
+				await onSubmit(form);
+			} else if (timedPlayback) {
+				await onSubmit({ ...timedPlayback, ...form });
+			}
+			onClose();
+		} catch (e) {
+			console.error(e);
+		}
 	};
+
+	const isFormValid =
+		form.name?.trim() !== '' &&
+		form.startTime !== undefined &&
+		form.endTime !== undefined &&
+		form.playlistId !== undefined;
+
+	const addPlaylist = useCallback((id: number) => {
+		setForm((f) => ({ ...f, playlistId: id }));
+	}, []);
+
+	const removePlaylist = useCallback((id: number) => {
+		setForm((f) => (f.playlistId === id ? { ...f, playlistId: undefined } : f));
+	}, []);
+
+	const setDefaultPlaylist = useCallback((pl: PlaylistDTO | null) => {
+		setForm((f) => ({ ...f, playlistId: pl?.id }));
+	}, []);
 
 	return (
 		<Dialog
-			open={visible}
-			onOpenChange={(isOpen) => !isOpen && onHide()}
+			open={isOpen}
+			onOpenChange={(open) => !open && onClose()}
 		>
 			<DialogContent className="sm:max-w-[500px]">
 				<DialogHeader>
-					<DialogTitle>{isNewPlayback ? 'Add Timed Playback' : 'Edit Timed Playback'}</DialogTitle>
-					<DialogDescription>Schedule a playlist to play during specific hours</DialogDescription>
+					<DialogTitle>{isNew ? 'Create' : 'Edit'} Timed Playback</DialogTitle>
 				</DialogHeader>
 
-				<form
-					id="playback-form"
-					onSubmit={handleSubmit}
-					className="space-y-4"
-				>
-					<div className="space-y-2">
-						<Label
-							htmlFor="name"
-							className="block font-bold"
-						>
-							Name
-						</Label>
+				<div className="space-y-4">
+					<div className="space-y-1">
+						<Label htmlFor="tp-name">Name</Label>
 						<Input
-							id="name"
-							placeholder="Enter playback name"
-							value={formData.name ?? ''}
-							onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-							required
+							id="tp-name"
+							value={form.name}
+							onChange={handleChange('name')}
+						/>
+					</div>
+					<div className="space-y-1">
+						<Label htmlFor="tp-start">Start Time</Label>
+						<Input
+							id="tp-start"
+							type="time"
+							value={formatLocalTime(form.startTime)}
+							onChange={handleChange('startTime')}
+						/>
+					</div>
+					<div className="space-y-1">
+						<Label htmlFor="tp-end">End Time</Label>
+						<Input
+							id="tp-end"
+							type="time"
+							value={formatLocalTime(form.endTime)}
+							onChange={handleChange('endTime')}
 						/>
 					</div>
 
-					<div className="grid grid-cols-2 gap-4">
-						<div className="space-y-2">
-							<Label htmlFor="start-time">Start Time</Label>
-							<Input
-								id="start-time"
-								type="time"
-								value={formatLocalTime(formData.startTime)}
-								onChange={(e) => handleTimeChange('startTime', e.target.value)}
-							/>
-						</div>
-						<div className="space-y-2">
-							<Label htmlFor="end-time">End Time</Label>
-							<Input
-								id="end-time"
-								type="time"
-								value={formatLocalTime(formData.endTime)}
-								onChange={(e) => handleTimeChange('endTime', e.target.value)}
-							/>
-						</div>
-					</div>
-
-					<div className="space-y-2">
-						<Label
-							htmlFor="playlist"
-							className="block font-bold"
-						>
-							Playlist
-						</Label>
-						<Select
-							value={formData.playlistId?.toString()}
-							onValueChange={(value) => setFormData({ ...formData, playlistId: Number.parseInt(value) })}
-						>
-							<SelectTrigger id="playlist">
-								<SelectValue placeholder="Select a playlist" />
-							</SelectTrigger>
-							<SelectContent>
-								{playlists.map((playlist) => (
-									<SelectItem
-										key={playlist.id}
-										value={playlist.id.toString()}
-									>
-										{playlist.name}
-									</SelectItem>
-								))}
-							</SelectContent>
-						</Select>
-					</div>
-				</form>
+					<PlaylistAddToEntity
+						selectedPlaylistId={form.playlistId}
+						addPlaylistAction={addPlaylist}
+						removePlaylistAction={removePlaylist}
+						setDefaultPlaylist={setDefaultPlaylist}
+					/>
+				</div>
 
 				<DialogFooter>
 					<DialogClose asChild>
-						<Button
-							type="button"
-							variant="outline"
-						>
-							<X className="mr-2 h-4 w-4" />
-							Cancel
+						<Button variant="outline">
+							<X /> Cancel
 						</Button>
 					</DialogClose>
 					<Button
-						form="playback-form"
-						type="submit"
+						onClick={() => void handleSubmit()}
+						disabled={isLoading || !isFormValid}
 					>
-						<Check className="mr-2 h-4 w-4" />
-						{isNewPlayback ? 'Add' : 'Save'}
+						<Check /> {isNew ? 'Create' : 'Save'}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
 		</Dialog>
 	);
-};
+}

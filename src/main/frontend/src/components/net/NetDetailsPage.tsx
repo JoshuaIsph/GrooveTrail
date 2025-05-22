@@ -17,22 +17,27 @@ import {
 } from '@/components/ui';
 import {
 	BuildingControllerApi,
+	ClusterControllerApi,
+	ClusterCreateDTO,
+	ClusterDTO,
 	NetControllerApi,
+	TimedPlaybackControllerApi,
+	TimedPlaybackCreateDTO,
+	TimedPlaybackDTO,
 	UserxDTO,
-	// UserxDTO,
 	type BuildingDTO,
-	// type ClusterDTO,
 	type ModeConfigDTO,
 	type NetDTO,
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
-import { Building, Cpu, Network, PenLine, Settings, Trash2, Users } from 'lucide-react';
+import { Building, Clock, Cpu, Network, PenLine, Settings, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { BuildingsList } from '../buildings';
-// import { ClustersList } from '../cluster/ClusterList';
+import { ClustersList } from '../cluster/ClusterList';
 import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
+import { TimedPlaybacksList } from '../modeConfig/TimedPlaybacksList';
 import { MembersSection } from './MembersSection';
 import NetDeleteDialog from './NetDeleteDialog';
 import { NetUDDialog } from './NetUDDialog';
@@ -42,17 +47,19 @@ export function NetDetailsPage() {
 	const navigate = useNavigate();
 
 	const netControllerApi = useMemo(() => new NetControllerApi(), []);
+	const clusterControllerApi = useMemo(() => new ClusterControllerApi(), []);
 	const buildingControllerApi = useMemo(() => new BuildingControllerApi(), []);
+	const timedPlaybackControllerApi = useMemo(() => new TimedPlaybackControllerApi(), []);
 
 	const [net, setNet] = useState<NetDTO | null>(null);
 	const [buildings, setBuildings] = useState<BuildingDTO[]>([]);
-	// const [clusters, setClusters] = useState<ClusterDTO[]>([]);
+	const [clusters, setClusters] = useState<ClusterDTO[]>([]);
+	const [timedPlaybacks, setTimedPlaybacks] = useState<TimedPlaybackDTO[]>([]);
 	const [members, setMembers] = useState<UserxDTO[]>([]);
 	const [loading, setLoading] = useState(true);
 
 	const [showEditModal, setShowEditModal] = useState(false);
 	const [showDeleteModal, setShowDeleteModal] = useState(false);
-	// const [showMembersDialog, setShowMembersDialog] = useState(false);
 
 	const fetchBuildings = useCallback(async () => {
 		try {
@@ -64,16 +71,29 @@ export function NetDetailsPage() {
 		}
 	}, [buildingControllerApi]);
 
-	// const fetchClusters = useCallback(async (netId: number) => {
-	//   try {
-	//     setClusters([
-	//       { id: 1, name: 'Cluster A', raspberryIds: new Set([1, 2, 3]), modeConfig: {} },
-	//       { id: 2, name: 'Cluster B', raspberryIds: new Set([4, 5]), modeConfig: {} },
-	//     ]);
-	//   } catch (error) {
-	//     console.error('Error fetching clusters:', error);
-	//   }
-	// }, []);
+	const fetchClusters = useCallback(
+		async (netId: number) => {
+			if (!netId) return;
+			try {
+				const res = await clusterControllerApi.getClustersByNet({ netId: netId });
+				setClusters(res.data);
+				console.log('Clusters:', res.data);
+			} catch (error) {
+				console.error('Error fetching clusters:', error);
+			}
+		},
+		[clusterControllerApi]
+	);
+
+	const fetchTimedPlaybacks = useCallback(async () => {
+		try {
+			const res = await timedPlaybackControllerApi.getAllTimedPlaybacks();
+			setTimedPlaybacks(res.data);
+			console.log('Timed Playbacks:', res.data);
+		} catch (error) {
+			console.error('Error fetching timed playbacks:', error);
+		}
+	}, [timedPlaybackControllerApi]);
 
 	const fetchMembers = useCallback(
 		async (netId: number) => {
@@ -97,7 +117,8 @@ export function NetDetailsPage() {
 				setNet(res.data);
 
 				await fetchBuildings();
-				// await fetchClusters(Number(id));
+				await fetchClusters(Number(id));
+				await fetchTimedPlaybacks();
 				await fetchMembers(Number(id));
 			} catch (err) {
 				console.error('Failed to load net', err);
@@ -107,7 +128,7 @@ export function NetDetailsPage() {
 		};
 
 		void fetchNet();
-	}, [id, netControllerApi, fetchBuildings, fetchMembers]);
+	}, [id, netControllerApi, fetchBuildings, fetchClusters, fetchMembers, fetchTimedPlaybacks]);
 
 	const editAction = async (net: NetDTO) => {
 		if (!net.id) return;
@@ -177,6 +198,41 @@ export function NetDetailsPage() {
 		}
 	};
 
+	const handleAddTimedPlayback = async (timedPlayback: TimedPlaybackCreateDTO) => {
+		if (!timedPlayback) return;
+		try {
+			const res = await timedPlaybackControllerApi.createTimedPlayback({ timedPlaybackCreateDTO: timedPlayback });
+			setTimedPlaybacks([...timedPlaybacks, res.data]);
+		} catch (error) {
+			console.error('Error adding timed playback:', error);
+		}
+	};
+
+	const handleUpdateTimedPlayback = async (timedPlayback: TimedPlaybackDTO) => {
+		if (!timedPlayback.id) return;
+		try {
+			const res = await timedPlaybackControllerApi.updateTimedPlayback({
+				id: timedPlayback.id,
+				timedPlaybackDTO: timedPlayback,
+			});
+			const updatedTimedPlaybacks = timedPlaybacks.map((tp) => (tp.id === res.data.id ? res.data : tp));
+			setTimedPlaybacks(updatedTimedPlaybacks);
+		} catch (error) {
+			console.error('Error updating timed playback:', error);
+		}
+	};
+
+	const handleDeleteTimedPlayback = async (timedPlaybackId: number) => {
+		if (!timedPlaybackId) return;
+		try {
+			await timedPlaybackControllerApi.deleteTimedPlayback({ id: timedPlaybackId });
+			const filteredTimedPlaybacks = timedPlaybacks.filter((tp) => tp.id !== timedPlaybackId);
+			setTimedPlaybacks(filteredTimedPlaybacks);
+		} catch (error) {
+			console.error('Error deleting timed playback:', error);
+		}
+	};
+
 	const handleAddMember = async (userId: number) => {
 		if (!net?.id || !userId) return;
 		try {
@@ -197,35 +253,35 @@ export function NetDetailsPage() {
 		}
 	};
 
-	// const handleAddCluster = async (cluster: ClusterDTO) => {
-	// 	try {
-	// 		// Mock API call - replace with actual API
-	// 		const newCluster = { ...cluster, id: Date.now() };
-	// 		setClusters([...clusters, newCluster]);
-	// 	} catch (error) {
-	// 		console.error('Error adding cluster:', error);
-	// 	}
-	// };
-	//
-	// const handleUpdateCluster = async (cluster: ClusterDTO) => {
-	// 	try {
-	// 		// Mock API call - replace with actual API
-	// 		const updatedClusters = clusters.map((c) => (c.id === cluster.id ? cluster : c));
-	// 		setClusters(updatedClusters);
-	// 	} catch (error) {
-	// 		console.error('Error updating cluster:', error);
-	// 	}
-	// };
-	//
-	// const handleDeleteCluster = async (clusterId: number) => {
-	// 	try {
-	// 		// Mock API call - replace with actual API
-	// 		const filteredClusters = clusters.filter((c) => c.id !== clusterId);
-	// 		setClusters(filteredClusters);
-	// 	} catch (error) {
-	// 		console.error('Error deleting cluster:', error);
-	// 	}
-	// };
+	const handleAddCluster = async (cluster: ClusterCreateDTO) => {
+		try {
+			const res = await clusterControllerApi.createCluster({ clusterCreateDTO: cluster });
+			setClusters([...clusters, res.data]);
+		} catch (error) {
+			console.error('Error adding cluster:', error);
+		}
+	};
+
+	const handleUpdateCluster = async (cluster: ClusterDTO) => {
+		if (!cluster.id) return;
+		try {
+			const res = await clusterControllerApi.updateCluster({ id: cluster.id, clusterDTO: cluster });
+			const updatedClusters = clusters.map((c) => (c.id === res.data.id ? res.data : c));
+			setClusters(updatedClusters);
+		} catch (error) {
+			console.error('Error updating cluster:', error);
+		}
+	};
+
+	const handleDeleteCluster = async (clusterId: number) => {
+		try {
+			await clusterControllerApi.deleteCluster({ id: clusterId });
+			const filteredClusters = clusters.filter((c) => c.id !== clusterId);
+			setClusters(filteredClusters);
+		} catch (error) {
+			console.error('Error deleting cluster:', error);
+		}
+	};
 
 	if (loading) {
 		return <div className="text-muted-foreground">Loading...</div>;
@@ -265,12 +321,6 @@ export function NetDetailsPage() {
 					<CardHeader>
 						<div className="flex items-center justify-between">
 							<CardTitle className="text-lg">Default Playlist</CardTitle>
-							<Button
-								variant="ghost"
-								size="sm"
-							>
-								View Details
-							</Button>
 						</div>
 					</CardHeader>
 					<CardContent>
@@ -302,14 +352,6 @@ export function NetDetailsPage() {
 					<CardHeader>
 						<div className="flex items-center justify-between">
 							<CardTitle className="text-lg">Current Playlist</CardTitle>
-							{net.currentPlaylist?.id && (
-								<Button
-									variant="ghost"
-									size="sm"
-								>
-									View Details
-								</Button>
-							)}
 						</div>
 					</CardHeader>
 					<CardContent>
@@ -346,33 +388,40 @@ export function NetDetailsPage() {
 
 			<Tabs
 				defaultValue="buildings"
-				className="w-full"
+				className="h-fit w-full"
 			>
-				<TabsList className="mb-4 grid grid-cols-4">
+				<TabsList className="mb-4 w-full max-md:h-fit max-md:overflow-scroll max-md:py-2">
 					<TabsTrigger
 						value="buildings"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Building className="h-4 w-4" />
 						Buildings
 					</TabsTrigger>
 					<TabsTrigger
 						value="clusters"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Cpu className="h-4 w-4" />
 						Clusters
 					</TabsTrigger>
 					<TabsTrigger
+						value="timedPlaybacks"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+					>
+						<Clock className="h-4 w-4" />
+						Timed Playbacks
+					</TabsTrigger>
+					<TabsTrigger
 						value="members"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Users className="h-4 w-4" />
 						Members
 					</TabsTrigger>
 					<TabsTrigger
 						value="settings"
-						className="flex items-center gap-2"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 					>
 						<Settings className="h-4 w-4" />
 						Mode Config
@@ -392,7 +441,7 @@ export function NetDetailsPage() {
 					/>
 				</TabsContent>
 
-				{/* <TabsContent
+				<TabsContent
 					value="clusters"
 					className="space-y-4"
 				>
@@ -403,7 +452,19 @@ export function NetDetailsPage() {
 						onUpdateCluster={handleUpdateCluster}
 						onDeleteCluster={handleDeleteCluster}
 					/>
-				</TabsContent> */}
+				</TabsContent>
+
+				<TabsContent
+					value="timedPlaybacks"
+					className="space-y-4"
+				>
+					<TimedPlaybacksList
+						timedPlaybacks={timedPlaybacks}
+						onAddTimedPlayback={handleAddTimedPlayback}
+						onUpdateTimedPlayback={handleUpdateTimedPlayback}
+						onDeleteTimedPlayback={handleDeleteTimedPlayback}
+					/>
+				</TabsContent>
 
 				<TabsContent
 					value="members"
@@ -420,6 +481,7 @@ export function NetDetailsPage() {
 					<ModeConfigPanel
 						modeConfig={net.modeConfig ?? {}}
 						onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
+						deferSave
 					/>
 				</TabsContent>
 			</Tabs>
@@ -437,8 +499,6 @@ export function NetDetailsPage() {
 				onClose={() => setShowDeleteModal(false)}
 				deleteAction={deleteAction}
 			/>
-
-			{/* <MembersDialog visible={showMembersDialog} netId={net.id!} onHide={() => setShowMembersDialog(false)} /> */}
 		</div>
 	);
 }
