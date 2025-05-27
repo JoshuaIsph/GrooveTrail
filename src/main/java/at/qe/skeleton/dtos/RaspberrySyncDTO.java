@@ -4,7 +4,7 @@ import java.util.List;
 
 public record RaspberrySyncDTO(
         Long clusterId,
-        List<RoomDTO> rooms,
+        List<RaspberryRoomDTO> rooms,
         PlaylistDTO defaultPlaylist,
         PlaylistDTO currentPlaylist
 ) {
