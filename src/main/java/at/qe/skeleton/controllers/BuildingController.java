@@ -28,16 +28,18 @@ public class BuildingController {
     private final BuildingMapper buildingMapper;
     private final BuildingCreateMapper buildingCreateMapper;
     private final RoomMapper roomMapper;
+    private final RoomCreateMapper roomCreateMapper;
 
     @Autowired
     public BuildingController(
             BuildingService playlistService,
             BuildingMapper buildingMapper,
             BuildingCreateMapper buildingCreateMapper,
-            RoomMapper roomMapper) {
+            RoomMapper roomMapper, RoomCreateMapper roomCreateMapper) {
         this.buildingService = playlistService;
         this.buildingMapper = buildingMapper;
         this.buildingCreateMapper = buildingCreateMapper;
+        this.roomCreateMapper = roomCreateMapper;
         this.roomMapper = roomMapper;
     }
 
@@ -64,6 +66,30 @@ public class BuildingController {
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
+
+    @Operation(summary = "Get buildings by Net ID")
+    @ApiResponse(responseCode = "200", description = "List of buildings returned.")
+    @GetMapping("/by-net/{netId}")
+    public ResponseEntity<List<BuildingDTO>> getBuildingsByNet(@PathVariable Long netId) {
+        List<Building> buildings = buildingService.getBuildingsByNet(netId);
+        List<BuildingDTO> result = buildings.stream()
+                .map(buildingMapper::mapTo)
+                .toList();
+
+        return ResponseEntity.ok(result);
+    }
+
+
+    @Operation(summary = "Get rooms of a building", description = "Get rooms of a building.")
+    @ApiResponse(responseCode = "200", description = "All rooms from the building returned.")
+    @GetMapping("/{id}/rooms")
+    public ResponseEntity<List<RoomDTO>> getRoomsByBuilding(@PathVariable Long id) {
+        List<RoomDTO> roomDTOList = buildingService.getRoomsByBuilding(id).stream()
+                .map(roomMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(roomDTOList);
+    }
+
     @Operation(summary = "Create a building", description = "Create a new building.")
     @ApiResponse(responseCode = "201", description = "Building created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -82,10 +108,11 @@ public class BuildingController {
     @PostMapping("/{id}/rooms")
     public ResponseEntity<BuildingDTO> addNewRoomToBuilding(
             @PathVariable Long id,
-            @RequestBody RoomDTO dto
+            @RequestBody RoomCreateDTO dto
     ) {
         logger.info("POST add new room to building with id: {}", id);
         Room room = roomMapper.mapFrom(dto);
+        Room room = roomCreateMapper.mapFrom(dto);
         Building building = buildingService.addNewRoomToBuilding(id, room);
         logger.debug("Added new room to building with id: {}", id);
         return ResponseEntity.ok(buildingMapper.mapTo(building));
@@ -103,17 +130,6 @@ public class BuildingController {
         return ResponseEntity.ok(buildingMapper.mapTo(updated));
     }
 
-    @Operation(summary = "Remove existing room from building", description = "Remove existing room from building.")
-    @ApiResponse(responseCode = "201", description = "Room removed from building.")
-    @ApiResponse(responseCode = "400", description = "Invalid input.")
-    @DeleteMapping("/{id}/rooms/{roomId}")
-    public ResponseEntity<BuildingDTO> removeRoomFromBuilding(@PathVariable Long id, @PathVariable Long roomId) {
-        logger.info("DELETE remove room {} from building {}", roomId, id);
-        Building building = buildingService.removeRoomFromBuilding(id, roomId);
-        logger.debug("Removed room {} from building {}", roomId, id);
-        return ResponseEntity.ok(buildingMapper.mapTo(building));
-    }
-
     @Operation(summary = "Delete a building", description = "Delete a building by ID.")
     @ApiResponse(responseCode = "204", description = "Building deleted.")
     @ApiResponse(responseCode = "404", description = "No building found.")
@@ -125,4 +141,13 @@ public class BuildingController {
         return ResponseEntity.noContent().build();
     }
 
+    @ExceptionHandler(InvalidEntityException.class)
+    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
 }

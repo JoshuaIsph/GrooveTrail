@@ -19,14 +19,17 @@ public class ClusterService {
 	private final NetService netService;
 	private final PlaylistLookupService playlistLookupService;
 	private final ModeConfigService modeConfigService;
+	private final NotificationService notificationService;
 
 	@Autowired
 	public ClusterService(ClusterRepository clusterRepository, NetService netService,
-			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService) {
+			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService,
+			NotificationService notificationService) {
 		this.modeConfigService = modeConfigService;
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
 		this.playlistLookupService = playlistLookupService;
+		this.notificationService = notificationService;
 	}
 
 	/**
@@ -53,18 +56,6 @@ public class ClusterService {
 	}
 
 	/**
-	 * Get all clusters for a specific net
-	 *
-	 * @param netId the net ID
-	 * @return list of clusters belonging to the net
-	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
-	public List<Cluster> getClustersByNet(Long netId) {
-		Net net = netService.getNet(netId);
-		return clusterRepository.findByNet(net);
-	}
-
-	/**
 	 * Get all clusters with a specific playlist either as the default playlist or
 	 * current playlist.
 	 *
@@ -74,6 +65,19 @@ public class ClusterService {
 	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
 	public List<Cluster> getClustersByPlaylistId(Long playlistId) {
 		return clusterRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
+	}
+
+	/**
+	 * Get all raspberries inside a cluster
+	 *
+	 * @param id the cluster ID
+	 * @return list of raspberries inside the cluster, or an empty list
+	 */
+	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	public List<Raspberry> getRaspberriesByClusterId(Long id) {
+		Cluster cluster = getCluster(id);
+
+		return cluster.getRaspberries() == null ? new ArrayList<>() : new ArrayList<>(cluster.getRaspberries());
 	}
 
 	/**
@@ -101,16 +105,32 @@ public class ClusterService {
 	@Transactional
 	public Cluster updateCluster(Long id, Cluster clusterDetails) {
 
-		validateCluster(clusterDetails);
 		Cluster existingCluster = clusterRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Cluster with ID " + id + " not found"));
 
 		validateCluster(clusterDetails);
 		existingCluster.setName(clusterDetails.getName());
-		existingCluster.setDefaultPlaylist(clusterDetails.getDefaultPlaylist());
-		existingCluster.setCurrentPlaylist(clusterDetails.getCurrentPlaylist());
-		existingCluster.setModeConfig(clusterDetails.getModeConfig());
+		Playlist defaultPlaylist = playlistLookupService.getPlaylist(clusterDetails.getDefaultPlaylist().getId())
+				.orElseThrow(() -> new EntityNotFoundException("Default playlist not found"));
+
+		Playlist currentPlaylist = null;
+		if (clusterDetails.getCurrentPlaylist() != null) {
+			currentPlaylist = playlistLookupService.getPlaylist(clusterDetails.getCurrentPlaylist().getId())
+					.orElseThrow(() -> new EntityNotFoundException("Current playlist not found"));
+		}
+		// existingCluster.setNet(clusterDetails.getNet()); //not sure if this is
+		// allowed
+		existingCluster.setDefaultPlaylist(defaultPlaylist);
+		existingCluster.setCurrentPlaylist(currentPlaylist);
+		existingCluster.setIsPlaying(clusterDetails.isPlaying());
 		existingCluster.setRaspberries(new HashSet<>(clusterDetails.getRaspberries()));
+		if (!existingCluster.getModeConfig().equals(clusterDetails.getModeConfig())) {
+			ModeConfig updated = modeConfigService.updateModeConfig(existingCluster.getModeConfig(),
+					clusterDetails.getModeConfig());
+			existingCluster.setModeConfig(updated);
+			getRaspberriesByClusterId(existingCluster.getId());
+			notificationService.notifyCluster(List.of(existingCluster));
+		}
 
 		return clusterRepository.save(existingCluster);
 	}
@@ -187,6 +207,8 @@ public class ClusterService {
 				.noneMatch(r -> r.getId() != null && r.getId().equals(raspberryId))) {
 			targetCluster.getRaspberries().add(raspberry);
 		}
+
+		notificationService.notifyCluster(List.of(targetCluster));
 
 		return clusterRepository.save(targetCluster);
 	}
@@ -339,7 +361,8 @@ public class ClusterService {
 			newModeConfig.setEco(sourceModeConfig.isEco());
 			newModeConfig.setNightMode(sourceModeConfig.isNightMode());
 			newModeConfig.setEcoTimeout(sourceModeConfig.getEcoTimeout());
-
+			newModeConfig.setNightStartTime(sourceModeConfig.getNightStartTime());
+			newModeConfig.setNightEndTime(sourceModeConfig.getNightEndTime());
 			newModeConfig.setAssignedTimedPlaybacks(new ArrayList<>());
 
 			// If the source has timed playbacks, copy them to the new config

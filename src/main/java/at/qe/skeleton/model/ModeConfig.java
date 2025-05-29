@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 
 import java.time.LocalTime;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 public class ModeConfig {
@@ -12,15 +13,19 @@ public class ModeConfig {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @ManyToOne
+    @JoinColumn(name = "parent_id", nullable = true)
+    private ModeConfig parent;
+
     private Integer ecoTimeout;
 
     private LocalTime nightStartTime;
 
     private LocalTime nightEndTime;
 
-    private boolean isEco;
+    private Boolean isEco;
 
-    private boolean isNightMode;
+    private Boolean isNightMode;
 
     @OneToMany
     private List<TimedPlayback> assignedTimedPlaybacks;
@@ -41,19 +46,19 @@ public class ModeConfig {
         this.ecoTimeout = ecoTimeout;
     }
 
-    public boolean isEco() {
+    public Boolean isEco() {
         return isEco;
     }
 
-    public void setEco(boolean eco) {
+    public void setEco(Boolean eco) {
         isEco = eco;
     }
 
-    public boolean isNightMode() {
+    public Boolean isNightMode() {
         return isNightMode;
     }
 
-    public void setNightMode(boolean nightMode) {
+    public void setNightMode(Boolean nightMode) {
         isNightMode = nightMode;
     }
 
@@ -79,5 +84,26 @@ public class ModeConfig {
 
     public void setNightEndTime(LocalTime nightEndTime) {
         this.nightEndTime = nightEndTime;
+    }
+
+    public ModeConfig getParent() {
+        return parent;
+    }
+
+    public void setParent(ModeConfig parent) {
+        this.parent = parent;
+    }
+
+    @Override
+    public boolean equals(Object object) {
+        if (this == object) return true;
+        if (!(object instanceof ModeConfig)) return false;
+        ModeConfig that = (ModeConfig) object;
+        return Objects.equals(this.hashCode(), that.hashCode());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id, ecoTimeout, nightStartTime, nightEndTime, isEco, isNightMode, assignedTimedPlaybacks);
     }
 }

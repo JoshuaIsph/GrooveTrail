@@ -1,6 +1,8 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.services.TimedPlaybackService;
@@ -58,6 +60,16 @@ private static final Logger logger = LoggerFactory.getLogger(TimedPlaybackContro
         return ResponseEntity.ok(timedPlaybackMapper.mapTo(timedPlayback));
     }
 
+    @Operation(summary = "Get timedPlayback of a net", description = "Get timedPlayback of a net.")
+    @ApiResponse(responseCode = "200", description = "All timedPlaybacks from the net returned.")
+    @GetMapping("/by-net/{netId}")
+    public ResponseEntity<List<TimedPlaybackDTO>> getTimedPlaybackByNet(@PathVariable Long netId) {
+        List<TimedPlaybackDTO> timedPlaybackDTOs = timedPlaybackService.getTimedPlaybacksByNet(netId).stream()
+                .map(timedPlaybackMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(timedPlaybackDTOs);
+    }
+
     @Operation(summary = "Create a timedPlayback", description = "Create a new timedPlayback.")
     @ApiResponse(responseCode = "201", description = "TimedPlayback created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -95,4 +107,24 @@ private static final Logger logger = LoggerFactory.getLogger(TimedPlaybackContro
         return ResponseEntity.noContent().build();
     }
 
+    @Operation(summary = "Get unassigned timedPlaybacks of a net", description = "Get timedPlaybacks of a net that are not assigned to any ModeConfig.")
+    @ApiResponse(responseCode = "200", description = "All unassigned timedPlaybacks from the net returned.")
+    @GetMapping("/unassigned/by-net/{netId}")
+    public ResponseEntity<List<TimedPlaybackDTO>> getUnassignedTimedPlaybacksByNet(@PathVariable Long netId) {
+        List<TimedPlaybackDTO> timedPlaybackDTOs = timedPlaybackService.getUnassignedTimedPlaybacksByNet(netId)
+                .stream()
+                .map(timedPlaybackMapper::mapTo)
+                .toList();
+        return ResponseEntity.ok(timedPlaybackDTOs);
+    }
+
+    @ExceptionHandler(InvalidEntityException.class)
+    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
+    }
+
+    @ExceptionHandler(EntityNotFoundException.class)
+    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
+    }
 }

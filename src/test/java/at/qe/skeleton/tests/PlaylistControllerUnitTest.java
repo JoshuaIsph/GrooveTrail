@@ -78,7 +78,7 @@ public class PlaylistControllerUnitTest {
 
     @Test
     void testGetPlaylistById() throws Exception {
-        Mockito.when(playlistService.getPlaylist(1L)).thenReturn(Optional.of(testPlaylist));
+        Mockito.when(playlistService.getPlaylist(1L)).thenReturn(testPlaylist);
         Mockito.when(playlistMapper.mapTo(testPlaylist)).thenReturn(playlistDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/playlists/1"))
@@ -89,7 +89,7 @@ public class PlaylistControllerUnitTest {
 
     @Test
     void testGetPlaylistByIdNotFound() throws Exception {
-        Mockito.when(playlistService.getPlaylist(999L)).thenReturn(Optional.empty());
+        Mockito.when(playlistService.getPlaylist(999L)).thenThrow(new EntityNotFoundException("Playlist not found"));
 
         mockMvc.perform(MockMvcRequestBuilders.get("/api/playlists/999"))
                 .andExpect(status().isNotFound());

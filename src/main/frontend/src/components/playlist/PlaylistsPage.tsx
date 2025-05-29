@@ -1,5 +1,5 @@
 import { PlaylistControllerApi, PlaylistCreateDTO, PlaylistDTO } from '@/generated-skeleton-api';
-import { Music } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Button } from '../ui';
 import { PlaylistCreateDialog } from './PlaylistCreateDialog';
@@ -26,7 +26,6 @@ export function PlaylistPage() {
 			});
 
 			setPlaylists(res.data);
-			console.log('Playlists:', res);
 		} catch (error: any) {
 			console.error('Error fetching playlists:', error);
 		} finally {
@@ -40,9 +39,9 @@ export function PlaylistPage() {
 
 	const createAction = async (newPlaylist: PlaylistCreateDTO) => {
 		try {
-			await playlistControllerApi.createPlaylist({ playlistCreateDTO: newPlaylist });
+			const res = await playlistControllerApi.createPlaylist({ playlistCreateDTO: newPlaylist });
+			setPlaylists((prev) => [...prev, res.data]);
 			setShowCreateModal(false);
-			await reloadPlaylists();
 		} catch (error) {
 			console.error('Error saving playlist:', error);
 		}
@@ -58,10 +57,12 @@ export function PlaylistPage() {
 
 	return (
 		<>
-			<div className="mb-4 flex items-center justify-between">
-				<h2 className="text-2xl font-semibold">Playlist Overview</h2>
-				<Button onClick={() => setShowCreateModal(true)}>
-					<Music className="mr-2 h-4 w-4" />
+			<div className="mb-4 flex items-center">
+				<Button
+					className="w-fit max-md:w-full"
+					onClick={() => setShowCreateModal(true)}
+				>
+					<Plus />
 					Create New Playlist
 				</Button>
 			</div>
@@ -75,7 +76,7 @@ export function PlaylistPage() {
 			<PlaylistGrid
 				playlists={playlists}
 				playlistControllerApi={playlistControllerApi}
-				reloadPlaylists={reloadPlaylists}
+				setPlaylists={setPlaylists}
 			/>
 		</>
 	);

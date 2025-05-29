@@ -1,5 +1,5 @@
 from sqlalchemy.orm import declarative_base, relationship
-from sqlalchemy import Table, Column, Integer, String, Boolean, Time, ForeignKey
+from sqlalchemy import Table, Column, Integer, String, Boolean, DateTime,Time, ForeignKey
 Base = declarative_base()  # ✅ Declare this FIRST
 
 # Association table for many-to-many relationship between playlists and songs
@@ -19,7 +19,7 @@ class NightMode(Base):
     end_time = Column(Time, nullable=True)
     status = Column(Boolean, default=False)
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False, unique=True)
     room = relationship("Room", back_populates="night_modes")
 
 
@@ -29,6 +29,8 @@ class EcoMode(Base):
     id = Column(Integer, primary_key=True)
     status = Column(Boolean, default=False)
 
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False, unique=True)
+    room = relationship("Room", back_populates="eco_mode")
 
 class DefaultMode(Base):
     __tablename__ = "defaultmodes"
@@ -75,6 +77,7 @@ class Room(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
+    sensor_station_address = Column(String, nullable=False)
 
     cluster_id = Column(Integer, ForeignKey("clusters.id"))
     cluster = relationship("Cluster", back_populates="rooms")
@@ -83,21 +86,22 @@ class Room(Base):
     timed_playbacks = relationship("TimedPlayback", back_populates="room", cascade="all, delete-orphan")
     speakers = relationship("Speaker", back_populates="room", cascade="all, delete-orphan")
     sensor_stations = relationship("SensorStation", back_populates="room", cascade="all, delete-orphan")
+    eco_mode = relationship("EcoMode", back_populates="room", uselist=False, cascade="all, delete-orphan")
+
 
 
 class TimedPlayback(Base):
     __tablename__ = "timedplaybacks"
 
     id = Column(Integer, primary_key=True)
-    start_time = Column(Time, nullable=False)
-    end_time = Column(Time, nullable=False)
+    start_time = Column(DateTime, nullable=False)
+    end_time = Column(DateTime, nullable=False)
 
-    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=False)
+    room_id = Column(Integer, ForeignKey("rooms.id"), nullable=True)
     room = relationship("Room", back_populates="timed_playbacks")
 
     playlist_id = Column(Integer, ForeignKey("playlists.id"), nullable=False)
     playlist = relationship("Playlist", back_populates="timed_playbacks")
-
 
 class Speaker(Base):
     __tablename__ = "speakers"

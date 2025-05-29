@@ -1,0 +1,342 @@
+'use client';
+
+import {
+	Button,
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+	Dialog,
+	DialogClose,
+	DialogContent,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	Label,
+	Select,
+	SelectContent,
+	SelectItem,
+	SelectTrigger,
+	SelectValue,
+	Separator,
+} from '@/components/ui';
+import {
+	ClusterControllerApi,
+	NetControllerApi,
+	PlaybackControllerApi,
+	PlaylistControllerApi,
+	type ClusterDTO,
+	type NetDTO,
+	type PlaylistDTO,
+} from '@/generated-skeleton-api';
+import { Cpu, Network, PauseCircle, PlayCircle, SkipForward } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+
+type TStartContext = {
+	target: 'net' | 'cluster';
+	id: number;
+	defaultPlaylistId?: number;
+};
+
+export function PlaybackPage() {
+	const playbackApi = useMemo(() => new PlaybackControllerApi(), []);
+	const netApi = useMemo(() => new NetControllerApi(), []);
+	const clusterApi = useMemo(() => new ClusterControllerApi(), []);
+	const playlistApi = useMemo(() => new PlaylistControllerApi(), []);
+
+	const [nets, setNets] = useState<NetDTO[]>([]);
+	const [clusters, setClusters] = useState<ClusterDTO[]>([]);
+	const [playlists, setPlaylists] = useState<PlaylistDTO[]>([]);
+	const [loading, setLoading] = useState(true);
+
+	const [showDialog, setShowDialog] = useState(false);
+	const [context, setContext] = useState<TStartContext | null>(null);
+	const [chosenPlaylistId, setChosenPlaylistId] = useState<number | undefined>(undefined);
+
+	const loadAll = useCallback(async () => {
+		setLoading(true);
+		try {
+			const [netsRes, clustersRes] = await Promise.all([netApi.getAllNets(), clusterApi.getAllClusters()]);
+			setNets(netsRes.data);
+			setClusters(clustersRes.data);
+		} catch (e) {
+			console.error('PlaybackPage load error', e);
+		} finally {
+			setLoading(false);
+		}
+	}, [netApi, clusterApi]);
+
+	useEffect(() => {
+		void loadAll();
+		void playlistApi
+			.getAllPlaylists()
+			.then((r) => setPlaylists(r.data))
+			.catch((e) => console.error('Error loading playlists', e));
+	}, [loadAll, playlistApi]);
+
+	if (loading) {
+		return <p className="py-8 text-center text-muted-foreground">Loading…</p>;
+	}
+
+	const openDialog = (target: 'net' | 'cluster', id: number, defaultPlaylistId?: number) => {
+		setContext({ target, id, defaultPlaylistId });
+		setChosenPlaylistId(defaultPlaylistId);
+		setShowDialog(true);
+	};
+
+	const handleStart = async () => {
+		if (!context || chosenPlaylistId == null) return;
+		const { target, id } = context;
+		try {
+			if (target === 'net') {
+				await playbackApi.startNetPlayback({ id, playlistId: chosenPlaylistId });
+			} else {
+				await playbackApi.startClusterPlayback({ id, playlistId: chosenPlaylistId });
+			}
+			await loadAll();
+		} catch (e) {
+			console.error('Error starting playback', e);
+		} finally {
+			setShowDialog(false);
+		}
+	};
+
+	const handleStop = async (target: 'net' | 'cluster', id: number, restartPlaylistId?: number) => {
+		if (restartPlaylistId) {
+			// TODO: remove when resume endpoint is created on BE
+			try {
+				if (target === 'net') {
+					await playbackApi.startNetPlayback({ id, playlistId: restartPlaylistId });
+				} else {
+					await playbackApi.startClusterPlayback({ id, playlistId: restartPlaylistId });
+				}
+				await loadAll();
+			} catch (e) {
+				console.error(e);
+			}
+			return;
+		} else {
+			try {
+				if (target === 'net') {
+					await playbackApi.stopNetPlayback({ id });
+				} else {
+					await playbackApi.stopClusterPlayback({ id });
+				}
+				await loadAll();
+			} catch (e) {
+				console.error(e);
+			}
+		}
+	};
+
+	const handleSkip = async (target: 'net' | 'cluster', id: number) => {
+		try {
+			if (target === 'net') {
+				await playbackApi.skipNetPlayback({ id });
+			} else {
+				await playbackApi.skipClusterPlayback({ id });
+			}
+			await loadAll();
+		} catch (e) {
+			console.error(e);
+		}
+	};
+
+	return (
+		<>
+			<div className="space-y-6">
+				{nets.map((net) => {
+					const itsClusters = clusters.filter((c) => c.netId === net.id);
+					const isPlayingNet = !!net.currentPlaylist?.id;
+
+					return (
+						<Card key={net.id}>
+							<CardHeader className="flex flex-col pb-2 sm:flex-row sm:items-center sm:justify-between">
+								<div className="flex items-center gap-2">
+									<Network className="h-6 w-6" />
+									<CardTitle>{net.name}</CardTitle>
+								</div>
+							</CardHeader>
+
+							<CardContent className="space-y-4">
+								<div className="flex flex-row justify-around gap-3 max-sm:flex-col max-sm:justify-start">
+									<div>
+										<div className="text-sm font-medium">Default Playlist</div>
+										<div className="text-muted-foreground">{net.defaultPlaylist?.name ?? '—'}</div>
+									</div>
+
+									<div className="">
+										<div className="text-sm font-medium">Now Playing</div>
+										<div className="text-lg">{net.currentPlaylist?.name ?? 'Nothing'}</div>
+									</div>
+								</div>
+
+								<div className="mt-3 flex w-full justify-between gap-2 sm:mt-0">
+									{isPlayingNet && (
+										<Button
+											className={isPlayingNet ? '' : 'flex-1'}
+											variant="outline"
+											onClick={() => openDialog('net', net.id!, net.defaultPlaylist?.id)}
+										>
+											<PlayCircle className="min-h-5 min-w-5" />
+										</Button>
+									)}
+									<Button
+										className={isPlayingNet ? 'flex-1' : ''}
+										variant="outline"
+										disabled={!isPlayingNet}
+										onClick={() => void handleStop('net', net.id!, net.isPlaying ? undefined : net.currentPlaylist?.id)}
+									>
+										<PauseCircle className="min-h-5 min-w-5" /> {!isPlayingNet ? '' : net.isPlaying ? 'Stop' : 'Resume'}
+									</Button>
+									{!isPlayingNet && (
+										<Button
+											className={isPlayingNet ? '' : 'flex-1'}
+											variant="outline"
+											onClick={() => openDialog('net', net.id!, net.defaultPlaylist?.id)}
+										>
+											<PlayCircle className="min-h-5 min-w-5" /> Start
+										</Button>
+									)}
+									<Button
+										variant="outline"
+										disabled={!isPlayingNet}
+										onClick={() => void handleSkip('net', net.id!)}
+									>
+										<SkipForward className="min-h-5 min-w-5" />
+									</Button>
+								</div>
+
+								{itsClusters.length > 0 && (
+									<>
+										<Separator />
+										{itsClusters.map((cluster) => {
+											const isPlayingCluster = !!cluster.currentPlaylist?.id;
+											return (
+												<Card
+													key={cluster.id}
+													className="mt-4"
+												>
+													<CardHeader className="flex flex-col pb-2 sm:flex-row sm:items-center sm:justify-between">
+														<div className="flex items-center gap-2">
+															<Cpu className="h-5 w-5" />
+															<CardTitle className="text-base">{cluster.name}</CardTitle>
+														</div>
+													</CardHeader>
+													<CardContent className="space-y-2">
+														<div className="flex flex-row justify-around gap-3 max-sm:flex-col max-sm:justify-start">
+															<div>
+																<div className="text-sm font-medium">Default Playlist</div>
+																<div className="text-muted-foreground">{cluster.defaultPlaylist?.name ?? '—'}</div>
+															</div>
+
+															<div className="">
+																<div className="text-sm font-medium">Now Playing</div>
+																<div className="text-lg">{cluster.currentPlaylist?.name ?? 'Nothing'}</div>
+															</div>
+														</div>
+
+														<div className="mt-3 flex w-full justify-between gap-2 sm:mt-0">
+															{isPlayingCluster && (
+																<Button
+																	className={isPlayingCluster ? '' : 'flex-1'}
+																	variant="outline"
+																	onClick={() => openDialog('cluster', cluster.id!, cluster.defaultPlaylist?.id)}
+																>
+																	<PlayCircle className="min-h-5 min-w-5" />
+																</Button>
+															)}
+															<Button
+																className={isPlayingCluster ? 'flex-1' : ''}
+																variant="outline"
+																disabled={!isPlayingCluster}
+																onClick={() =>
+																	void handleStop(
+																		'cluster',
+																		cluster.id!,
+																		cluster.isPlaying ? undefined : cluster.defaultPlaylist?.id
+																	)
+																}
+															>
+																<PauseCircle className="min-h-5 min-w-5" />{' '}
+																{!isPlayingCluster ? '' : cluster.isPlaying ? 'Stop' : 'Resume'}
+															</Button>
+															{!isPlayingCluster && (
+																<Button
+																	className={isPlayingCluster ? '' : 'flex-1'}
+																	variant="outline"
+																	onClick={() => openDialog('cluster', cluster.id!, cluster.currentPlaylist?.id)}
+																>
+																	<PlayCircle className="min-h-5 min-w-5" /> Start
+																</Button>
+															)}
+															<Button
+																variant="outline"
+																disabled={!isPlayingCluster}
+																onClick={() => void handleSkip('cluster', cluster.id!)}
+															>
+																<SkipForward className="min-h-5 min-w-5" />
+															</Button>
+														</div>
+													</CardContent>
+												</Card>
+											);
+										})}
+									</>
+								)}
+							</CardContent>
+						</Card>
+					);
+				})}
+			</div>
+
+			<Dialog
+				open={showDialog}
+				onOpenChange={(o) => !o && setShowDialog(false)}
+			>
+				<DialogContent className="sm:max-w-md">
+					<DialogHeader>
+						<DialogTitle>Select Playlist</DialogTitle>
+					</DialogHeader>
+
+					<div className="space-y-1">
+						<Label htmlFor="playlist-select">Playlist</Label>
+						<Select
+							value={chosenPlaylistId != null ? String(chosenPlaylistId) : ''}
+							onValueChange={(val) => setChosenPlaylistId(val === '' ? undefined : Number(val))}
+						>
+							<SelectTrigger
+								id="playlist-select"
+								className="w-full"
+							>
+								<SelectValue placeholder="Choose a playlist" />
+							</SelectTrigger>
+							<SelectContent>
+								{playlists.map((pl) => (
+									<SelectItem
+										key={pl.id}
+										value={String(pl.id!)}
+									>
+										{pl.name}
+									</SelectItem>
+								))}
+							</SelectContent>
+						</Select>
+					</div>
+
+					<DialogFooter>
+						<DialogClose asChild>
+							<Button variant="outline">Cancel</Button>
+						</DialogClose>
+						<Button
+							onClick={() => void handleStart()}
+							disabled={chosenPlaylistId == null}
+						>
+							Play
+						</Button>
+					</DialogFooter>
+				</DialogContent>
+			</Dialog>
+		</>
+	);
+}

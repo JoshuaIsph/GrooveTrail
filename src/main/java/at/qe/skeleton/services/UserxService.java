@@ -40,7 +40,7 @@ public class UserxService implements UserDetailsService {
    *
    * @return the userx collection
    */
-  @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+  @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
   public Collection<Userx> getAllUsers() {
     return userRepository.findAll();
   }
@@ -51,7 +51,7 @@ public class UserxService implements UserDetailsService {
    * @param id the id to search for
    * @return the user with the id
    */
-  @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+  @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
   public Optional<Userx> loadUser(Long id) {
     return userRepository.findById(id);
   }

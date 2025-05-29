@@ -2,10 +2,15 @@ package at.qe.skeleton.tests;
 
 import at.qe.skeleton.exceptions.*;
 import at.qe.skeleton.model.*;
+import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import at.qe.skeleton.repositories.UserxRepository;
+import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
+import at.qe.skeleton.services.UserxService;
+import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +25,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
+@WithMockUser(username = "user1", authorities = { "NET_ADMIN" })
 public class TimedPlaybackServiceTest {
 
     @Autowired
@@ -35,6 +40,15 @@ public class TimedPlaybackServiceTest {
     @Autowired
     private UserxRepository userxRepository;
 
+    @Autowired
+    private PlaylistService playlistService;
+
+    @Autowired
+    private NetService netService;
+
+    @Autowired
+    private UserxService userxService;
+
     private static final String NAME = "Test TimedPlayback Name";
     private static final LocalTime STARTTIME = LocalTime.of(10, 0);
     private static final LocalTime ENDTIME = LocalTime.of(12, 0);
@@ -43,9 +57,34 @@ public class TimedPlaybackServiceTest {
     private TimedPlayback timedTimedPlayback;
     private Playlist testPlaylist;
     private Userx testUser;
+    @Autowired
+    private NetRepository netRepository;
+
+    Playlist createPlaylist(String name, String description, State state) {
+        Playlist playlist = new Playlist();
+        playlist.setName(name);
+        playlist.setDescription(description);
+        playlist.setState(state);
+        return playlistService.savePlaylist(playlist);
+    }
+
+    Net createNet(String name, ModeConfig modeConfig) {
+        authenticateAs("admin", "SYSTEM_ADMIN");
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        Net saved = netService.saveNet(net);
+        authenticateAs("user1", "NET_USER");
+        return saved;
+    }
 
     TimedPlayback createTimedPlayback(String name, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timedPlayback = new TimedPlayback();
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setName(name);
         timedPlayback.setStartTime(startTime);
         timedPlayback.setEndTime(endTime);
@@ -65,7 +104,10 @@ public class TimedPlaybackServiceTest {
     @BeforeEach
     void setup() {
         timedPlaybackRepository.findAll().forEach(timedPlayback -> timedPlaybackRepository.delete(timedPlayback));
+        netRepository.findAll().forEach(net -> netRepository.delete(net));
         playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
+
+
 
         // Get test user
         testUser = userxRepository.findFirstByUsername("admin")
@@ -80,6 +122,7 @@ public class TimedPlaybackServiceTest {
         // Create test timed playbacks
         nightTimedPlayback = new TimedPlayback();
         nightTimedPlayback.setName("Night TimedPlayback");
+        nightTimedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         nightTimedPlayback.setStartTime(LocalTime.of(22, 0));
         nightTimedPlayback.setEndTime(LocalTime.of(6, 0));
         nightTimedPlayback.setPlaylist(testPlaylist);
@@ -87,6 +130,7 @@ public class TimedPlaybackServiceTest {
 
         timedTimedPlayback = new TimedPlayback();
         timedTimedPlayback.setName("Timed TimedPlayback");
+        timedTimedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedTimedPlayback.setStartTime(LocalTime.of(10, 0));
         timedTimedPlayback.setEndTime(LocalTime.of(12, 0));
         timedTimedPlayback.setPlaylist(testPlaylist);
@@ -97,6 +141,7 @@ public class TimedPlaybackServiceTest {
     public void testSaveTimedPlayback() {
         TimedPlayback timedPlayback = new TimedPlayback();
         timedPlayback.setName(NAME);
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setStartTime(STARTTIME);
         timedPlayback.setEndTime(ENDTIME);
         timedPlayback.setPlaylist(testPlaylist);
@@ -117,6 +162,7 @@ public class TimedPlaybackServiceTest {
     public void testSaveTimedPlaybackEmptyName() {
         TimedPlayback timedPlayback = new TimedPlayback();
         timedPlayback.setName("");
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setStartTime(STARTTIME);
         timedPlayback.setEndTime(ENDTIME);
         timedPlayback.setPlaylist(testPlaylist);
@@ -128,6 +174,7 @@ public class TimedPlaybackServiceTest {
     @Test
     public void testSaveTimedPlaybackNoName() {
         TimedPlayback timedPlayback = new TimedPlayback();
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         // name not set
         timedPlayback.setStartTime(STARTTIME);
         timedPlayback.setEndTime(ENDTIME);
@@ -140,6 +187,7 @@ public class TimedPlaybackServiceTest {
     @Test
     public void testSaveTimedPlaybackNoStartTime() {
         TimedPlayback timedPlayback = new TimedPlayback();
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setName(NAME);
         // startTime not set
         timedPlayback.setEndTime(ENDTIME);
@@ -164,7 +212,9 @@ public class TimedPlaybackServiceTest {
     @Test
     public void testSaveTimedPlaybackNoPlaylist() {
         TimedPlayback timedPlayback = new TimedPlayback();
+
         timedPlayback.setName(NAME);
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setStartTime(STARTTIME);
         timedPlayback.setEndTime(ENDTIME);
         // playlist not set
@@ -189,6 +239,7 @@ public class TimedPlaybackServiceTest {
 
     @Test
     void testGetAllTimedPlaybacks() {
+        authenticateAs("admin", "SYSTEM_ADMIN");
         List<TimedPlayback> timedPlaybacks = timedPlaybackService.getAllTimedPlaybacks();
         assertEquals(2, timedPlaybacks.size());
         assertTrue(timedPlaybacks.stream()
@@ -198,12 +249,14 @@ public class TimedPlaybackServiceTest {
     }
 
     @Test
+    @Transactional
     void testUpdateTimedPlayback() {
         final String NAME_NEW = "Updated TimedPlayback Name";
         TimedPlayback existing = timedPlaybackService.getTimedPlayback(nightTimedPlayback.getId());
 
         TimedPlayback newTimedPlayback = new TimedPlayback();
         newTimedPlayback.setName(NAME_NEW);
+        newTimedPlayback.setNet(existing.getNet());
         newTimedPlayback.setStartTime(STARTTIME);
         newTimedPlayback.setEndTime(ENDTIME);
         newTimedPlayback.setPlaylist(testPlaylist);
@@ -219,6 +272,7 @@ public class TimedPlaybackServiceTest {
     }
 
     @Test
+    @Transactional
     public void testDeleteTimedPlayback() {
         Long id = nightTimedPlayback.getId();
         timedPlaybackService.deleteTimedPlayback(id);

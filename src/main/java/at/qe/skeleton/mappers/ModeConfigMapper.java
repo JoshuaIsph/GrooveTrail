@@ -40,11 +40,10 @@ public class ModeConfigMapper implements DTOMapper<ModeConfig, ModeConfigDTO> {
 
     @Override
     public ModeConfig mapFrom(ModeConfigDTO dto) {
-        if (dto == null) {
-            throw new IllegalArgumentException("ModeConfigDTO must not be null");
-        }
-
         ModeConfig config = new ModeConfig();
+        if (dto == null) {
+            return config;
+        }
         config.setEcoTimeout(dto.timeout());
         config.setEco(dto.eco());
         config.setNightMode(dto.nightMode());

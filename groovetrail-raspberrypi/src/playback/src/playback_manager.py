@@ -53,33 +53,33 @@ class PlaylistManager:
     def __init__(self):
         self.playlist = []
         self.current_index = 0
+        self.current_playlist_id = None  # <- Add this line
         self.playback_thread = None
         self.current_process = None
         self.stop_event = threading.Event()
         self.skip_event = threading.Event()
         self.playback_lock = threading.Lock()
 
-    def load_playlist(self, playlist_id):
+    def load_playlist(self, playlist_id, full_reload=False):
         """
-        Load the playlist from the database for the given playlist_id.
-        If playlist_id is 0 or the playlist does not exist, load the default playlist.
-        - Returns: A list of file paths for the songs in the playlist.
+        Load songs for the given playlist_id from the database.
+        If full_reload is True, it will replace the entire playlist with DB contents.
+        If False, it will only append new tracks.
         """
         try:
             conn = get_db_connection()
             cur = conn.cursor()
 
-            # Check if the playlist exists in the database
+            # If playlist_id is 0 or doesn't exist, use the default
             if playlist_id != 0:
                 cur.execute("SELECT COUNT(*) FROM playlists WHERE id = %s;", (playlist_id,))
                 playlist_exists = cur.fetchone()[0]
             else:
                 playlist_exists = False
 
-            # If the playlist does not exist or playlist_id is 0, load the default playlist
             if not playlist_exists:
                 print("[!] Playlist not found or ID is 0. Loading default playlist.")
-                cur.execute("SELECT id FROM playlists WHERE default = TRUE LIMIT 1;")
+                cur.execute('SELECT id FROM playlists WHERE "default" = TRUE LIMIT 1;')
                 default_playlist = cur.fetchone()
                 if not default_playlist:
                     print("[!] No default playlist found in the database.")
@@ -88,24 +88,43 @@ class PlaylistManager:
                     return []
                 playlist_id = default_playlist[0]
 
-            # Query to fetch song file paths for the given playlist_id
             cur.execute("""
                 SELECT s.file_path
                 FROM songs s
                 JOIN playlist_song_association psa ON s.id = psa.song_id
                 WHERE psa.playlist_id = %s;
             """, (playlist_id,))
-            files = [row[0] for row in cur.fetchall()]
+            db_files = [row[0] for row in cur.fetchall()]
 
             cur.close()
             conn.close()
 
-            print(f"[+] Playlist {playlist_id} loaded with {len(files)} tracks from the database.")
-            return files
+            if full_reload:
+                print("[=] Performing full reload of playlist.")
+                self.playlist = db_files
+                self.current_index = 0  # Or try to preserve index via match if needed
+            else:
+                # Append only new files not already in the playlist
+                new_files = [f for f in db_files if f not in self.playlist]
+                removed_files = [f for f in self.playlist if f not in db_files]
+
+                if new_files:
+                    self.playlist.extend(new_files)
+                    print(f"[+] Added {len(new_files)} new track(s) to the playlist.")
+
+                if removed_files:
+                    print(f"[-] Removing {len(removed_files)} track(s) no longer in the DB.")
+                    self.playlist = [f for f in self.playlist if f in db_files]
+            print(f"[+] Loaded playlist {playlist_id} with {len(self.playlist)} track(s).")
+            for track in self.playlist:
+                print(f"  - {track}")
+            return self.playlist
+
         except Exception as e:
             print(f"[!] Error loading playlist {playlist_id} from database: {e}")
             return []
     
+
     def play_track(self, index):
         if not 0 <= index < len(self.playlist):
             print("[!] Invalid track index.")
@@ -168,19 +187,24 @@ class PlaylistManager:
     def start_playback(self, playlist_id):
         """
         Start playback for the given playlist_id.
-        If playlist_id is 0 or does not exist, play the default playlist.
-        - Returns: True if playback started successfully, False otherwise.
+        If a playlist is already playing, this will not start a new one unless explicitly stopped.
         """
         if self.playback_thread and self.playback_thread.is_alive():
             print("[!] Playback already running.")
             return False
-        
-        # Reload the playlist from the database for the given playlist_id
-        self.playlist = self.load_playlist(playlist_id)
-        if not self.playlist:
+
+        # Load playlist from DB
+        loaded_playlist = self.load_playlist(playlist_id)
+        if not loaded_playlist:
             print(f"[!] No tracks available in playlist {playlist_id}.")
             return False
 
+        # Reset state
+        self.playlist = loaded_playlist
+        self.current_index = 0
+        self.current_playlist_id = playlist_id
+
+        # Start playback
         print(f"[+] Starting playback loop for playlist {playlist_id}.")
         self.stop_event.clear()
         self.skip_event.clear()
@@ -190,6 +214,7 @@ class PlaylistManager:
 
     def stop_playback(self):
         print("[+] Stopping playback.")
+        self.current_playlist_id = None
         self.stop_event.set()
         
         with self.playback_lock:
@@ -248,6 +273,34 @@ def next_track():
 def previous_track():
     playlist_manager.previous_track()
     return jsonify({"status": "previous track"}), 200
+
+@app.route("/reload/<int:playlist_id>", methods=["POST"])
+def reload_playlist(playlist_id):
+    print(f"[+] Request to reload playlist {playlist_id}.")
+    try:
+        if playlist_id == playlist_manager.current_playlist_id:
+            print("[=] Reloading same playlist. Syncing with DB (adds/removes).")
+            playlist_manager.load_playlist(playlist_id, full_reload=True)
+            return jsonify({"status": "reloaded", "playlist_id": playlist_id, "action": "synced"}), 200
+        elif playlist_manager.current_playlist_id is not None:
+            print("[=] Reloading new playlist. Clearing current playlist and restarting playback.")
+            playlist_manager.stop_playback()
+            playlist_manager.current_playlist_id = None
+            if playlist_manager.start_playback(playlist_id):
+                return jsonify({"status": "reloaded", "playlist_id": playlist_id, "action": "replaced"}), 200
+            return jsonify({"status": "failed to reload", "playlist_id": playlist_id}), 400
+        else:
+            return jsonify({"status":"nothing to reaload"}), 200
+    except Exception as e:
+        print(f"[!] Error in /reload endpoint: {e}")
+        return jsonify({"status": "error", "message": str(e)}), 500
+
+@app.route("/current-playlist-id", methods=["GET"])
+def current_playlist_id():
+    """
+    Returns the ID of the currently playing playlist, or None if nothing is playing.
+    """
+    return jsonify({"current_playlist_id": playlist_manager.current_playlist_id}), 200
 
 if __name__ == "__main__":
     print("Playback service running...")

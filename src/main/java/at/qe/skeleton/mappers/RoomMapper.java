@@ -2,7 +2,8 @@ package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.RoomDTO;
 import at.qe.skeleton.model.Room;
-import at.qe.skeleton.services.RoomService;
+import at.qe.skeleton.services.BuildingService;
+import at.qe.skeleton.services.SensorStationService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -10,20 +11,26 @@ import org.springframework.stereotype.Service;
 @Service
 public class RoomMapper implements DTOMapper<Room, RoomDTO> {
 
-    private final RoomService roomService;
+    private final ModeConfigMapper modeConfigMapper;
+    private final BuildingService buildingService;
+    private final SensorStationService sensorStationService;
 
     @Autowired
-    public RoomMapper(RoomService roomService) {
-        this.roomService = roomService;
+    public RoomMapper(ModeConfigMapper modeConfigMapper, BuildingService buildingService, SensorStationService sensorStationService) {
+        this.modeConfigMapper = modeConfigMapper;
+        this.buildingService = buildingService;
+        this.sensorStationService = sensorStationService;
     }
 
     @Override
     public RoomDTO mapTo(Room room) {
         return new RoomDTO(
                 room.getId(),
-                room.isNightModeEnabled(),
-                room.getNightStartTime(),
-                room.getNightEndTime()
+                room.getBuilding().getId(),
+                room.getSensorStation() != null ? room.getSensorStation().getId() : null,
+                room.getName(),
+                room.getDescription(),
+                modeConfigMapper.mapTo(room.getModeConfig())
         );
     }
 
@@ -33,17 +40,16 @@ public class RoomMapper implements DTOMapper<Room, RoomDTO> {
             return null;
         }
 
-        Room room;
-        if (null != roomDto.id()) {
-            room = roomService.getRoom(roomDto.id());
-        } else {
-            room = new Room();
-        }
+        Room room = new Room();
 
         room.setId(roomDto.id());
-        room.setNightModeEnabled(roomDto.nightModeEnabled());
-        room.setNightStartTime(roomDto.nightStartTime());
-        room.setNightEndTime(roomDto.nightEndTime());
+        room.setName(roomDto.name());
+        room.setDescription(roomDto.description());
+        room.setBuilding(buildingService.getBuilding(roomDto.buildingId()));
+        room.setModeConfig(modeConfigMapper.mapFrom(roomDto.modeConfig()));
+        if (roomDto.sensorStationId() != null) {
+            room.setSensorStation(sensorStationService.getSensorStation(roomDto.sensorStationId()));
+        }
 
         return room;
     }

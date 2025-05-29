@@ -1,22 +1,24 @@
 import { Badge } from '@/components/ui/badge';
 import { UserxDTO } from '@/generated-skeleton-api';
 import { MoreHorizontal, PenLine, Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import { rolesToPrettyName } from '../general';
 import { Button, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '../ui';
 
 type TUserLineProps = {
 	isMe: boolean;
 	user: UserxDTO;
-	onEditUser: (user: UserxDTO) => void;
+	onEditUser?: (user: UserxDTO) => void;
 	onDeleteUser: (user: UserxDTO) => void;
 };
 
 export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProps) {
 	const fullName = `${user.firstName} ${user.lastName}`;
+	const [menuOpen, setMenuOpen] = useState(false);
 
 	return (
 		<div
-			className={`flex items-center gap-3 border-b px-4 py-3 text-sm transition-opacity hover:bg-slate-50 ${
+			className={`flex items-center gap-3 border-b px-4 py-3 text-sm transition-opacity hover:bg-muted ${
 				user.enabled ? '' : 'opacity-50'
 			}`}
 		>
@@ -37,7 +39,10 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 				))}
 			</div>
 
-			<DropdownMenu>
+			<DropdownMenu
+				open={menuOpen}
+				onOpenChange={setMenuOpen}
+			>
 				<DropdownMenuTrigger asChild>
 					<Button
 						variant="ghost"
@@ -47,14 +52,24 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 					</Button>
 				</DropdownMenuTrigger>
 				<DropdownMenuContent align="end">
-					<DropdownMenuItem onClick={() => onEditUser(user)}>
-						<PenLine className="mr-2 h-4 w-4" />
-						Edit
-					</DropdownMenuItem>
+					{onEditUser && (
+						<DropdownMenuItem
+							onClick={() => {
+								setMenuOpen(false);
+								onEditUser(user);
+							}}
+						>
+							<PenLine className="mr-2 h-4 w-4" />
+							Edit
+						</DropdownMenuItem>
+					)}
 					{!isMe && (
 						<DropdownMenuItem
 							className="text-destructive"
-							onClick={() => onDeleteUser(user)}
+							onClick={() => {
+								setMenuOpen(false);
+								onDeleteUser(user);
+							}}
 						>
 							<Trash2 className="mr-2 h-4 w-4 text-destructive" />
 							Delete

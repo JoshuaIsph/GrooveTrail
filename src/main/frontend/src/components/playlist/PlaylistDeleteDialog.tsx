@@ -9,6 +9,7 @@ import {
 	AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { PlaylistDTO } from '@/generated-skeleton-api';
+import { Trash2, X } from 'lucide-react';
 
 type TDeleteConfirmationModalProps = {
 	playlist: PlaylistDTO;
@@ -36,13 +37,16 @@ export default function PlaylistDeleteDialog({
 					</AlertDialogDescription>
 				</AlertDialogHeader>
 				<AlertDialogFooter>
-					<AlertDialogCancel>Cancel</AlertDialogCancel>
+					<AlertDialogCancel>
+						<X /> Cancel
+					</AlertDialogCancel>
 					<AlertDialogAction
 						onClick={() => {
 							void deleteAction();
 						}}
 						className="bg-destructive text-destructive-foreground"
 					>
+						<Trash2 />
 						Delete
 					</AlertDialogAction>
 				</AlertDialogFooter>

@@ -1,6 +1,8 @@
 package at.qe.skeleton.controllers;
 
 
+import at.qe.skeleton.model.PlayType;
+import at.qe.skeleton.services.playback.PlaybackService;
 import at.qe.skeleton.services.PlaybackService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
@@ -21,44 +23,44 @@ public class PlaybackController {
         this.playbackService = playbackService;
     }
 
-    @GetMapping("/motion-detected")
-    public ResponseEntity<String> motionDetected(@RequestParam Long roomId) {
-        logger.info("GET Motion detected in room: {}", roomId);
-        playbackService.handleMotionDetection(roomId);
-        logger.debug("Motion detection handled for room: {}", roomId);
-        return ResponseEntity.ok("Motion detected and timeout reset");
+    @PostMapping("/start/{playlistId}/cluster/{id}")
+    public ResponseEntity<Void> startClusterPlayback(@PathVariable Long id,
+                                                     @PathVariable Long playlistId){
+        playbackService.startPlayback(PlayType.CLUSTER, id, playlistId);
+        return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/timeout")
-    public ResponseEntity<String> setTimeoutDuration(@RequestParam long seconds) {
-        logger.info("POST Setting timeout duration to {} seconds", seconds);
-        Duration duration = Duration.ofSeconds(seconds);
-        playbackService.setTimeoutDuration(duration);
-        logger.debug("Timeout duration set to {} seconds", seconds);
-        return ResponseEntity.ok("Timeout duration set to " + seconds + " seconds");
+    @PostMapping("/start/{playlistId}/net/{id}")
+    public ResponseEntity<Void> startNetPlayback(@PathVariable Long id,
+                                                 @PathVariable Long playlistId) {
+        playbackService.startPlayback(PlayType.NET, id, playlistId);
+        return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/start")
-    public ResponseEntity<String> startPlayback(@RequestParam Long roomId) {
-        logger.info("POST Starting playback for room: {}", roomId);
-        playbackService.startPlaybackWithTimeout(roomId, true);
-        logger.debug("Playback started for room: {}", roomId);
-        return ResponseEntity.ok("Playback started for room: " + roomId);
+    @PostMapping("/stop/cluster/{id}")
+    public ResponseEntity<Void> stopClusterPlayback(@PathVariable Long id) {
+        playbackService.stopPlayback(PlayType.CLUSTER, id);
+        return ResponseEntity.ok().build();
     }
 
-    @PostMapping("/stop")
-    public ResponseEntity<String> stopPlayback(@RequestParam Long roomId) {
-        logger.info("POST Stopping playback for room: {}", roomId);
-        playbackService.stopPlayback(roomId);
-        logger.debug("Playback stopped for room: {}", roomId);
-        return ResponseEntity.ok("Playback stopped for Room: " + roomId);
+    @PostMapping("/stop/net/{id}")
+    public ResponseEntity<Void> stopNetPlayback(@PathVariable Long id) {
+        playbackService.stopPlayback(PlayType.NET, id);
+        return ResponseEntity.ok().build();
     }
 
-    @GetMapping("/timeout")
-    public ResponseEntity<Long> getTimeoutDuration() {
-        logger.info("GET Current timeout duration");
-        return ResponseEntity.ok(playbackService.getTimeoutDuration().getSeconds());
+    @PostMapping("/skip/cluster/{id}")
+    public ResponseEntity<Void> skipClusterPlayback(@PathVariable Long id) {
+        playbackService.skipPlayback(PlayType.CLUSTER, id);
+        return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/skip/net/{id}")
+    public ResponseEntity<Void> skipNetPlayback(@PathVariable Long id) {
+        playbackService.skipPlayback(PlayType.NET, id);
+        return ResponseEntity.ok().build();
+    }
+
 
 
 }

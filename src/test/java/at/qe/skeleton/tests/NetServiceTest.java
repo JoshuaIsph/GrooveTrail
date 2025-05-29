@@ -53,6 +53,7 @@ public class NetServiceTest {
         Net net = new Net();
         net.setName(name);
         net.setModeConfig(modeConfig);
+        net.setIsPlaying(true);
         net.setMembers(new HashSet<>(Set.of(user1, user2)));
         net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
         return netService.saveNet(net);
@@ -162,6 +163,7 @@ public class NetServiceTest {
     }
 
     @Test
+    @Transactional
     void testUpdateNetAsSystemAdmin() {
         final String NAME_NEW = "Updated Net Name";
         Net update = netService.getNet(testNetId);
@@ -171,6 +173,7 @@ public class NetServiceTest {
     }
 
     @Test
+    @Transactional
     void testUpdateNetAsMember() {
         final String NAME_NEW = "Updated Net Name";
         Net update = netService.getNet(testNetId);

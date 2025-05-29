@@ -8,15 +8,16 @@ import {
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserxDTO } from '@/generated-skeleton-api';
-import { LogOut, Settings, Shield, User } from 'lucide-react';
+import { LogOut, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type TDashboardHeaderProps = {
 	user: UserxDTO | null;
 	isNetAdmin: boolean;
+	isSysAdmin?: boolean;
 };
 
-export function Header({ user, isNetAdmin }: TDashboardHeaderProps) {
+export function Header({ user, isNetAdmin, isSysAdmin = false }: TDashboardHeaderProps) {
 	const userName = user?.firstName + ' ' + user?.lastName;
 
 	return (
@@ -44,16 +45,7 @@ export function Header({ user, isNetAdmin }: TDashboardHeaderProps) {
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
 						<div className="px-2 py-1.5 text-sm font-medium">{userName ?? user?.username ?? 'Unknown'}</div>
-						<DropdownMenuSeparator />
-						<DropdownMenuItem>
-							<User className="mr-2 h-4 w-4" />
-							Profile
-						</DropdownMenuItem>
-						<DropdownMenuItem>
-							<Settings className="mr-2 h-4 w-4" />
-							Settings
-						</DropdownMenuItem>
-						{isNetAdmin && (
+						{(isNetAdmin || isSysAdmin) && (
 							<>
 								<DropdownMenuSeparator />
 								<DropdownMenuItem asChild>

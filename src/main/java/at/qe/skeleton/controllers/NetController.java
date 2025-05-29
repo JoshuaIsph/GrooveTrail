@@ -27,18 +27,20 @@ public class NetController {
     private final NetMapper netMapper;
     private final NetCreateMapper netCreateMapper;
     private final ModeConfigService modeConfigService;
+    private final TimedPlaybackService timedPlaybackService;
 
     @Autowired
     public NetController(
             NetService netService,
             NetMapper netMapper,
             NetCreateMapper netCreateMapper,
-            ModeConfigService modeConfigService
-    ) {
+            ModeConfigService modeConfigService,
+            TimedPlaybackService timedPlaybackService) {
         this.netService = netService;
         this.netMapper = netMapper;
         this.netCreateMapper = netCreateMapper;
         this.modeConfigService = modeConfigService;
+        this.timedPlaybackService = timedPlaybackService;
     }
 
     @Operation(summary = "Get all nets", description = "Get all existing nets.")
@@ -108,6 +110,7 @@ public class NetController {
     public ResponseEntity<NetDTO> assignTimedPlaybackToNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
         logger.info("POST assign timed playback {} to net {}", timedPlaybackId, netId);
         Long configId = netService.getNet(netId).getModeConfig().getId();
+        modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Assigned timed playback {} to net {}", timedPlaybackId, netId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
@@ -121,6 +124,7 @@ public class NetController {
     public ResponseEntity<NetDTO> unassignTimedPlaybackFromNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
         logger.info("DELETE unassign timed playback {} from net {}", timedPlaybackId, netId);
         Long configId = netService.getNet(netId).getModeConfig().getId();
+        modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Unassigned timed playback {} from net {}", timedPlaybackId, netId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));

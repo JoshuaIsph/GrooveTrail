@@ -1,22 +1,35 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
+@PreAuthorize("hasAnyAuthority('NET_ADMIN', 'NET_USER')")
 public class TimedPlaybackService {
     private final TimedPlaybackRepository timedPlaybackRepository;
     private final PlaylistLookupService playlistLookupService;
+    private final NotificationService notificationService;
+    private final NetService netService;
+    private final ModeConfigService modeConfigService;
 
-    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository, PlaylistLookupService playlistLookupService) {
+    public TimedPlaybackService(TimedPlaybackRepository timedPlaybackRepository,
+            PlaylistLookupService playlistLookupService, NotificationService notificationService,
+            NetService netService, ModeConfigService modeConfigService) {
+        this.modeConfigService = modeConfigService;
         this.timedPlaybackRepository = timedPlaybackRepository;
         this.playlistLookupService = playlistLookupService;
+        this.notificationService = notificationService;
+        this.netService = netService;
     }
 
     /**
@@ -25,7 +38,6 @@ public class TimedPlaybackService {
      * @param id the timedPlayback ID
      * @return the timedPlayback if found
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
     public TimedPlayback getTimedPlayback(long id) {
         return timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
@@ -36,9 +48,19 @@ public class TimedPlaybackService {
      *
      * @return list of all timedPlaybacks
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public List<TimedPlayback> getAllTimedPlaybacks() {
         return timedPlaybackRepository.findAll();
+    }
+
+    /**
+     * Get timedPlaybacks for a specific net
+     *
+     * @param netId the net ID
+     * @return list of timedPlaybacks for the net
+     */
+    public List<TimedPlayback> getTimedPlaybacksByNet(long netId) {
+        return timedPlaybackRepository.findByNet_id(netId);
     }
 
     /**
@@ -47,7 +69,6 @@ public class TimedPlaybackService {
      * @param timedPlayback the timedPlayback to save
      * @return the saved timedPlayback
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public TimedPlayback saveTimedPlayback(TimedPlayback timedPlayback) {
         validateTimedPlayback(timedPlayback);
         return timedPlaybackRepository.save(timedPlayback);
@@ -60,14 +81,15 @@ public class TimedPlaybackService {
      * @param newTimedPlayback the new timedPlayback data to save
      * @return the saved timedPlayback
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public TimedPlayback updateTimedPlayback(Long id, TimedPlayback newTimedPlayback) {
         TimedPlayback current = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback not found with id: " + id));
+        current.setNet(newTimedPlayback.getNet());
         current.setName(newTimedPlayback.getName());
         current.setStartTime(newTimedPlayback.getStartTime());
         current.setEndTime(newTimedPlayback.getEndTime());
         current.setPlaylist(newTimedPlayback.getPlaylist());
+        notificationService.notifyCluster(netService.getClustersByNet(current.getNet().getId()));
         validateTimedPlayback(current);
         return timedPlaybackRepository.save(current);
     }
@@ -77,10 +99,10 @@ public class TimedPlaybackService {
      *
      * @param id the timedPlayback ID to delete
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteTimedPlayback(Long id) {
         TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
+        notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
         timedPlaybackRepository.delete(timedPlayback);
     }
 
@@ -96,11 +118,28 @@ public class TimedPlaybackService {
         validateCondition(timedPlayback.getStartTime() != null, "TimedPlayback must have start time");
         validateCondition(timedPlayback.getEndTime() != null, "TimedPlayback must have end time");
         validateCondition(timedPlayback.getPlaylist() != null, "TimedPlayback must have a playlistId");
-        validateCondition(timedPlayback.getStartTime().isBefore(timedPlayback.getEndTime()),
-                "Start time must be before end time");
+        validateCondition(timedPlayback.getNet() != null, "TimedPlayback must have a netId");
+        validateCondition(timedPlayback.getStartTime() != timedPlayback.getEndTime(),
+                "Start and end time must not be the same");
         playlistLookupService.getPlaylist(timedPlayback.getPlaylist().getId())
                 .orElseThrow(() -> new EntityNotFoundException(
                         "Playlist not found with id: " + timedPlayback.getPlaylist().getId()));
+    }
+
+    /**
+     * Get all timedPlaybacks for a specific net that aren't assigned to any
+     * ModeConfig
+     *
+     * @param netId the net ID
+     * @return list of unassigned timedPlaybacks for the net
+     */
+    public List<TimedPlayback> getUnassignedTimedPlaybacksByNet(long netId) {
+        List<TimedPlayback> allPlaybacksForNet = getTimedPlaybacksByNet(netId);
+        Set<Long> assignedPlaybackIds = modeConfigService.getAllAssignedTimedPlaybackIds();
+
+        return allPlaybacksForNet.stream()
+                .filter(playback -> !assignedPlaybackIds.contains(playback.getId()))
+                .collect(Collectors.toList());
     }
 
     /**

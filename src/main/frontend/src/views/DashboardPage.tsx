@@ -1,17 +1,17 @@
-import { Header, PlaylistPage, RoomPage, Tabs, TabsContent, TabsList, TabsTrigger } from '@/components';
-import { ClusterPage } from '@/components/cluster/ClusterPage';
+import { Header, PlaybackPage, PlaylistPage } from '@/components';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUser } from '@/Contexts';
 
 export function DashboardPage() {
-	const { getCurrentUser, isNetAdmin } = useUser();
+	const { getCurrentUser, isNetAdmin, isSysAdmin } = useUser();
 	const user = getCurrentUser();
-	console.log(user);
 
 	return (
 		<div className="min-h-screen bg-background">
 			<Header
 				user={user}
 				isNetAdmin={isNetAdmin()}
+				isSysAdmin={isSysAdmin()}
 			/>
 
 			<main className="container mx-auto px-4 py-6 sm:px-6 lg:px-8">
@@ -19,22 +19,17 @@ export function DashboardPage() {
 					defaultValue="playlists"
 					className="w-full"
 				>
-					<TabsList className="mb-8 grid w-full grid-cols-3">
+					<TabsList className="mb-8 grid w-full grid-cols-2 md:grid-cols-3">
 						<TabsTrigger value="playlists">Playlists</TabsTrigger>
-						<TabsTrigger value="clusters">Clusters</TabsTrigger>
-						<TabsTrigger value="rooms">Rooms</TabsTrigger>
+						<TabsTrigger value="playback">Playback</TabsTrigger>
 					</TabsList>
 
 					<TabsContent value="playlists">
 						<PlaylistPage />
 					</TabsContent>
 
-					<TabsContent value="clusters">
-						<ClusterPage />
-					</TabsContent>
-
-					<TabsContent value="rooms">
-						<RoomPage />
+					<TabsContent value="playback">
+						<PlaybackPage />
 					</TabsContent>
 				</Tabs>
 			</main>

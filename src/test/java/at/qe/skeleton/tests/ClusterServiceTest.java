@@ -101,10 +101,13 @@ public class ClusterServiceTest {
                 testNet = new Net();
                 testNet.setName("testNet");
                 testNet.setDefaultPlaylist(testPlaylist);
+                testNet.setIsPlaying(false);
+                testNet.setModeConfig(new ModeConfig());
                 netRepository.save(testNet);
 
                 // Create a timed playback
                 timedPlayback = new TimedPlayback();
+                timedPlayback.setNet(testNet);
                 timedPlayback.setName("testTimedPlayback");
                 timedPlayback.setStartTime(LocalTime.of(8, 0));
                 timedPlayback.setEndTime(LocalTime.of(17, 0));
@@ -141,12 +144,14 @@ public class ClusterServiceTest {
                 testCluster.setNet(testNet);
                 testCluster.setDefaultPlaylist(testPlaylist);
                 testCluster.setModeConfig(baseConfig);
+                testCluster.setIsPlaying(false);
                 clusterRepository.save(testCluster); // Save only once
 
                 secondCluster = new Cluster();
                 secondCluster.setName("secondCluster");
                 secondCluster.setNet(testNet);
                 secondCluster.setDefaultPlaylist(testPlaylist);
+                secondCluster.setIsPlaying(false);
                 secondCluster.setModeConfig(secondBaseConfig); // Use the second base config
                 clusterRepository.save(secondCluster);
 
@@ -155,6 +160,7 @@ public class ClusterServiceTest {
                 ecoCluster.setNet(testNet);
                 ecoCluster.setDefaultPlaylist(testPlaylist);
                 ecoCluster.setModeConfig(ecoConfig);
+                ecoCluster.setIsPlaying(false);
                 clusterRepository.save(ecoCluster);
 
                 timedCluster = new Cluster();
@@ -162,18 +168,17 @@ public class ClusterServiceTest {
                 timedCluster.setNet(testNet);
                 timedCluster.setDefaultPlaylist(testPlaylist);
                 timedCluster.setModeConfig(timedConfig);
+                ecoCluster.setIsPlaying(false);
                 clusterRepository.save(timedCluster);
 
                 // Create test raspberries
                 testRaspberry = new Raspberry();
                 testRaspberry.setCluster(testCluster);
-                testRaspberry.setWebAppLp(8080);
                 testRaspberry.setAddress("127.0.0.1");
                 raspberryRepository.save(testRaspberry);
 
                 secondRaspberry = new Raspberry();
                 secondRaspberry.setCluster(testCluster);
-                secondRaspberry.setWebAppLp(8081);
                 secondRaspberry.setAddress("127.0.0.2");
                 raspberryRepository.save(secondRaspberry);
 
@@ -186,9 +191,9 @@ public class ClusterServiceTest {
                 clusterRepository.save(testCluster);
 
                 // Setup mock playlist service behavior
-                Mockito.when(playlistService.getPlaylist(testPlaylist.getId())).thenReturn(Optional.of(testPlaylist));
+                Mockito.when(playlistService.getPlaylist(testPlaylist.getId())).thenReturn(testPlaylist);
                 Mockito.when(playlistService.getPlaylist(secondPlaylist.getId()))
-                                .thenReturn(Optional.of(secondPlaylist));
+                                .thenReturn(secondPlaylist);
         }
 
         @Test
@@ -275,6 +280,7 @@ public class ClusterServiceTest {
                 // Test creating a cluster with timed playback
                 TimedPlayback newTimedPlayback = new TimedPlayback();
                 newTimedPlayback.setName("newTimedPlayback");
+                newTimedPlayback.setNet(testNet);
                 newTimedPlayback.setStartTime(LocalTime.of(9, 0));
                 newTimedPlayback.setEndTime(LocalTime.of(18, 0));
                 newTimedPlayback.setPlaylist(secondPlaylist);
@@ -361,6 +367,8 @@ public class ClusterServiceTest {
                 secondNet.setName("secondNet");
                 // Set required defaultPlaylist for secondNet
                 secondNet.setDefaultPlaylist(testPlaylist);
+                secondNet.setIsPlaying(false);
+                secondNet.setModeConfig(new ModeConfig());
                 netRepository.save(secondNet);
 
                 assertEquals(initialTargetRaspberryCount + sourceRaspberryCount, mergedCluster.getRaspberries().size(),
@@ -378,6 +386,7 @@ public class ClusterServiceTest {
                 differentNetCluster.setName("differentNetCluster");
                 differentNetCluster.setNet(secondNet);
                 differentNetCluster.setDefaultPlaylist(testPlaylist);
+                differentNetCluster.setIsPlaying(false);
                 differentNetCluster.setModeConfig(differentConfig); // Use new config instead of baseConfig
                 clusterRepository.save(differentNetCluster);
 

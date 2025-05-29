@@ -34,7 +34,7 @@ WEBAPP_IP = os.getenv("WEBSERVER_URL","NO")
 class TokenManager:
     def __init__(self):
         self.base_url =  WEBAPP_IP
-        self.username = "admin"
+        self.username = "raspi_admin"
         self.password = "passwd"
         self.token = None
         self.token_timestamp = 0

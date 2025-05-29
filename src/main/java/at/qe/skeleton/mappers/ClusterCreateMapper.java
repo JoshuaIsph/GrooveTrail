@@ -1,7 +1,10 @@
 package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.*;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.*;
+import at.qe.skeleton.services.NetService;
+import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.stereotype.Service;
 
@@ -13,9 +16,13 @@ import java.util.stream.Collectors;
 public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO> {
 
     private final RaspberryService raspberryService;
+    private final NetService netService;
+    private final PlaylistService playlistService;
 
-    public ClusterCreateMapper(RaspberryService raspberryService) {
+    public ClusterCreateMapper(RaspberryService raspberryService, NetService netService, PlaylistService playlistService) {
         this.raspberryService = raspberryService;
+        this.netService = netService;
+        this.playlistService = playlistService;
     }
 
     @Override
@@ -26,16 +33,13 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
     @Override
     public Cluster mapFrom(ClusterCreateDTO dto) {
         ModeConfig config = new ModeConfig();
+        Net net = netService.getNet(dto.netId());
+
         Cluster cluster = new Cluster();
         cluster.setName(dto.name());
-        cluster.setNet(new Net());
-        Set<Raspberry> raspberries = new HashSet<>();
-        if (dto.raspberryIds() != null) {
-            raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberryById)
-                    .collect(Collectors.toSet());
-        }
-        cluster.setRaspberries(raspberries);
-        cluster.setDefaultPlaylist(new Playlist());
+        cluster.setNet(net);
+        config.setParent(net.getModeConfig());
+        cluster.setDefaultPlaylist(playlistService.getPlaylist(dto.playlistId()));
         cluster.setModeConfig(config);
         return cluster;
     }

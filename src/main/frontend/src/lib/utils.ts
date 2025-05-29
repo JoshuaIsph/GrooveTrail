@@ -1,6 +1,26 @@
+import { LocalTime, PlaylistDTOStateEnum } from '@/generated-skeleton-api';
 import { clsx, type ClassValue } from 'clsx';
 import { twMerge } from 'tailwind-merge';
 
 export function cn(...inputs: ClassValue[]) {
 	return twMerge(clsx(inputs));
 }
+
+export const formatLocalTime = (time: LocalTime | undefined): string => {
+	if (!time || typeof time !== 'object') return '';
+
+	const pad = (n: number | undefined) => String(n ?? 0).padStart(2, '0');
+	return `${pad(time.hour)}:${pad(time.minute)}`;
+};
+
+export const parseLocalTime = (timeStr: string | undefined): LocalTime => {
+	if (!timeStr) return { hour: 0, minute: 0, second: 0 };
+	const [hour, minute] = timeStr.split(':').map(Number);
+	return { hour, minute, second: 0, nano: 0 };
+};
+
+export const stateColorMap: Record<PlaylistDTOStateEnum, string> = {
+	DRAFT: 'bg-gray-400',
+	PRIVATE: 'bg-yellow-500',
+	PUBLIC: 'bg-green-500',
+};

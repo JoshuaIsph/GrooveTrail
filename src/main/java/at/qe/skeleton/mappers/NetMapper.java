@@ -1,13 +1,10 @@
 package at.qe.skeleton.mappers;
 
+import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.dtos.*;
 
-import at.qe.skeleton.services.NetService;
-import at.qe.skeleton.services.PlaylistService;
 import org.springframework.stereotype.Component;
-
-import java.util.stream.Collectors;
 
 @Component
 public class NetMapper implements DTOMapper<Net, NetDTO>{
@@ -27,7 +24,8 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
                 net.getName(),
                 modeConfigMapper.mapTo(net.getModeConfig()),
                 playlistMapper.mapTo(net.getDefaultPlaylist()),
-                playlistMapper.mapTo(net.getCurrentPlaylist())
+                playlistMapper.mapTo(net.getCurrentPlaylist()),
+                net.isPlaying()
         );
     }
 
@@ -41,12 +39,17 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
 
     @Override
     public Net mapFrom(NetDTO dto) {
+        ModeConfig config = modeConfigMapper.mapFrom(dto.modeConfig());
+        config.setEco(config.isEco() != null && config.isEco());
+        config.setNightMode(config.isNightMode() != null && config.isNightMode());
+
         Net net = new Net();
         net.setId(dto.id());
         net.setName(dto.name());
         net.setDefaultPlaylist(playlistMapper.mapFrom(dto.defaultPlaylist()));
         net.setCurrentPlaylist(playlistMapper.mapFrom(dto.currentPlaylist()));
-        net.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));
+        net.setModeConfig(config);
+        net.setIsPlaying(dto.isPlaying());
         return net;
     }
 }

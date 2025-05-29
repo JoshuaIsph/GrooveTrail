@@ -21,6 +21,7 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     private List<Cluster> clusters;
 
     @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    @JoinColumn(name = "mode_config_id", nullable = false)
     private ModeConfig modeConfig;
 
     @ManyToOne
@@ -34,6 +35,9 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
     @ManyToMany
     @JoinTable(name = "net_user_roles", joinColumns = @JoinColumn(name = "net_id"), inverseJoinColumns = @JoinColumn(name = "user_id"))
     private Set<Userx> members;
+
+    @Column(nullable = false)
+    private boolean isPlaying = false;
 
     @Override
     public int compareTo(Net o) {
@@ -100,6 +104,14 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     public Playlist getCurrentPlaylist() {
         return currentPlaylist;
+    }
+
+    public void setIsPlaying(boolean isPlaying) {
+        this.isPlaying = isPlaying;
+    }
+
+    public boolean isPlaying() {
+        return isPlaying;
     }
 
     @Override

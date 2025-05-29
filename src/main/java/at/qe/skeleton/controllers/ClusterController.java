@@ -1,11 +1,13 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.mappers.ClusterCreateMapper;
-import at.qe.skeleton.mappers.ClusterMapper;
-import at.qe.skeleton.mappers.ModeConfigMapper;
+import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.ModeConfig;
+import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.services.*;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.ModeConfigService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -35,18 +37,28 @@ public class ClusterController {
     private final ClusterCreateMapper clusterCreateMapper;
     private final ModeConfigService modeConfigService;
     private final ModeConfigMapper modeConfigMapper;
+    private final RaspberryCreateMapper raspberryCreateMapper;
+    private final RaspberryService raspberryService;
+    private final RaspberryMapper raspberryMapper;
+    private final NetService netService;
+    private final TimedPlaybackService timedPlaybackService;
 
     @Autowired
     public ClusterController(ClusterService clusterService,
-            ClusterMapper clusterMapper,
-            ClusterCreateMapper clusterCreateMapper,
-            ModeConfigService modeConfigService,
-            ModeConfigMapper modeConfigMapper) {
+                             ClusterMapper clusterMapper,
+                             ClusterCreateMapper clusterCreateMapper,
+                             ModeConfigService modeConfigService,
+                             ModeConfigMapper modeConfigMapper, RaspberryCreateMapper raspberryCreateMapper, RaspberryService raspberryService, RaspberryMapper raspberryMapper, NetService netService, TimedPlaybackService timedPlaybackService) {
         this.modeConfigMapper = modeConfigMapper;
         this.clusterService = clusterService;
         this.clusterMapper = clusterMapper;
         this.clusterCreateMapper = clusterCreateMapper;
         this.modeConfigService = modeConfigService;
+        this.raspberryCreateMapper = raspberryCreateMapper;
+        this.raspberryService = raspberryService;
+        this.raspberryMapper = raspberryMapper;
+        this.netService = netService;
+        this.timedPlaybackService = timedPlaybackService;
     }
 
     @Operation(summary = "Get all clusters", description = "Get all existing clusters.")
@@ -67,7 +79,8 @@ public class ClusterController {
     @GetMapping("/by-net/{netId}")
     public ResponseEntity<List<ClusterDTO>> getClustersByNet(
             @Parameter(description = "ID of the net") @PathVariable Long netId) {
-        logger.info("GET clusters by net ID: {}", netId);
+
+        List<ClusterDTO> response = netService.getClustersByNet(netId).stream()
         List<ClusterDTO> response = clusterService.getClustersByNet(netId).stream()
                 .map(clusterMapper::mapTo)
                 .toList();
@@ -87,6 +100,16 @@ public class ClusterController {
         return ResponseEntity.ok(clusterMapper.mapTo(cluster));
     }
 
+    @Operation(summary = "Get raspberries by cluster", description = "Get raspberries by cluster.")
+    @ApiResponse(responseCode = "200", description = "All raspberries in cluster.")
+    @ApiResponse(responseCode = "404", description = "No cluster found.")
+    @GetMapping("/{id}/raspberries")
+    public ResponseEntity<List<RaspberryDTO>> getAllRaspberriesByCluster(
+            @Parameter(description = "ID of the cluster") @PathVariable Long id) {
+        List<Raspberry> raspberries = clusterService.getRaspberriesByClusterId(id);
+        return ResponseEntity.ok(raspberries.stream().map(raspberryMapper::mapTo).toList());
+    }
+
     @Operation(summary = "Create a cluster", description = "Create a new cluster.")
     @ApiResponse(responseCode = "201", description = "Cluster created.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
@@ -97,6 +120,7 @@ public class ClusterController {
         cluster = clusterService.saveCluster(cluster);
         logger.debug("Created cluster with id: {}", cluster.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(clusterMapper.mapTo(cluster));
+
     }
 
     @Operation(summary = "Update a cluster", description = "Update an existing cluster.")
@@ -112,6 +136,18 @@ public class ClusterController {
         Cluster updated = clusterService.updateCluster(id, cluster);
         logger.debug("Updated cluster with id: {}", id);
         return ResponseEntity.ok(clusterMapper.mapTo(updated));
+
+    }
+
+    @Operation(summary = "Add a new raspberry to a cluster", description = "Add a new raspberry to a cluster.")
+    @ApiResponse(responseCode = "201", description = "New raspberry added.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @PostMapping("/{clusterId}/raspberries")
+    public ResponseEntity<RaspberryDTO> addNewRaspberryToCluster(@PathVariable Long clusterId, @RequestBody @Valid RaspberryCreateDTO dto) {
+        Raspberry raspberry = raspberryCreateMapper.mapFrom(dto);
+        raspberry.setCluster(clusterService.getCluster(clusterId));
+        Raspberry saved = raspberryService.saveRaspberry(raspberry);
+        return ResponseEntity.status(HttpStatus.CREATED).body(raspberryMapper.mapTo(saved));
     }
 
     @Operation(summary = "Assign a timedPlayback to a cluster", description = "Assign a timedPlayback to an existing cluster.")
@@ -123,6 +159,7 @@ public class ClusterController {
             @PathVariable Long timedPlaybackId) {
         logger.info("POST assign timed playback {} to cluster {}", timedPlaybackId, clusterId);
         Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
+        modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Assigned timed playback {} to cluster {}", timedPlaybackId, clusterId);
         return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
@@ -137,6 +174,7 @@ public class ClusterController {
             @PathVariable Long timedPlaybackId) {
         logger.info("DELETE unassign timed playback {} from cluster {}", timedPlaybackId, clusterId);
         Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
+        modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
         modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Unassigned timed playback {} from cluster {}", timedPlaybackId, clusterId);
         return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
@@ -178,7 +216,7 @@ public class ClusterController {
             @Parameter(description = "Source cluster ID (will be deleted)") @RequestParam Long sourceClusterId,
             @Parameter(description = "Target cluster ID (will receive content)") @RequestParam Long targetClusterId,
             @Parameter(description = "Whether to use source playlist") @RequestParam(required = false) Boolean useSourcePlaylist) {
-        logger.info("POST merge clusters: source {} into target {}, use source playlist: {}", 
+        logger.info("POST merge clusters: source {} into target {}, use source playlist: {}",
                 sourceClusterId, targetClusterId, useSourcePlaylist);
         Cluster updatedTarget = clusterService.mergeClusters(sourceClusterId, targetClusterId, useSourcePlaylist);
         logger.debug("Merged clusters: source {} into target {}", sourceClusterId, targetClusterId);
@@ -195,7 +233,7 @@ public class ClusterController {
             @RequestParam(required = false) Boolean useSourcePlaylist,
             @RequestBody ClusterCreateDTO newClusterDto,
             @RequestParam Set<Long> raspberryIds) {
-        logger.info("POST split cluster {} into new cluster '{}' with {} raspberries", 
+        logger.info("POST split cluster {} into new cluster '{}' with {} raspberries",
                 sourceClusterId, newClusterDto.name(), raspberryIds.size());
 
         boolean useSource = useSourcePlaylist != null ? useSourcePlaylist : true;
@@ -285,7 +323,7 @@ public class ClusterController {
             @PathVariable Long clusterId,
             @RequestParam(required = true) String startTime,
             @RequestParam(required = true) String endTime) {
-        logger.info("POST enable night mode for cluster {} with start time {} and end time {}", 
+        logger.info("POST enable night mode for cluster {} with start time {} and end time {}",
                 clusterId, startTime, endTime);
 
         Cluster cluster = clusterService.getCluster(clusterId);
@@ -306,7 +344,7 @@ public class ClusterController {
         updatedConfig.setAssignedTimedPlaybacks(modeConfig.getAssignedTimedPlaybacks());
 
         Cluster updatedCluster = clusterService.updateModeConfig(clusterId, updatedConfig);
-        logger.debug("Enabled night mode for cluster {} with start time {} and end time {}", 
+        logger.debug("Enabled night mode for cluster {} with start time {} and end time {}",
                 clusterId, nightStart, nightEnd);
         return ResponseEntity.ok(clusterMapper.mapTo(updatedCluster));
     }

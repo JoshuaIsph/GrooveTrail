@@ -20,13 +20,17 @@ public class PlaylistService {
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
     private final RaspberryService raspberryService;
+    private final NotificationService notificationService;
+    private final ClusterService clusterService;
 
     public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository,
-                           SongRepository songRepository, RaspberryService raspberryService) {
+                           SongRepository songRepository, RaspberryService raspberryService, NotificationService notificationService, ClusterService clusterService) {
         this.userxService = userxService;
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
         this.raspberryService = raspberryService;
+        this.notificationService = notificationService;
+        this.clusterService = clusterService;
     }
 
     /**
@@ -36,10 +40,11 @@ public class PlaylistService {
      * @return the playlist if found
      */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
-    public Optional<Playlist> getPlaylist(Long id) {
-        Optional<Playlist> playlistOpt = playlistRepository.findById(id);
-        playlistOpt.ifPresent(this::checkAccess);
-        return playlistOpt;
+    public Playlist getPlaylist(Long id) {
+        Playlist playlist = playlistRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
+        checkAccess(playlist);
+        return playlist;
     }
 
     /**
@@ -92,8 +97,7 @@ public class PlaylistService {
         if (updated == null) {
             throw new InvalidEntityException("Playlist must not be null");
         }
-        Playlist existing = getPlaylist(id)
-                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
+        Playlist existing = getPlaylist(id);
 
         checkOwner(existing);
 
@@ -129,7 +133,7 @@ public class PlaylistService {
             playlist.getSongs().add(song);
         }
 
-        raspberryService.notifyPlaylistChange(playlistId, "/addSong/" + songId);
+        notificationService.notifyPlaylistChange(playlistId, "/addSong/" + songId, clusterService.getClustersByPlaylistId(playlistId));
 
         return playlistRepository.save(playlist);
     }
@@ -158,7 +162,7 @@ public class PlaylistService {
         song.setPlaylist(null);
         songRepository.save(song);
 
-        raspberryService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId);
+        notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId, clusterService.getClustersByPlaylistId(playlistId));
 
         return playlistRepository.save(playlist);
     }
@@ -174,7 +178,7 @@ public class PlaylistService {
                 .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
 
         checkOwner(playlist);
-        raspberryService.notifyPlaylistChange(id, "/delete");
+        notificationService.notifyPlaylistChange(id, "/delete", clusterService.getClustersByPlaylistId(playlist.getId()));
         playlistRepository.delete(playlist);
     }
 

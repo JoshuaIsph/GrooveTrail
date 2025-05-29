@@ -5,13 +5,14 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
-import at.qe.skeleton.services.ModeConfigService;
-import at.qe.skeleton.services.PlaylistService;
-import at.qe.skeleton.services.TimedPlaybackService;
+import at.qe.skeleton.services.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -21,7 +22,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
+@WithMockUser(username = "user1", authorities = { "NET_ADMIN" })
 public class ModeConfigServiceTest {
 
     @Autowired
@@ -36,6 +37,10 @@ public class ModeConfigServiceTest {
     private ModeConfigService modeConfigService;
     @Autowired
     private PlaylistService playlistService;
+    @Autowired
+    private UserxService userxService;
+    @Autowired
+    private NetService netService;
 
     private final String START_TIME = "10:00";
     private final String END_TIME = "12:00";
@@ -52,6 +57,29 @@ public class ModeConfigServiceTest {
         return playlistService.savePlaylist(playlist);
     }
 
+    private void authenticateAs(String username, String... authorities) {
+        List<GrantedAuthority> auths = Arrays.stream(authorities)
+                .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
+                .toList();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(username, "password", auths));
+    }
+
+    Net createNet(String name, ModeConfig modeConfig) {
+        authenticateAs("admin", "SYSTEM_ADMIN");
+        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
+        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
+        Net net = new Net();
+        net.setName(name);
+        net.setModeConfig(modeConfig);
+        net.setMembers(new HashSet<>(Set.of(user1, user2)));
+        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        Net saved = netService.saveNet(net);
+        authenticateAs("user1", "NET_USER");
+        return saved;
+    }
+
     ModeConfig createModeConfig(boolean eco, boolean night, int timeout, List<TimedPlayback> timed, LocalTime nightStartTime, LocalTime nightEndTime) {
         ModeConfig config = new ModeConfig();
         config.setEco(eco);
@@ -63,8 +91,9 @@ public class ModeConfigServiceTest {
         return modeConfigService.saveModeConfig(config);
     }
 
-    TimedPlayback createTimeframe(String name, LocalTime startTime, LocalTime endTime) {
+    TimedPlayback createTimedPlayback(String name, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timedPlayback = new TimedPlayback();
+        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
         timedPlayback.setName(name);
         timedPlayback.setStartTime(startTime);
         timedPlayback.setEndTime(endTime);
@@ -130,8 +159,8 @@ public class ModeConfigServiceTest {
     @Test
     @Transactional
     void testAssignTimedPlaybacksToModeConfig() {
-        TimedPlayback timed = createTimeframe(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId());
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
         assertEquals(1, testConfig.getAssignedTimedPlaybacks().size());
         assertEquals(testConfig.getAssignedTimedPlaybacks().getFirst().getId(), timed.getId());
     }
@@ -139,28 +168,28 @@ public class ModeConfigServiceTest {
     @Test
     @Transactional
     void testAssignAlreadyAssignedTimedPlaybacksToModeConfig() {
-        TimedPlayback timed = createTimeframe(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId());
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId()),
+                () -> modeConfigService.assignTimedPlayback(testConfig.getId(), timed),
         "Trying to assign a timed playback to a mode config that already has one assigned should throw exception");
     }
 
     @Test
     @Transactional
     void testUnassignTimedPlaybackFromModeConfig() {
-        TimedPlayback timed = createTimeframe(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed.getId());
-        modeConfigService.unassignTimedPlayback(testConfig.getId(), timed.getId());
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
+        modeConfigService.unassignTimedPlayback(testConfig.getId(), timed);
         assertEquals(0, testConfig.getAssignedTimedPlaybacks().size());
     }
 
     @Test
     @Transactional
     void testUnassignNonAssignedTimedPlaybackFromModeConfig() {
-        TimedPlayback timed = createTimeframe(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.unassignTimedPlayback(testConfig.getId(), timed.getId()),
+                () -> modeConfigService.unassignTimedPlayback(testConfig.getId(), timed),
         "Trying to unassign a timed playback from a mode config that is not assigned should throw exception");
     }
 }

@@ -1,9 +1,15 @@
+# =========================
+# Imports and Dependencies
+# =========================
 import os
 import requests
+import time
+import sys
+import logging
+from flask import Flask, jsonify
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import SQLAlchemyError
-import time
 from models import (
     Base,
     Cluster,
@@ -11,14 +17,17 @@ from models import (
     Song,
     TimedPlayback,
     Room,
+    NightMode,
+    EcoMode,
 )
+from datetime import datetime, date, timedelta
 
-import logging
-import sys
 
-LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
+# =========================
+# Logging Setup
+# =========================
+LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"
 
-# Optional: stdout/stderr auf Logger umleiten – nur wenn LOG_TO_FILE aktiv
 if LOG_TO_FILE:
     logging.basicConfig(
         filename="/var/log/groovetrail/groovetrail.log",
@@ -40,28 +49,28 @@ if LOG_TO_FILE:
     sys.stdout = PrintLogger(logging.getLogger())
     sys.stderr = PrintLogger(logging.getLogger())
 
-# Load configuration from conf.yml
-def load_config():
-    # Get the path to the conf.yml file located in /app/conf/
-    config_path = os.path.join(os.path.dirname(__file__), 'conf', 'conf.yml')
-
+# =========================
+# Environment Variables
+# =========================
 API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000")
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
-# -------------------------------
-# Helper Functions
-# -------------------------------
+SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
-# Database initialization
+# =========================
+# Database Initialization
+# =========================
 def init_db():
     engine = create_engine(DATABASE_URL)
     Base.metadata.create_all(bind=engine)
     return engine
 
-
+# =========================
+# Data Fetching
+# =========================
 def fetch_data_from_webserver():
     try:
         print(f"Fetching data from {API_SYNC_ENDPOINT}...")
-        response = requests.get(API_SYNC_ENDPOINT+"/sync", timeout=10)
+        response = requests.get(f"{API_SYNC_ENDPOINT}/sync", timeout=10)
         response.raise_for_status()
         print("Data successfully fetched from the web server.")
         return response.json()
@@ -69,59 +78,26 @@ def fetch_data_from_webserver():
         print(f"Error connecting to the web server: {e}")
         return None
 
+# =========================
+# Data Persistence
+# =========================
 
 def save_cluster_data_to_database(session, data):
-    #print ("Saving ...",data)
     data = data.get("response")
     try:
         if "clusterId" not in data:
             raise ValueError("Invalid data format. Missing 'clusterId'.")
 
-        cluster = Cluster(
-            id=data["clusterId"],
-            mode=data.get("clusterMode")
-        )
+        cluster = Cluster(id=data["clusterId"], mode=data.get("clusterMode"))
         session.merge(cluster)
         print("Cluster data merged into the database.")
 
-        # Fetch and save default playlist
-        default_playlist = data.get("defaultPlaylist")
-        if default_playlist is not None:
-            print("request fetch default playlist...")
-            playlist_id = default_playlist["id"]
-            print(f"playlist_id: {playlist_id}")
-            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
-            print("Default Playlist data fetched successfully.")
-        else:
-            print("Default Playlist not accessible.")
+        handle_playlist_sync(session, data.get("defaultPlaylist"), default=True)
+        handle_playlist_sync(session, data.get("currentPlaylist"), default=False)
 
-        # Fetch and save current playlist
-        current_playlist = data.get("currentPlaylist")
-        if current_playlist is not None:
-            print("request fetch current playlist...")
-            playlist_id = current_playlist["id"]
-            print(f"playlist_id: {playlist_id}")
-            requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
-            print("Current Playlist data fetched successfully.")
-        else:
-            print("Current Playlist not accessible.")
-
-      # Timed Playback
-        tp = data.get("timedPlayback")
-        if tp is not None:
-            print("request fetch timed playback...")
-            
-            room_id = tp["room_id"]
-            if not session.get(Room, room_id):
-                session.add(Room(id=room_id, name=f"Room {room_id}"))
-
-            session.merge(TimedPlayback(
-                id=tp["id"],
-                start_time=tp["start_time"],
-                end_time=tp["end_time"],
-                room_id=room_id,
-                playlist_id=tp["playlist_id"]
-            ))
+        rooms = data.get("rooms", [])
+        for room_data in rooms:
+            handle_room_config(session, room_data)
 
         session.commit()
         print("Cluster data successfully saved to the database.")
@@ -131,104 +107,153 @@ def save_cluster_data_to_database(session, data):
         print(f"Error saving cluster data to the database: {e}")
         raise
 
+def handle_playlist_sync(session, playlist_data, default=False):
+    if not playlist_data:
+        print(f"{'Default' if default else 'Current'} Playlist not provided.")
+        return
 
+    playlist_id = playlist_data["id"]
+    print(f"Fetching {'default' if default else 'current'} playlist {playlist_id}...")
+    response = requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
 
-# Load MP3s from a folder as a playlist
-def load_songs_from_folder_as_playlist(session, folder_path, playlist_name="Folder Playlist"):
-    try:
-        if not os.path.exists(folder_path):
-            print(f"Folder '{folder_path}' does not exist.")
-            return
+    if response.status_code != 200:
+        print(f"Failed to fetch playlist {playlist_id}: {response.status_code}")
+        return
 
-        playlist = Playlist(name=playlist_name, description="Auto-generated playlist")
+    for _ in range(5):
+        session.expire_all()
+        playlist = session.get(Playlist, playlist_id)
+        if playlist:
+            break
+        time.sleep(1)
+
+    if playlist and default:
+        playlist.default = True
         session.add(playlist)
-
-        for filename in os.listdir(folder_path):
-            if filename.endswith(".mp3"):
-                title = os.path.splitext(filename)[0]
-                file_path = os.path.join(folder_path, filename)
-                song = Song(
-                    title=title,
-                    artist="Unknown Artist",
-                    duration_seconds=0,  # could extract real duration later
-                    file_path=file_path  # Save the file path
-                )
-                session.add(song)
-                playlist.songs.append(song)
-
         session.commit()
-        print(f"Playlist '{playlist_name}' created successfully from '{folder_path}'.")
+        print(f"Set playlist {playlist_id} as default in the database.")
+    elif not playlist:
+        print(f"{'Default' if default else 'Current'} Playlist {playlist_id} not found after sync.")
 
-    except Exception as e:
-        session.rollback()
-        print(f"Error loading songs from folder: {e}")
+def handle_room_config(session, room_data):
+    room_id = room_data["id"]
+    room_name = room_data.get("name", f"Room {room_id}")
+    sensor_station_address = room_data.get("sensorStationMacAddress")
 
+    room = session.get(Room, room_id)
+    if not room:
+        room = Room(id=room_id, name=room_name, sensor_station_address=sensor_station_address)
+        session.add(room)
+    else:
+        room.name = room_name
+        room.sensor_station_address = sensor_station_address
 
-# Mock server response (for testing)
-def mock_server_response():
-    return {
-        "clusterId": 1,
-        "clusterMode": "AUTO",
-        "timedPlayback": {
-            "id": 1,
-            "start_time": "08:00",
-            "end_time": "10:00",
-            "room_id": 1,
-            "playlist_id": 1
-        },
-        "defaultPlaylist": {
-            "id": 1,
-            "name": "Default Playlist",
-            "description": "This is the default playlist.",
-            "state": "PUBLIC",
-            "songs": [
-                {"id": 101, "title": "Song A", "artist": "Artist X", "duration_seconds": 210},
-                {"id": 102, "title": "Song B", "artist": "Artist Y", "duration_seconds": 180}
-            ]
-        },
-        "currentPlaylist": {
-            "id": 2,
-            "name": "Current Playlist",
-            "description": "This is the current playlist.",
-            "state": "PRIVATE",
-            "songs": [
-                {"id": 103, "title": "Song C", "artist": "Artist Z", "duration_seconds": 200},
-                {"id": 104, "title": "Song D", "artist": "Artist W", "duration_seconds": 240}
-            ]
-        }
-    }
+    mode_config = room_data.get("modeConfig", {})
+    if not mode_config:
+        return
 
+    print(f"Processing room {room_id} with modeConfig: {mode_config}")
 
-# App entry point
+    # Eco Mode
+    eco_status = mode_config.get("eco", False)
+    eco_mode = session.query(EcoMode).filter_by(room_id=room_id).first() or EcoMode(room_id=room_id)
+    eco_mode.status = eco_status
+    session.merge(eco_mode)
 
-def initialize_app(use_mock=False, retry_delay=10, max_retries=5):
+    # Night Mode
+    night_mode_status = mode_config.get("nightMode", False)
+    night_start = mode_config.get("nightStartTime")
+    night_end = mode_config.get("nightEndTime")
+
+    try:
+        start_time = datetime.strptime(night_start, "%H:%M:%S").time() if night_start else None
+        end_time = datetime.strptime(night_end, "%H:%M:%S").time() if night_end else None
+    except ValueError as ve:
+        print(f"Invalid night mode time for room {room_id}: {ve}")
+        start_time, end_time = None, None
+
+    night_mode = session.query(NightMode).filter_by(room_id=room_id).first() or NightMode(room_id=room_id)
+    night_mode.status = night_mode_status
+    night_mode.start_time = start_time
+    night_mode.end_time = end_time
+    session.merge(night_mode)
+
+    # Timed Playbacks
+    for tp in mode_config.get("assignedTimedPlaybacks", []):
+        try:
+            start = datetime.combine(date.today(), datetime.strptime(tp["startTime"], "%H:%M:%S").time()) if tp.get("startTime") else None
+            end = datetime.combine(date.today(), datetime.strptime(tp["endTime"], "%H:%M:%S").time()) if tp.get("endTime") else None
+            if start and end and end <= start:
+                end += timedelta(days=1)
+        except ValueError as ve:
+            print(f"Invalid time format in TimedPlayback {tp['id']}: {ve}")
+            continue
+
+        tp_obj = TimedPlayback(
+            id=tp["id"],
+            start_time=start,
+            end_time=end,
+            room_id=room_id,
+            playlist_id=tp["playlistId"]
+        )
+        session.merge(tp_obj)
+
+        try:
+            requests.post(f"{SCHEDULE_URL}/{tp['id']}")
+            if response.status_code == 200:
+                print(f"Scheduled TimedPlayback {tp['id']}")
+            else:
+                print(f"Failed to schedule playback {tp['id']}: {response.status_code} - {response.text}")
+        except Exception as e:
+            print(f"Error while scheduling playback {tp['id']}: {e}")
+
+# =========================
+# Initialization Routine
+# =========================
+def initialize_app(retry_delay=10, max_retries=5, sync_interval=300):
     try:
         engine = init_db()
         Session = sessionmaker(bind=engine)
-        session = Session()
-        #load_songs_from_folder_as_playlist(session, "/app/music", "Folder Playlist")
+
+        # Initial retry-based fetch
         retries = 0
         data = None
-        time.sleep(retry_delay)
-        print("sleeping for 10 seconds before fetching data...")
-        while retries < max_retries:
-            data = mock_server_response() if use_mock else fetch_data_from_webserver()
-            if data:
-                break
-            else:
-                retries += 1
-                print(f"Retrying in {retry_delay} seconds... (Attempt {retries}/{max_retries})")
-                time.sleep(retry_delay)
 
-        if data:
-            save_cluster_data_to_database(session, data)
-        else:
-            print("No data fetched after maximum retries. Initialization aborted.")
+
+        while retries < max_retries:
+            data = fetch_data_from_webserver()
+            if data:
+                with Session() as session:
+                    save_cluster_data_to_database(session, data)
+                break
+            retries += 1
+            print(f"Retrying in {retry_delay} seconds... ({retries}/{max_retries})")
+            time.sleep(retry_delay)
+
+        if not data:
+            print("No data fetched after retries. Proceeding with periodic syncs anyway.")
+
+        # Periodic sync every sync_interval seconds (5 minutes)
+        while True:
+            print("Waiting for 5 minutes before next sync...")
+            time.sleep(sync_interval)
+            print("Performing periodic sync...")
+
+            try:
+                data = fetch_data_from_webserver()
+                if data:
+                    with Session() as session:
+                        save_cluster_data_to_database(session, data)
+                else:
+                    print("No data fetched in periodic sync.")
+            except Exception as e:
+                print(f"Periodic sync failed: {e}")
 
     except Exception as e:
-        print(f"Error during initialization: {e}")
+        print(f"Initialization failed: {e}")
 
-
+# =========================
+# Entry Point
+# =========================
 if __name__ == "__main__":
-    
-    initialize_app(use_mock=False)
+    initialize_app()
