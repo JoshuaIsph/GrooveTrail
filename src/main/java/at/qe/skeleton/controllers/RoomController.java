@@ -68,6 +68,15 @@ public class RoomController {
         return ResponseEntity.ok(roomMapper.mapTo(updated));
     }
 
+    @Operation(summary = "Toggle nightmode in room", description = "Toggle nightmode in room.")
+    @ApiResponse(responseCode = "200", description = "Room updated.")
+    @ApiResponse(responseCode = "404", description = "Room not found.")
+    @PatchMapping("/{id}/toggle-nightmode")
+    public ResponseEntity<RoomDTO> toggleNightmode(@PathVariable Long id) {
+        Room updated = roomService.toggleNightmode(id);
+        return ResponseEntity.ok(roomMapper.mapTo(updated));
+    }
+
     @Operation(summary = "Delete a room", description = "Delete a room by ID.")
     @ApiResponse(responseCode = "204", description = "Room deleted.")
     @ApiResponse(responseCode = "404", description = "No room found.")
