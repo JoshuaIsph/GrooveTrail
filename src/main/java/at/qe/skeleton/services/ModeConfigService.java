@@ -132,6 +132,27 @@ public class ModeConfigService {
     }
 
     /**
+     * Toggle the night mode for a ModeConfig
+     *
+     * @param existing the existing modeConfig
+     * @return the updated ModeConfig
+     */
+    public ModeConfig toggleNightMode(ModeConfig existing) {
+        if (existing.isNightMode() == null) {
+            existing.setNightStartTime(getOrFallback(existing, ModeConfig::getNightStartTime));
+            existing.setNightEndTime(getOrFallback(existing, ModeConfig::getNightEndTime));
+            if (existing.getNightStartTime() == null || existing.getNightEndTime() == null) {
+                throw new InvalidEntityException("No night start or end time set for ModeConfig or parent ModeConfigs");
+            }
+            existing.setNightMode(true);
+        } else {
+            existing.setNightMode(!existing.isNightMode());
+        }
+        validateModeConfig(existing);
+        return modeConfigRepository.save(existing);
+    }
+
+    /**
      * Update a ModeConfig
      *
      * @param existing ModeConfig to update
