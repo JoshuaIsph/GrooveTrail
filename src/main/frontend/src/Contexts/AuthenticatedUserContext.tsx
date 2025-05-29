@@ -129,12 +129,10 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 		return getCurrentUser().roles!.some((role) => role === UserxRole.SYSTEM_ADMIN);
 	}
 	function isNetAdmin() {
-		return getCurrentUser().roles!.some((role) => role === UserxRole.NET_ADMIN || role === UserxRole.SYSTEM_ADMIN);
+		return getCurrentUser().roles!.some((role) => role === UserxRole.NET_ADMIN);
 	}
 	function isNetUser() {
-		return getCurrentUser().roles!.some(
-			(role) => role === UserxRole.NET_USER || role === UserxRole.NET_ADMIN || role === UserxRole.SYSTEM_ADMIN
-		);
+		return getCurrentUser().roles!.some((role) => role === UserxRole.NET_USER);
 	}
 	//
 

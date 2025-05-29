@@ -11,6 +11,7 @@ import {
 	TableHeader,
 	TableRow,
 } from '@/components/ui';
+import { useUser } from '@/Contexts';
 import type { BuildingCreateDTO, BuildingDTO } from '@/generated-skeleton-api';
 import { DoorOpen, PenLine, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
@@ -39,6 +40,8 @@ export function BuildingsList({
 	const [selectedBuilding, setSelectedBuilding] = useState<BuildingDTO | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
 	const [expandedBuildingId, setExpandedBuildingId] = useState<number | null>(null);
+
+	const { isNetAdmin, isSysAdmin } = useUser();
 
 	const handleAddBuilding = async (building: BuildingCreateDTO) => {
 		setIsLoading(true);
@@ -80,15 +83,17 @@ export function BuildingsList({
 
 	return (
 		<>
-			<div className="mb-4 flex items-center justify-between">
-				<Button
-					className="max-md:w-full"
-					onClick={() => setShowAddDialog(true)}
-				>
-					<Plus />
-					Add Building
-				</Button>
-			</div>
+			{isSysAdmin() && (
+				<div className="mb-4 flex items-center justify-between">
+					<Button
+						className="max-md:w-full"
+						onClick={() => setShowAddDialog(true)}
+					>
+						<Plus />
+						Add Building
+					</Button>
+				</div>
+			)}
 
 			<div className="space-y-4 md:hidden">
 				{buildings.map((b) => (
@@ -134,7 +139,7 @@ export function BuildingsList({
 								</div>
 							</div>
 
-							{expandedBuildingId === b.id && (
+							{expandedBuildingId === b.id && isNetAdmin() && (
 								<div className="mt-4">
 									<RoomsSection
 										building={b}
@@ -167,37 +172,43 @@ export function BuildingsList({
 										<TableCell>{building.description}</TableCell>
 										<TableCell>{building.address}</TableCell>
 										<TableCell className="space-x-2 text-right">
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => setExpandedBuildingId(isExpanded ? null : building.id!)}
-											>
-												<DoorOpen className="mr-1 h-4 w-4" /> Rooms
-											</Button>
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => {
-													setSelectedBuilding(building);
-													setShowEditDialog(true);
-												}}
-											>
-												<PenLine className="h-4 w-4" />
-											</Button>
-											<Button
-												size="sm"
-												variant="destructive"
-												onClick={() => {
-													setSelectedBuilding(building);
-													setShowDeleteDialog(true);
-												}}
-											>
-												<Trash2 className="h-4 w-4" />
-											</Button>
+											{isNetAdmin() && (
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => setExpandedBuildingId(isExpanded ? null : building.id!)}
+												>
+													<DoorOpen className="mr-1 h-4 w-4" /> Rooms
+												</Button>
+											)}
+											{isSysAdmin() && (
+												<>
+													<Button
+														size="sm"
+														variant="outline"
+														onClick={() => {
+															setSelectedBuilding(building);
+															setShowEditDialog(true);
+														}}
+													>
+														<PenLine className="h-4 w-4" />
+													</Button>
+													<Button
+														size="sm"
+														variant="destructive"
+														onClick={() => {
+															setSelectedBuilding(building);
+															setShowDeleteDialog(true);
+														}}
+													>
+														<Trash2 className="h-4 w-4" />
+													</Button>
+												</>
+											)}
 										</TableCell>
 									</TableRow>
 
-									{isExpanded && (
+									{isExpanded && isNetAdmin() && (
 										<TableRow className="bg-muted">
 											<TableCell colSpan={4}>
 												<RoomsSection
@@ -214,31 +225,35 @@ export function BuildingsList({
 				</Table>
 			</div>
 
-			<BuildingDialog
-				isOpen={showAddDialog}
-				building={null}
-				isNewBuilding={true}
-				onClose={() => setShowAddDialog(false)}
-				onSubmit={handleAddBuilding}
-				isLoading={isLoading}
-			/>
+			{isSysAdmin() && (
+				<>
+					<BuildingDialog
+						isOpen={showAddDialog}
+						building={null}
+						isNewBuilding={true}
+						onClose={() => setShowAddDialog(false)}
+						onSubmit={handleAddBuilding}
+						isLoading={isLoading}
+					/>
 
-			<BuildingDialog
-				isOpen={showEditDialog}
-				building={selectedBuilding}
-				isNewBuilding={false}
-				onClose={() => setShowEditDialog(false)}
-				onSubmit={handleUpdateBuilding}
-				isLoading={isLoading}
-			/>
+					<BuildingDialog
+						isOpen={showEditDialog}
+						building={selectedBuilding}
+						isNewBuilding={false}
+						onClose={() => setShowEditDialog(false)}
+						onSubmit={handleUpdateBuilding}
+						isLoading={isLoading}
+					/>
 
-			<BuildingDeleteDialog
-				isOpen={showDeleteDialog}
-				building={selectedBuilding}
-				onClose={() => setShowDeleteDialog(false)}
-				onDelete={handleDeleteBuilding}
-				isLoading={isLoading}
-			/>
+					<BuildingDeleteDialog
+						isOpen={showDeleteDialog}
+						building={selectedBuilding}
+						onClose={() => setShowDeleteDialog(false)}
+						onDelete={handleDeleteBuilding}
+						isLoading={isLoading}
+					/>
+				</>
+			)}
 		</>
 	);
 }
