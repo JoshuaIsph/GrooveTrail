@@ -74,6 +74,15 @@ public class NetService {
      */
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Net saveNet(Net net) {
+        if (net == null || net.getModeConfig() == null) {
+            throw new InvalidEntityException("Net must not be null");
+        }
+        if (net.getModeConfig().isEco() == null) {
+            net.getModeConfig().setEco(false);
+        }
+        if (net.getModeConfig().isNightMode() == null) {
+            net.getModeConfig().setNightMode(false);
+        }
         validateNet(net);
         return netRepository.save(net);
     }
@@ -193,6 +202,8 @@ public class NetService {
         validateCondition(net.getName() != null, "Net name must not be null");
         validateCondition(!net.getName().isEmpty(), "Net name must not be empty");
         validateCondition(net.getModeConfig() != null, "ModeConfig must not be null");
+        validateCondition(net.getModeConfig().isNightMode() != null, "Boolean value for nightmode must not be null");
+        validateCondition(net.getModeConfig().isEco() != null, "Boolean value for eco must not be null");
     }
 
     /**
