@@ -6,11 +6,9 @@ import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.RaspberryCreateMapper;
 import at.qe.skeleton.mappers.RaspberryMapper;
 import at.qe.skeleton.mappers.RaspberrySyncMapper;
-import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.services.RaspberryService;
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,7 +30,8 @@ public class RaspberryController {
     @Autowired
     public RaspberryController(
             RaspberryService raspberryService,
-            RaspberrySyncMapper raspberrySyncMapper, RaspberryMapper raspberryMapper, RaspberryCreateMapper raspberryCreateMapper) {
+            RaspberrySyncMapper raspberrySyncMapper, RaspberryMapper raspberryMapper,
+            RaspberryCreateMapper raspberryCreateMapper) {
         this.raspberryService = raspberryService;
         this.raspberrySyncMapper = raspberrySyncMapper;
         this.raspberryMapper = raspberryMapper;

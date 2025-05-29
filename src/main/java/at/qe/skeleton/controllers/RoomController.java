@@ -1,14 +1,11 @@
 package at.qe.skeleton.controllers;
 
-import at.qe.skeleton.dtos.BuildingDTO;
-import at.qe.skeleton.dtos.NetDTO;
 import at.qe.skeleton.dtos.RoomDTO;
 import at.qe.skeleton.dtos.SensorStationDTO;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.RoomMapper;
 import at.qe.skeleton.mappers.SensorStationMapper;
-import at.qe.skeleton.model.Building;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.model.SensorStation;
 import at.qe.skeleton.services.RoomService;
@@ -21,7 +18,6 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
-import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController

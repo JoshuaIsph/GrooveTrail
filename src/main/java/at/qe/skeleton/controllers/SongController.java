@@ -6,14 +6,12 @@ import at.qe.skeleton.mappers.SongMapper;
 import at.qe.skeleton.model.Song;
 import at.qe.skeleton.services.SongService;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
-import java.io.File;
 import java.io.IOException;
 import java.util.List;
 import java.util.Optional;
@@ -35,7 +33,7 @@ public class SongController {
     @GetMapping("/{id}")
     public ResponseEntity<SongDTO> getSong(@PathVariable Long id) {
         Optional<Song> existingSong = songService.loadSong(id);
-        if(existingSong.isPresent()) {
+        if (existingSong.isPresent()) {
             return ResponseEntity.ok(songMapper.mapTo(existingSong.get()));
         } else {
             return ResponseEntity.notFound().build();
@@ -61,8 +59,8 @@ public class SongController {
                     .contentType(MediaType.parseMediaType("audio/mpeg"))
                     .contentLength(resource.contentLength())
                     .body(resource);
-        // TODO: handle this more gracefully
-        // the resource.contentLength() may throw an IOException
+            // TODO: handle this more gracefully
+            // the resource.contentLength() may throw an IOException
         } catch (IOException e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
         }
@@ -81,16 +79,16 @@ public class SongController {
 
     @PostMapping("/{playlistId}/{userId}/add-to-playlist")
     public ResponseEntity<Void> AddSongsToPlaylist(@PathVariable Long playlistId,
-                                                   @PathVariable Long userId,
-                                                   @RequestBody List<Long> songIds) {
+            @PathVariable Long userId,
+            @RequestBody List<Long> songIds) {
         songService.addSongsToPlaylist(playlistId, userId, songIds);
         return ResponseEntity.ok().build();
     }
 
     @PostMapping("/{playlistId}/{userId}/remove-from-playlist")
     public ResponseEntity<Void> RemoveSongsFromPlaylist(@PathVariable Long playlistId,
-                                                        @PathVariable Long userId,
-                                                        @RequestBody List<Long> songIds) {
+            @PathVariable Long userId,
+            @RequestBody List<Long> songIds) {
         songService.removeSongsFromPlaylist(playlistId, userId, songIds);
         return ResponseEntity.ok().build();
     }

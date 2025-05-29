@@ -1,7 +1,6 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.services.PlaylistService;
@@ -31,8 +30,7 @@ public class PlaylistController {
             PlaylistService playlistService,
             PlaylistMapper playlistResponseMapper,
             PlaylistCreateMapper playlistCreateMapper,
-            PlaylistMapper playlistMapper
-    ) {
+            PlaylistMapper playlistMapper) {
         this.playlistService = playlistService;
         this.playlistResponseMapper = playlistResponseMapper;
         this.playlistCreateMapper = playlistCreateMapper;
@@ -74,8 +72,7 @@ public class PlaylistController {
     @PostMapping("/{id}/songs/{songId}")
     public ResponseEntity<PlaylistDTO> addExistingSongToPlaylist(
             @PathVariable Long id,
-            @PathVariable Long songId
-    ) {
+            @PathVariable Long songId) {
         Playlist playlist = playlistService.addSongToPlaylist(id, songId);
         return ResponseEntity.ok(playlistResponseMapper.mapTo(playlist));
     }
@@ -99,7 +96,6 @@ public class PlaylistController {
         Playlist playlist = playlistService.removeSongFromPlaylist(id, songId);
         return ResponseEntity.ok(playlistResponseMapper.mapTo(playlist));
     }
-
 
     @Operation(summary = "Delete a playlist", description = "Delete a playlist by ID.")
     @ApiResponse(responseCode = "204", description = "Playlist deleted.")
