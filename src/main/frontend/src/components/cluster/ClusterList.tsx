@@ -79,6 +79,7 @@ export function ClustersList({
 	const [newClusterPlaylistId, setNewClusterPlaylistId] = useState<number | undefined>(undefined);
 	const [useSourcePlaylistForSplit, setUseSourcePlaylistForSplit] = useState(false);
 	const [raspsInSelected, setRaspsInSelected] = useState<RaspberryDTO[]>([]);
+	const [openMenuId, setOpenMenuId] = useState<number | null>(null);
 
 	const clusterApi = useMemo(() => new ClusterControllerApi(), []);
 
@@ -278,7 +279,10 @@ export function ClustersList({
 											</Button>
 
 											<div className="hidden md:block">
-												<DropdownMenu>
+												<DropdownMenu
+													open={openMenuId === cluster.id}
+													onOpenChange={(isOpen) => setOpenMenuId(isOpen ? cluster.id! : null)}
+												>
 													<DropdownMenuTrigger asChild>
 														<Button
 															size="sm"
@@ -290,16 +294,27 @@ export function ClustersList({
 													<DropdownMenuContent align="end">
 														<DropdownMenuItem
 															onClick={() => {
+																setOpenMenuId(null);
 																setSelected(cluster);
 																setShowEdit(true);
 															}}
 														>
 															<PenLine className="mr-2 h-4 w-4" /> Edit
 														</DropdownMenuItem>
-														<DropdownMenuItem onClick={() => openMerge(cluster)}>
+														<DropdownMenuItem
+															onClick={() => {
+																setOpenMenuId(null);
+																openMerge(cluster);
+															}}
+														>
 															<GitMerge className="mr-2 h-4 w-4" /> Merge
 														</DropdownMenuItem>
-														<DropdownMenuItem onClick={() => void openSplit(cluster)}>
+														<DropdownMenuItem
+															onClick={() => {
+																setOpenMenuId(null);
+																void openSplit(cluster);
+															}}
+														>
 															<GitBranch className="mr-2 h-4 w-4" /> Split
 														</DropdownMenuItem>
 
@@ -308,6 +323,7 @@ export function ClustersList({
 														<DropdownMenuItem
 															className="text-destructive"
 															onClick={() => {
+																setOpenMenuId(null);
 																setSelected(cluster);
 																setShowDelete(true);
 															}}

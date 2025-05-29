@@ -185,7 +185,7 @@ export function PlaybackPage() {
 										className={isPlayingNet ? 'flex-1' : ''}
 										variant="outline"
 										disabled={!isPlayingNet}
-										onClick={() => void handleStop('net', net.id!, net.isPlaying ? undefined : net.defaultPlaylist?.id)}
+										onClick={() => void handleStop('net', net.id!, net.isPlaying ? undefined : net.currentPlaylist?.id)}
 									>
 										<PauseCircle className="min-h-5 min-w-5" /> {!isPlayingNet ? '' : net.isPlaying ? 'Stop' : 'Resume'}
 									</Button>
@@ -265,7 +265,7 @@ export function PlaybackPage() {
 																<Button
 																	className={isPlayingCluster ? '' : 'flex-1'}
 																	variant="outline"
-																	onClick={() => openDialog('cluster', cluster.id!, cluster.defaultPlaylist?.id)}
+																	onClick={() => openDialog('cluster', cluster.id!, cluster.currentPlaylist?.id)}
 																>
 																	<PlayCircle className="min-h-5 min-w-5" /> Start
 																</Button>

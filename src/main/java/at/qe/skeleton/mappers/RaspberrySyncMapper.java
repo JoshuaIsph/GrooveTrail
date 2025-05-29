@@ -1,8 +1,8 @@
 package at.qe.skeleton.mappers;
 
+import at.qe.skeleton.dtos.RaspberryRoomDTO;
 import at.qe.skeleton.dtos.RaspberrySyncDTO;
 import at.qe.skeleton.dtos.PlaylistDTO;
-import at.qe.skeleton.dtos.RoomDTO;
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.model.Room;
@@ -16,13 +16,13 @@ import java.util.List;
 public class RaspberrySyncMapper {
 
     private final PlaylistMapper playlistResponseMapper;
-    private final RoomMapper roomMapper;
     private final ModeConfigService modeConfigService;
+    private final RaspberryRoomMapper raspberryRoomMapper;
 
-    public RaspberrySyncMapper(PlaylistMapper playlistResponseMapper, RoomMapper roomMapper, ModeConfigService modeConfigService) {
+    public RaspberrySyncMapper(PlaylistMapper playlistResponseMapper, ModeConfigService modeConfigService, RaspberryRoomMapper raspberryRoomMapper) {
         this.playlistResponseMapper = playlistResponseMapper;
-        this.roomMapper = roomMapper;
         this.modeConfigService = modeConfigService;
+        this.raspberryRoomMapper = raspberryRoomMapper;
     }
 
     public RaspberrySyncDTO mapTo(Raspberry raspberry) {
@@ -37,11 +37,16 @@ public class RaspberrySyncMapper {
         List<SensorStation> sensorStations = raspberry.getSensorStations();
         List<Room> rooms = sensorStations.stream().map(SensorStation::getRoom).toList();
         rooms.forEach(room -> room.setModeConfig(modeConfigService.getEffectiveConfig(room.getModeConfig())));
-        List<RoomDTO> roomDTOS = rooms.stream().map(roomMapper::mapTo).toList();
+        //List<RoomDTO> roomDTOS = rooms.stream().map(roomMapper::mapTo).toList();
+
+        // Map rooms to RaspberryRoomDTOs to include sensor station MAC addresses
+        List<RaspberryRoomDTO> raspberryRoomDTOS = rooms.stream()
+                .map(raspberryRoomMapper::mapTo)
+                .toList();
         // figure out modes and timed playback in cluster service
         return new RaspberrySyncDTO(
                 raspberry.getCluster().getId(),
-                roomDTOS,
+                raspberryRoomDTOS,
                 defaultPlaylist,
                 currentPlaylist
         );

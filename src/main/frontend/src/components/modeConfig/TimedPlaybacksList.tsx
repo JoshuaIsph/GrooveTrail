@@ -11,9 +11,10 @@ import {
 	TableHeader,
 	TableRow,
 } from '@/components/ui';
-import { TimedPlaybackCreateDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
+import { PlaylistControllerApi, PlaylistDTO, TimedPlaybackCreateDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
+import { formatDuration } from '@/utilities';
 import { PenLine, Plus, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { TimedPlaybackDeleteDialog } from './TimedPlaybackDeleteDialog';
 import { TimedPlaybackDialog } from './TimedPlaybackDialog';
 
@@ -30,14 +31,27 @@ export function TimedPlaybacksList({
 	onUpdateTimedPlayback,
 	onDeleteTimedPlayback,
 }: TTimedPlaybackListProps) {
+	const playlistControllerApi = useMemo(() => new PlaylistControllerApi(), []);
+
 	const [showAdd, setShowAdd] = useState(false);
 	const [showEdit, setShowEdit] = useState(false);
 	const [showDelete, setShowDelete] = useState(false);
 	const [selected, setSelected] = useState<TimedPlaybackDTO | null>(null);
+	const [playlists, setPlaylists] = useState<PlaylistDTO[]>([]);
 	const [isLoading, setIsLoading] = useState(false);
 
+	useEffect(() => {
+		setIsLoading(true);
+		playlistControllerApi
+			.getAllPlaylists()
+			.then((res) => setPlaylists(res.data))
+			.catch(console.error)
+			.finally(() => setIsLoading(false));
+	}, [playlistControllerApi]);
+
+	const playlistMap = useMemo(() => new Map<number, PlaylistDTO>(playlists.map((pl) => [pl.id!, pl])), [playlists]);
+
 	const handleAdd = async (data: TimedPlaybackCreateDTO) => {
-		console.log('Adding timed playback:', data);
 		setIsLoading(true);
 		try {
 			await onAddTimedPlayback(data);
@@ -98,7 +112,13 @@ export function TimedPlaybacksList({
 									<p className="text-sm text-muted-foreground">
 										{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
 									</p>
-									<p className="text-xs text-muted-foreground">Playlist ID: {tp.playlistId}</p>
+									<p className="text-xs text-muted-foreground">
+										{(() => {
+											const pl = playlistMap.get(tp.playlistId!);
+											if (!pl) return 'Unknown playlist';
+											return `${pl.name} (${pl.songs?.length ?? 0} songs, ${formatDuration(pl.songs)})`;
+										})()}
+									</p>
 								</div>
 								<div className="flex flex-col space-y-2">
 									<Button
@@ -134,7 +154,7 @@ export function TimedPlaybacksList({
 						<TableRow>
 							<TableHead>Name</TableHead>
 							<TableHead>Start – End</TableHead>
-							<TableHead>Playlist ID</TableHead>
+							<TableHead>Playlist</TableHead>
 							<TableHead className="text-right">Actions</TableHead>
 						</TableRow>
 					</TableHeader>
@@ -145,7 +165,21 @@ export function TimedPlaybacksList({
 								<TableCell>
 									{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
 								</TableCell>
-								<TableCell>{tp.playlistId}</TableCell>
+								<TableCell>
+									{(() => {
+										const pl = playlistMap.get(tp.playlistId!);
+										if (!pl) return 'Unknown playlist';
+										return (
+											<>
+												<div>{pl.name}</div>
+												<div className="text-sm text-muted-foreground">
+													{pl.songs?.length ?? 0} songs,&nbsp;
+													{formatDuration(pl.songs)}
+												</div>
+											</>
+										);
+									})()}
+								</TableCell>
 								<TableCell className="flex justify-end space-x-2">
 									<Button
 										size="sm"
