@@ -2,6 +2,7 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID DROP NOT NULL;
 
 INSERT INTO USERX (ENABLED, FIRST_NAME, LAST_NAME, PASSWORD, USERNAME, CREATE_USER_ID, CREATE_DATE)
 VALUES
+    (TRUE, 'Raspberry', 'Admin', '{noop}passwd', 'raspi_admin', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Admin', 'Istrator', '{noop}passwd', 'admin', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Susi', 'Kaufgern', '{noop}passwd', 'user1', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Max', 'Mustermann', '{noop}passwd', 'user2', NULL, '2024-01-01 00:00:00'),
@@ -9,12 +10,15 @@ VALUES
     ON CONFLICT (USERNAME) DO NOTHING;
 
 WITH user_ids AS (
-    SELECT USERNAME, ID FROM USERX WHERE USERNAME IN ('admin', 'user1', 'user2', 'elvis')
+    SELECT USERNAME, ID FROM USERX WHERE USERNAME IN ('raspi_admin', 'admin', 'user1', 'user2', 'elvis')
 )
 
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
 SELECT ID, ROLE FROM (
                          VALUES
+                             ('raspi_admin', 'SYSTEM_ADMIN'),
+                             ('raspi_admin', 'NET_USER'),
+                             ('raspi_admin', 'NET_ADMIN'),
                              ('admin', 'SYSTEM_ADMIN'),
                              ('admin', 'NET_USER'),
                              ('user1', 'NET_ADMIN'),
@@ -141,7 +145,7 @@ ON CONFLICT (ID) DO NOTHING;
 
 
 INSERT INTO raspberry (address, cluster_id)
-VALUES ('192.168.8.31', 1),
+VALUES ('192.168.8.20', 1),
        ('192.168.0.2', 1),
        ('192.168.1.22', 2),
        ('192.168.1.28', 4)

@@ -77,6 +77,7 @@ class Room(Base):
 
     id = Column(Integer, primary_key=True)
     name = Column(String, nullable=False)
+    sensor_station_address = Column(String, nullable=False)
 
     cluster_id = Column(Integer, ForeignKey("clusters.id"))
     cluster = relationship("Cluster", back_populates="rooms")

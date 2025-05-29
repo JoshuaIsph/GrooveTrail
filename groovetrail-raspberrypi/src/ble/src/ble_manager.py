@@ -37,18 +37,16 @@ if LOG_TO_FILE:
 
 app = Flask(__name__)
 
-#TODO: data from database
-DEVICE_CONFIGS = [
-    #{"room_id": "000000000002", "address": "5a:91:34:d8:9d:33"},
-    {"room_id": "000000000001", "address": "5a:91:34:d8:9d:41"},
-    # weitere Geräte hier eintragen
-]
 
 PLAYBACK_SERVICE_URL = "http://music_player:5000/play"
 STOP_SERVICE_URL = "http://music_player:5000/stop"
 SKIP_SERVICE_URL = "http://music_player:5000/next"
 
 API_MANAGER_URL = "http://groovetrail-api:8000"
+
+# Get the database URL from environment variables (injected by Docker Compose)
+DATABASE_URL = os.getenv("DATABASE_URL")
+
 
 clients = {}
 # Globale Timer-Verwaltung pro room_id
@@ -59,6 +57,83 @@ RECONNECT_DELAY = 5
 
 info_functions = []
 info_index = 0
+
+# -------------------------------
+# Helper Functions
+# -------------------------------
+
+def get_db_connection():
+    """
+    Establish and return a new PostgreSQL database connection using the DATABASE_URL.
+    This function is reused for all DB-related operations to ensure fresh connections.
+    """
+    conn = psycopg2.connect(DATABASE_URL)
+    return conn
+
+DEVICE_CONFIGS = []
+ble_tasks = {}  # Neu: Raum_id -> asyncio.Task für BLE-Verbindung
+
+
+def load_device_configs():
+    global DEVICE_CONFIGS
+
+    conn = get_db_connection()
+    cur = conn.cursor()
+
+    cur.execute("SELECT id, sensor_station_address FROM rooms WHERE sensor_station_address IS NOT NULL;")
+    rows = cur.fetchall()
+
+    cur.close()
+    conn.close()
+
+    DEVICE_CONFIGS = [
+        {
+            "room_id": str(row[0]).zfill(12),
+            "address": row[1]
+        }
+        for row in rows
+    ]
+
+    print(f"Loaded {len(DEVICE_CONFIGS)} device configs.")
+
+def update_ble_tasks():
+    """
+    Neue BLE-Tasks für neue Räume starten.
+    BLE-Tasks für entfernte Räume stoppen.
+    """
+    global ble_tasks, DEVICE_CONFIGS
+
+    new_room_ids = {d['room_id'] for d in DEVICE_CONFIGS}
+    current_room_ids = set(ble_tasks.keys())
+
+    # Räume, die neu sind → starten
+    rooms_to_start = new_room_ids - current_room_ids
+    for room_id in rooms_to_start:
+        address = next(d['address'] for d in DEVICE_CONFIGS if d['room_id'] == room_id)
+        task = loop.create_task(ble_main_for_room(room_id, address))
+        ble_tasks[room_id] = task
+        print(f"[BLE] Starte BLE-Task für neuen Raum {room_id}")
+
+    # Räume, die weg sind → abbrechen
+    rooms_to_stop = current_room_ids - new_room_ids
+    for room_id in rooms_to_stop:
+        task = ble_tasks.pop(room_id)
+        task.cancel()
+        print(f"[BLE] Stoppe BLE-Task für entfernten Raum {room_id}")
+
+# Route verwendet die Funktion
+@app.route("/update-device-configs", methods=["GET"])
+def update_device_configs():
+    load_device_configs()
+    update_ble_tasks()
+    return jsonify({
+        "message": "Device configs updated",
+        "count": len(DEVICE_CONFIGS),
+        "device_configs": DEVICE_CONFIGS
+    })
+
+
+    
 
 def generate_uuids(room_id):
     return {
@@ -71,7 +146,7 @@ def generate_uuids(room_id):
 async def stop_after_timeout(duration_sec, room_id):
     try:
         await asyncio.sleep(duration_sec)
-        requests.get(f"{API_MANAGER_URL}/stop", timeout=10)
+        requests.post(f"{API_MANAGER_URL}/stop", timeout=10)
         print(f"[{room_id}] Playback gestoppt nach {duration_sec} Sekunden Inaktivität.")
     except Exception as e:
         print(f"[{room_id}] Fehler beim Stoppen nach Timeout: {e}")
@@ -102,7 +177,7 @@ def send_night_mode(room_id):
             data = response.json()
             print(f"NightMode Info: {data['nightModeEnabled']} (Quelle: {data['source']})")
 
-            night_mode_enabled = "Nightmode: " + str(data.get("nightModeEnabled"))
+            night_mode_enabled = "Nightmode:" + str(data.get("nightModeEnabled"))
 
             if night_mode_enabled:
                 # Nur den Wert von "nightModeEnabled" extrahieren und senden
@@ -209,7 +284,7 @@ def send_current_playlist_name(room_id):
             data = response.json()
             print(f"Playlist: {data['name']} (Quelle: {data['source']})")
 
-            playlist_name = "Playlist: " + str(data.get("name"))
+            playlist_name = "Playlist:" + str(data.get("name"))
 
             if playlist_name:
                 # Nur den Wert von "name" extrahieren und senden
@@ -325,6 +400,38 @@ async def button_handler(sender, data, room_id):
     try:
         if button_state == 1:
             print("Play gedrückt!")
+
+            try:
+                    response = requests.get(f"{API_MANAGER_URL}/current-playlist-id", timeout=5)
+                    response.raise_for_status()
+                    playlist_id = response.json()  # <- Direkt Integer
+
+                    if not isinstance(playlist_id, int):
+                        playlist_id = 0
+                        print("Unerwartete Antwort: Playlist-ID ist Null (Fallback Default-Playlist)")
+
+
+            except requests.RequestException as e:
+                print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
+                raise HTTPException(status_code=502, detail="Fehler beim Abrufen der Playlist-ID")
+
+            response = requests.post(f"{API_MANAGER_URL}/playlist/{playlist_id}/start", timeout=10)
+
+            try:
+                response_json = response.json()
+            except ValueError:
+                try:
+                    response_json = json.loads(response.text)
+                except json.JSONDecodeError:
+                    response_json = None  # Fallback, falls auch das Parsing fehlschlägt
+
+            if isinstance(response_json, dict):
+                print("Status:", response_json.get("status"))
+                future = asyncio.run_coroutine_threadsafe(send_song_title(response_json.get("status")), loop)
+
+
+
+
             requests.post(f"{API_MANAGER_URL}/play_in_cluster", timeout=10)
         elif button_state == 2:
             print("Stop gedrückt!")
@@ -364,35 +471,55 @@ def send_song_title_api():
 
 async def ble_main_for_room(room_id, device_address):
     global clients
-    while True:
-        try:
-            print(f"[BLE] Connecting to {room_id} ({device_address})...")
-            client = BleakClient(device_address)
-            await client.connect()
-            clients[room_id] = client
-            uuids = generate_uuids(room_id)
-            print(f"Connected to {device_address} for room {room_id}")
-            future = asyncio.run_coroutine_threadsafe(send_iterating_info("connected success", room_id), loop)
+    client = None
+    try:
+        while True:
+            try:
+                print(f"[BLE] Connecting to {room_id} ({device_address})...")
+                client = BleakClient(device_address)
+                await client.connect()
+                clients[room_id] = client
+                uuids = generate_uuids(room_id)
+                print(f"Connected to {device_address} for room {room_id}")
+                future = asyncio.run_coroutine_threadsafe(send_iterating_info("connected success", room_id), loop)
 
-            await client.start_notify(uuids["MOTION_UUID"], 
-                lambda sender, data: asyncio.create_task(motion_handler(sender, data, room_id)))
+                await client.start_notify(uuids["MOTION_UUID"], 
+                    lambda sender, data: asyncio.create_task(motion_handler(sender, data, room_id)))
 
-            await client.start_notify(uuids["BUTTON_UUID"], 
-                lambda sender, data: asyncio.create_task(button_handler(sender, data, room_id)))
+                await client.start_notify(uuids["BUTTON_UUID"], 
+                    lambda sender, data: asyncio.create_task(button_handler(sender, data, room_id)))
 
-            while await client.is_connected():
-                await asyncio.sleep(1)
+                while await client.is_connected():
+                    await asyncio.sleep(1)
 
-        except Exception as e:
-            print(f"BLE error for {room_id}: {e}")
-        finally:
-            if client and client.is_connected:
-                try:
-                    await client.disconnect()
-                except Exception as e:
-                    print(f"Error disconnecting {room_id}: {e}")
-        print(f"Retrying {room_id} connection in {RECONNECT_DELAY} seconds...")
-        await asyncio.sleep(RECONNECT_DELAY)
+            except asyncio.CancelledError:
+                # Task wurde abgebrochen -> sauber disconnecten und raus
+                print(f"[BLE] Task für Raum {room_id} wurde abgebrochen.")
+                raise  # Damit es im äußeren try aufgefangen wird
+
+            except Exception as e:
+                print(f"BLE error for {room_id}: {e}")
+
+            finally:
+                if client and client.is_connected:
+                    try:
+                        await client.disconnect()
+                    except Exception as e:
+                        print(f"Error disconnecting {room_id}: {e}")
+
+            print(f"Retrying {room_id} connection in {RECONNECT_DELAY} seconds...")
+            await asyncio.sleep(RECONNECT_DELAY)
+
+    except asyncio.CancelledError:
+        # Hier kann noch Cleanup oder Logging gemacht werden, falls gewünscht
+        clients.pop(room_id, None)
+        if client and client.is_connected:
+            try:
+                await client.disconnect()
+            except Exception as e:
+                print(f"Error disconnecting on cancel {room_id}: {e}")
+        print(f"[BLE] BLE task for room {room_id} terminated.")
+
 
 def run_ble():
     asyncio.set_event_loop(loop)
@@ -407,6 +534,8 @@ def run_flask():
     app.run(host="0.0.0.0", port=8000)
 
 if __name__ == "__main__":
+    load_device_configs()
+    
     ble_thread = threading.Thread(target=run_ble)
     ble_thread.daemon = True
     ble_thread.start()

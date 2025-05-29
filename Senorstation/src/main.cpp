@@ -8,7 +8,7 @@
 #define BUTTON_MODI 5
 #define BUTTON_NIGHTMODE 6
 
-#define ROOM_ID "000000000001"
+#define ROOM_ID "000000000005"
 String serviceUUID_prefix = "12345678-1234-5678-1234-"; 
 String motionUUID_prefix = "87654321-4321-8765-4321-";
 String buttonUUID_prefix = "43218765-8765-4321-8765-";
@@ -40,7 +40,7 @@ void startBLE();
 
 void setup() {
     Serial.begin(9600);
-    while (!Serial);
+
 
     pinMode(MOTION_PIN, INPUT);
     pinMode(BUTTON_PLAY, INPUT_PULLUP);
@@ -140,8 +140,6 @@ void loop() {
             if (digitalRead(BUTTON_SKIP) == LOW) {
                 buttonCharacteristic.writeValue(3);
                 Serial.println("Skip gedrückt");
-                lastButtonPressTime = millis();
-                waitingForResponse = true;
                 delay(1000);
             }
             if (digitalRead(BUTTON_MODI) == LOW) {
