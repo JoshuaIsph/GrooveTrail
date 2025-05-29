@@ -106,6 +106,9 @@ RASPI_ID = os.getenv("CONFIG_ID","NO")
 
 SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
+current_playlist_id_cache = None  # Globale Variable zum Zwischenspeichern
+
+
 
 # -------------------------------
 # Helper Functions
@@ -191,13 +194,22 @@ def play_in_cluster():
     print("Starting to play in cluster ....")
 
     try:
+        # Playlist-ID abrufen
+        playlist_response = requests.get(f"{LOCALHOST_URL}/current-playlist-id", timeout=5)
+        playlist_response.raise_for_status()
+        playlist_id = playlist_response.json()
+
+        if not isinstance(playlist_id, int):
+            playlist_id = 0
+            print("Unerwartete Antwort: Playlist-ID ist Null (Fallback Default-Playlist)")
+
         # Token holen und API-Call machen
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
         response = requests.post(
-            f"{WEBAPP_URL}/api/playback/start/2/cluster/5", #TODO
+            f"{WEBAPP_URL}/api/playback/start/{playlist_id}/cluster/{RASPI_ID}",  
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': f'Bearer {token}'
@@ -208,12 +220,12 @@ def play_in_cluster():
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
 
-        response_json = response.json()
-        return None
-
+        return {"status": "ok", "playlist_id": playlist_id}
 
     except Exception as e:
-        return None
+        print(f"Fehler beim Starten von Cluster-Playback: {e}")
+        raise HTTPException(status_code=500, detail="Interner Fehler beim Starten des Cluster-Modus")
+
 
 
 @app.post("/stop")
@@ -491,7 +503,30 @@ async def update_next_timed_playback_times(request: Request):
 # -------------------------------
 # Playlist Management 
 # -------------------------------
+@app.get("/current-playlist-id")
+def get_current_playlist_id():
+    """
+    Holt die aktuelle Playlist-ID vom Playback Service.
+    Falls die Antwort None ist, wird der zuletzt bekannte gültige Wert beibehalten.
+    """
+    global current_playlist_id_cache
 
+    try:
+        response = requests.get(f"{PLAYBACK_SERVICE_URL}/current-playlist-id", timeout=5)
+        response.raise_for_status()
+        data = response.json()
+
+        new_playlist_id = data.get("current_playlist_id")
+
+        if new_playlist_id is not None:
+            current_playlist_id_cache = new_playlist_id
+        else:
+            print("Antwort enthält keine gültige Playlist-ID. Behalte bisherigen Wert bei.")
+
+    except requests.RequestException as e:
+        print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
+
+    return current_playlist_id_cache
 # --------------------------------
 # Playlist Management Helpers
 # --------------------------------
@@ -532,9 +567,16 @@ def handle_playlist_not_in_db(playlist_id: int, cur) -> dict:
 
 
 def compare_and_reload_if_same(playlist_id: int, cur) -> dict:
+    # Toggle night mode on webapp
+    token = token_manager.get_token()
+    HEADERS = {
+        'Content-Type': 'application/json',
+        'Authorization': f'Bearer {token}'
+    }
     try:
         response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=HEADERS)
-        compare_songs(response, playlist_id, cur)
+        data = response.json()
+        compare_songs(data, playlist_id, cur)
         reload(playlist_id)
         return {"message": f"Playlist {playlist_id} is already playing."}
     except Exception as e:
@@ -543,9 +585,16 @@ def compare_and_reload_if_same(playlist_id: int, cur) -> dict:
 
 
 def start_playlist_from_db(playlist_id: int, cur) -> dict:
+    # Toggle night mode on webapp
+    token = token_manager.get_token()
+    HEADERS = {
+        'Content-Type': 'application/json',
+        'Authorization': f'Bearer {token}'
+    }
     try:
         response = requests.get(f"{WEBAPP_URL}/api/playlists/{playlist_id}", headers=HEADERS)
-        compare_songs(response, playlist_id, cur)
+        data = response.json()
+        compare_songs(data, playlist_id, cur)
     except Exception as e:
         print(f"Error during playlist sync: {e}")
     stop()
@@ -1223,23 +1272,40 @@ def fetch_next_timed_playback_info(room_id: str):
 
 @app.get("/current-playlist-name")
 def fetch_current_playlist_name():
+    try:
+        response = requests.get(f"{LOCALHOST_URL}/current-playlist-id", timeout=5)
+        response.raise_for_status()
+        playlist_id = response.json()  # <- Direkt Integer
+
+        if not isinstance(playlist_id, int):
+            raise HTTPException(status_code=502, detail="Unerwartete Antwort: Playlist-ID ist kein Integer")
+
+        if playlist_id == 0:
+            return {"name": "Default Playlist", "source": "default"}
+
+    except requests.RequestException as e:
+        print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
+        raise HTTPException(status_code=502, detail="Fehler beim Abrufen der Playlist-ID")
 
     try:
         conn = get_db_connection()
         cur = conn.cursor()
-        cur.execute("SELECT name FROM playlists;")
+        cur.execute("SELECT name FROM playlists WHERE id = %s;", (playlist_id,))
         row = cur.fetchone()
+        cur.close()
+        conn.close()
 
         if row:
-            print("Aktuelle Playlist aus der Datenbank geladen.")
             return {"name": row[0], "source": "database"}
-
         else:
-            print("TODO: Implement API call to fetch current playlist name")
-            #TODO
+            return {"name": None, "source": "not_found"}
+
     except Exception as e:
         print("Fehler beim Abrufen des Playlist-Namens:", e)
-        raise HTTPException(status_code=500, detail="Interner Fehler")
+        raise HTTPException(status_code=500, detail="Interner Fehler beim Datenbankzugriff")
+
+
+
 # -------------------------------
 # Timed Playback Management
 # -------------------------------
@@ -1318,6 +1384,15 @@ def delete_timed_playback(timed_playback_id: int):
 @app.get("/play_motion_detected")
 def play_motion_detection(): 
     try:
+        # Playlist-ID abrufen
+        playlist_response = requests.get(f"{LOCALHOST_URL}/current-playlist-id", timeout=5)
+        playlist_response.raise_for_status()
+        playlist_id = playlist_response.json()
+
+        if not isinstance(playlist_id, int):
+            playlist_id = 0
+            print("Unerwartete Antwort: Playlist-ID ist Null (Fallback Default-Playlist)")
+
         conn = get_db_connection()
         cur = conn.cursor()
         cur.execute("SELECT status FROM ecomodes WHERE id = 1;")  # optional: filter by ID
@@ -1326,7 +1401,7 @@ def play_motion_detection():
         if row:
             print("Ecomode aus der Datenbank geladen.")
             if row[0] == True:
-                response = requests.post(f"{LOCALHOST_URL}/playlist/0/start") #TODO
+                response = requests.post(f"{LOCALHOST_URL}/playlist/{playlist_id}/start") 
                 if response.status_code == 200:
                     print("Playback started")
                 else:
@@ -1343,13 +1418,27 @@ def play_motion_detection():
 @app.get("/timeout-duration")
 def fetch_timeout_duration():
     try:
+        # Verbindung zur Datenbank aufbauen
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute("SELECT id FROM clusters LIMIT 1;")
+        row = cur.fetchone()
+        cluster_id = row[0] if row else None
+
+        cur.close()
+        conn.close()
+
+        if cluster_id is None:
+            raise Exception("Kein Cluster gefunden.")
+
         # Token holen und API-Call machen
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
         response = requests.get(
-            f"{WEBAPP_URL}/api/clusters/1", #TODO: dynamic implementieren
+            f"{WEBAPP_URL}/api/clusters/{cluster_id}",
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': f'Bearer {token}'
@@ -1362,8 +1451,8 @@ def fetch_timeout_duration():
 
         response_json = response.json()
 
-        # Timeout Duration extrahieren
-        timeout_duration = response_json.get("timeoutDuration", 300)  # Default auf 300 Sekunden, wenn nicht vorhanden
+        # Timeout Duration aus modeConfig extrahieren
+        timeout_duration = response_json.get("modeConfig", {}).get("timeout", 300)
 
         return {"timeoutDuration": timeout_duration, "source": "external_api"}
 
@@ -1373,6 +1462,7 @@ def fetch_timeout_duration():
         # Fallback-Wert verwenden, wenn API-Fehler auftreten
         timeout_duration = 300  # Standard-Timeout Duration
         return {"timeoutDuration": timeout_duration, "source": "default"}
+
 
 # -------------------------------
 #TO  WebApp Sync Endpoint

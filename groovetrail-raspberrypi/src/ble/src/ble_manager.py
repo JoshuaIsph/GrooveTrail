@@ -146,7 +146,7 @@ def generate_uuids(room_id):
 async def stop_after_timeout(duration_sec, room_id):
     try:
         await asyncio.sleep(duration_sec)
-        requests.get(f"{API_MANAGER_URL}/stop", timeout=10)
+        requests.post(f"{API_MANAGER_URL}/stop", timeout=10)
         print(f"[{room_id}] Playback gestoppt nach {duration_sec} Sekunden Inaktivität.")
     except Exception as e:
         print(f"[{room_id}] Fehler beim Stoppen nach Timeout: {e}")
@@ -400,7 +400,22 @@ async def button_handler(sender, data, room_id):
     try:
         if button_state == 1:
             print("Play gedrückt!")
-            #requests.post(f"{PLAYBACK_SERVICE_URL}", timeout=10)
+
+            try:
+                    response = requests.get(f"{API_MANAGER_URL}/current-playlist-id", timeout=5)
+                    response.raise_for_status()
+                    playlist_id = response.json()  # <- Direkt Integer
+
+                    if not isinstance(playlist_id, int):
+                        playlist_id = 0
+                        print("Unerwartete Antwort: Playlist-ID ist Null (Fallback Default-Playlist)")
+
+
+            except requests.RequestException as e:
+                print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
+                raise HTTPException(status_code=502, detail="Fehler beim Abrufen der Playlist-ID")
+
+            requests.post(f"{API_MANAGER_URL}/playlist/{playlist_id}/start", timeout=10)
             requests.post(f"{API_MANAGER_URL}/play_in_cluster", timeout=10)
         elif button_state == 2:
             print("Stop gedrückt!")
