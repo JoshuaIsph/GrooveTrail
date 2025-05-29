@@ -900,8 +900,8 @@ def toggle_night_mode(room_id: str):
         raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
     try:
-        response = requests.get(
-            f"{WEBAPP_URL}/api/rooms/{room_id}/toggle-night-mode",
+        response = requests.patch(
+            f"{WEBAPP_URL}/api/rooms/{room_id}/toggle-nightmode",
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': f'Bearer {token}'
