@@ -85,6 +85,7 @@ app = FastAPI()  # Initialize the FastAPI app instance
 
 # Base URL for the music playback service (likely another container in Docker Compose)
 PLAYBACK_SERVICE_URL = "http://music_player:5000"
+BLE_MANAGER_URL = "http://groovetrail-ble:8000"
 
 #Define the base URL of the webapp
 WEBAPP_URL = os.getenv("WEBSERVER_URL","NO")
@@ -101,7 +102,7 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 UPLOAD_FOLDER = "/app/music"
 
-RASPI_ID = 1#TODO
+RASPI_ID = os.getenv("CONFIG_ID","NO")
 
 SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
@@ -196,7 +197,7 @@ def play_in_cluster():
             raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
         response = requests.post(
-            f"{WEBAPP_URL}/api/playback/start/1/cluster/1",
+            f"{WEBAPP_URL}/api/playback/start/2/cluster/5", #TODO
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': f'Bearer {token}'
@@ -985,7 +986,7 @@ def fetch_nightmode_status_info(room_id: str):
         try:
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute("SELECT status, start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
+            cur.execute("SELECT status FROM nightmodes WHERE room_id = %s;", (room_id,))
             row = cur.fetchone()
 
             if row is not None:
@@ -1420,14 +1421,22 @@ def save_cluster_data_to_database(conn, data):
                 print(f"{playlist_type} not provided.")
 
         # --- Rooms, EcoMode, NightMode, TimedPlaybacks ---
+        room_ids_from_api = []
         for room_data in data.get("rooms", []):
             room_id = room_data["id"]
+            room_ids_from_api.append(room_id)
+
             room_name = room_data.get("name", f"Room {room_id}")
+            sensor_station_address = room_data.get("sensorStationMacAddress")
+
             cur.execute("""
-                INSERT INTO rooms (id, name, cluster_id)
-                VALUES (%s, %s, %s)
-                ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, cluster_id = EXCLUDED.cluster_id;
-            """, (room_id, room_name, cluster_id))
+                INSERT INTO rooms (id, name, sensor_station_address, cluster_id)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (id) DO UPDATE 
+                    SET name = EXCLUDED.name, 
+                        cluster_id = EXCLUDED.cluster_id,
+                        sensor_station_address = EXCLUDED.sensor_station_address;
+            """, (room_id, room_name, sensor_station_address, cluster_id))
 
             mode_config = room_data.get("modeConfig", {})
             if mode_config:
@@ -1486,6 +1495,20 @@ def save_cluster_data_to_database(conn, data):
                     except Exception as e:
                         print(f"Error while scheduling playback {tp_id}: {e}")
 
+        # --- Alte Räume entfernen, die nicht mehr im neuen Datensatz sind ---
+        cur.execute("""
+            SELECT id FROM rooms WHERE cluster_id = %s AND id NOT IN %s;
+        """, (cluster_id, tuple(room_ids_from_api)))
+        rooms_to_delete = [row[0] for row in cur.fetchall()]
+
+        if rooms_to_delete:
+            # Erst abhängige Einträge löschen
+            cur.execute("DELETE FROM nightmodes WHERE room_id = ANY(%s);", (rooms_to_delete,))
+            cur.execute("DELETE FROM ecomodes WHERE room_id = ANY(%s);", (rooms_to_delete,))
+            cur.execute("DELETE FROM timedplaybacks WHERE room_id = ANY(%s);", (rooms_to_delete,))
+            # Dann Räume selbst löschen
+            cur.execute("DELETE FROM rooms WHERE id = ANY(%s);", (rooms_to_delete,))
+
         conn.commit()
         print("Cluster data successfully saved to the database.")
 
@@ -1541,7 +1564,22 @@ def update_cluster():
             data = data["response"]
         save_cluster_data_to_database(conn, data)
         print("Cluster data successfully updated.")
+        
+
+        try:
+            response = requests.get(f"{BLE_MANAGER_URL}/update-device-configs")
+            if response.status_code == 200:
+                data = response.json()
+                print(f"[+] Device configs updated successfully. {data['count']} entries loaded.")
+                print(data["device_configs"])
+            else:
+                print(f"[!] Failed to update device configs: {response.status_code} - {response.text}")
+        except requests.exceptions.RequestException as e:
+            print(f"[!] Error while updating device configs: {e}")
+
+
         return {"message": "Cluster updated"}
+
     except Exception as e:
         print(f"Unexpected error during cluster update: {e}")
         raise HTTPException(status_code=500, detail="Internal server error")
