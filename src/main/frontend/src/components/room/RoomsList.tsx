@@ -50,7 +50,9 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 							<CardContent>
 								<div className="flex justify-between">
 									<div>
-										<h3 className="font-medium">{room.name}</h3>
+										<h3 className="font-medium">
+											{room.id}: {room.name}
+										</h3>
 										<p className="text-sm text-muted-foreground">{room.description}</p>
 										<div className="mt-2 space-y-1 text-xs text-muted-foreground">
 											{room.modeConfig && (
