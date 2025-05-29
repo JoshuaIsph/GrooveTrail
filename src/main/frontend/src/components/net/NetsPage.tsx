@@ -1,3 +1,4 @@
+import { useUser } from '@/Contexts';
 import { NetControllerApi, NetCreateDTO, NetDTO } from '@/generated-skeleton-api';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -7,6 +8,7 @@ import { NetUDDialog } from './NetUDDialog';
 
 export function NetsPage() {
 	const netControllerApi = useMemo(() => new NetControllerApi(), []);
+	const { isSysAdmin } = useUser();
 
 	const [nets, setNets] = useState<NetDTO[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -48,15 +50,17 @@ export function NetsPage() {
 
 	return (
 		<>
-			<div className="mb-4 flex items-center">
-				<Button
-					className="w-fit"
-					onClick={() => setShowCreateModal(true)}
-				>
-					<Plus />
-					Create New Net
-				</Button>
-			</div>
+			{isSysAdmin() && (
+				<div className="mb-4 flex items-center">
+					<Button
+						className="w-fit"
+						onClick={() => setShowCreateModal(true)}
+					>
+						<Plus />
+						Create New Net
+					</Button>
+				</div>
+			)}
 
 			<div>
 				{!nets ||
