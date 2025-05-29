@@ -64,9 +64,11 @@ private static final Logger logger = LoggerFactory.getLogger(TimedPlaybackContro
     @ApiResponse(responseCode = "200", description = "All timedPlaybacks from the net returned.")
     @GetMapping("/by-net/{netId}")
     public ResponseEntity<List<TimedPlaybackDTO>> getTimedPlaybackByNet(@PathVariable Long netId) {
+        logger.info("GET timedPlaybacks by net ID: {}", netId);
         List<TimedPlaybackDTO> timedPlaybackDTOs = timedPlaybackService.getTimedPlaybacksByNet(netId).stream()
                 .map(timedPlaybackMapper::mapTo)
                 .toList();
+        logger.debug("Found {} timedPlaybacks for net ID: {}", timedPlaybackDTOs.size(), netId);
         return ResponseEntity.ok(timedPlaybackDTOs);
     }
 
@@ -111,10 +113,12 @@ private static final Logger logger = LoggerFactory.getLogger(TimedPlaybackContro
     @ApiResponse(responseCode = "200", description = "All unassigned timedPlaybacks from the net returned.")
     @GetMapping("/unassigned/by-net/{netId}")
     public ResponseEntity<List<TimedPlaybackDTO>> getUnassignedTimedPlaybacksByNet(@PathVariable Long netId) {
+        logger.info("GET unassigned timedPlaybacks by net ID: {}", netId);
         List<TimedPlaybackDTO> timedPlaybackDTOs = timedPlaybackService.getUnassignedTimedPlaybacksByNet(netId)
                 .stream()
                 .map(timedPlaybackMapper::mapTo)
                 .toList();
+        logger.debug("Found {} unassigned timedPlaybacks for net ID: {}", timedPlaybackDTOs.size(), netId);
         return ResponseEntity.ok(timedPlaybackDTOs);
     }
 }

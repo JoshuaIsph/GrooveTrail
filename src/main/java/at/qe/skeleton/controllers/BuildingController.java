@@ -71,11 +71,12 @@ public class BuildingController {
     @ApiResponse(responseCode = "200", description = "List of buildings returned.")
     @GetMapping("/by-net/{netId}")
     public ResponseEntity<List<BuildingDTO>> getBuildingsByNet(@PathVariable Long netId) {
+        logger.info("GET buildings by net ID: {}", netId);
         List<Building> buildings = buildingService.getBuildingsByNet(netId);
         List<BuildingDTO> result = buildings.stream()
                 .map(buildingMapper::mapTo)
                 .toList();
-
+        logger.debug("Found {} buildings for net ID: {}", result.size(), netId);
         return ResponseEntity.ok(result);
     }
 
@@ -84,9 +85,11 @@ public class BuildingController {
     @ApiResponse(responseCode = "200", description = "All rooms from the building returned.")
     @GetMapping("/{id}/rooms")
     public ResponseEntity<List<RoomDTO>> getRoomsByBuilding(@PathVariable Long id) {
+        logger.info("GET rooms of building with id: {}", id);
         List<RoomDTO> roomDTOList = buildingService.getRoomsByBuilding(id).stream()
                 .map(roomMapper::mapTo)
                 .toList();
+        logger.debug("Found {} rooms for building with id: {}", roomDTOList.size(), id);
         return ResponseEntity.ok(roomDTOList);
     }
 
@@ -140,13 +143,4 @@ public class BuildingController {
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(InvalidEntityException.class)
-    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
 }

@@ -45,7 +45,9 @@ public class UserxController {
     @ApiResponse(responseCode = "403", description = "User not authorized.")
     @GetMapping("/me")
     public ResponseEntity<UserxDTO> getCurrentUser() {
+        logger.info("GET current user");
         Userx authenticatedUser = userService.getAuthenticatedUser();
+        logger.debug("Authenticated user: {}", authenticatedUser.getUsername());
         return ResponseEntity.ok(userMapper.mapTo(authenticatedUser));
     }
     @Operation(summary = "Check if user is authenticated",

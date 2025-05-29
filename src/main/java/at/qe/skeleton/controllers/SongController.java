@@ -41,6 +41,7 @@ public class SongController {
         logger.info("GET song with ID: {}", id);
         Optional<Song> existingSong = songService.loadSong(id);
         if (existingSong.isPresent()) {
+            logger.debug("Found song with ID: {}", id);
             return ResponseEntity.ok(songMapper.mapTo(existingSong.get()));
         } else {
             return ResponseEntity.notFound().build();
@@ -93,7 +94,9 @@ public class SongController {
     public ResponseEntity<Void> AddSongsToPlaylist(@PathVariable Long playlistId,
             @PathVariable Long userId,
             @RequestBody List<Long> songIds) {
+        logger.info("POST Adding songs to playlist ID: {} for user ID: {}", playlistId, userId);
         songService.addSongsToPlaylist(playlistId, userId, songIds);
+        logger.debug("Added songs to playlist ID: {} for user ID: {}", playlistId, userId);
         return ResponseEntity.ok().build();
     }
 
@@ -101,7 +104,9 @@ public class SongController {
     public ResponseEntity<Void> RemoveSongsFromPlaylist(@PathVariable Long playlistId,
             @PathVariable Long userId,
             @RequestBody List<Long> songIds) {
+        logger.info("POST Removing songs from playlist ID: {} for user ID: {}", playlistId, userId);
         songService.removeSongsFromPlaylist(playlistId, userId, songIds);
+        logger.debug("Removed songs from playlist ID: {} for user ID: {}", playlistId, userId);
         return ResponseEntity.ok().build();
     }
 

@@ -82,7 +82,9 @@ public class PlaylistController {
     public ResponseEntity<PlaylistDTO> addExistingSongToPlaylist(
             @PathVariable Long id,
             @PathVariable Long songId) {
+        logger.info("POST Adding song with ID {} to playlist with ID {}", songId, id);
         Playlist playlist = playlistService.addSongToPlaylist(id, songId);
+        logger.debug("Added song with ID {} to playlist with ID {}", songId, id);
         return ResponseEntity.ok(playlistResponseMapper.mapTo(playlist));
     }
 
