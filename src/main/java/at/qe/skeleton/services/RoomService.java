@@ -112,8 +112,8 @@ public class RoomService {
     public Room toggleNightmode(Long id) {
         Room room = getRoom(id);
         ModeConfig modeConfig = room.getModeConfig();
-        modeConfig.setNightMode(!modeConfig.isNightMode());
-        room.setModeConfig(modeConfig);
+        ModeConfig updated = modeConfigService.toggleNightMode(modeConfig);
+        room.setModeConfig(updated);
         saveRoom(room);
         return room;
     }
