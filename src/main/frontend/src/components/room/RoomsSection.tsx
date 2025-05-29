@@ -98,6 +98,14 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 		}
 	};
 
+	if (isLoading) {
+		return (
+			<div className="flex h-full items-center justify-center">
+				<p className="text-muted-foreground">Loading Rooms...</p>
+			</div>
+		);
+	}
+
 	return (
 		<>
 			<div className="mb-2 flex items-center justify-between">

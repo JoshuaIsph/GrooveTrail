@@ -25,7 +25,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
+@WithMockUser(username = "user1", authorities = { "NET_ADMIN" })
 public class TimedPlaybackServiceTest {
 
     @Autowired
@@ -69,6 +69,7 @@ public class TimedPlaybackServiceTest {
     }
 
     Net createNet(String name, ModeConfig modeConfig) {
+        authenticateAs("admin", "SYSTEM_ADMIN");
         Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
         Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
         Net net = new Net();
@@ -76,7 +77,9 @@ public class TimedPlaybackServiceTest {
         net.setModeConfig(modeConfig);
         net.setMembers(new HashSet<>(Set.of(user1, user2)));
         net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
-        return netService.saveNet(net);
+        Net saved = netService.saveNet(net);
+        authenticateAs("user1", "NET_USER");
+        return saved;
     }
 
     TimedPlayback createTimedPlayback(String name, LocalTime startTime, LocalTime endTime) {
@@ -236,6 +239,7 @@ public class TimedPlaybackServiceTest {
 
     @Test
     void testGetAllTimedPlaybacks() {
+        authenticateAs("admin", "SYSTEM_ADMIN");
         List<TimedPlayback> timedPlaybacks = timedPlaybackService.getAllTimedPlaybacks();
         assertEquals(2, timedPlaybacks.size());
         assertTrue(timedPlaybacks.stream()

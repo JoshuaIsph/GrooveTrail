@@ -14,9 +14,10 @@ import { Link } from 'react-router-dom';
 type TDashboardHeaderProps = {
 	user: UserxDTO | null;
 	isNetAdmin: boolean;
+	isSysAdmin?: boolean;
 };
 
-export function Header({ user, isNetAdmin }: TDashboardHeaderProps) {
+export function Header({ user, isNetAdmin, isSysAdmin = false }: TDashboardHeaderProps) {
 	const userName = user?.firstName + ' ' + user?.lastName;
 
 	return (
@@ -44,7 +45,7 @@ export function Header({ user, isNetAdmin }: TDashboardHeaderProps) {
 					</DropdownMenuTrigger>
 					<DropdownMenuContent align="end">
 						<div className="px-2 py-1.5 text-sm font-medium">{userName ?? user?.username ?? 'Unknown'}</div>
-						{isNetAdmin && (
+						{(isNetAdmin || isSysAdmin) && (
 							<>
 								<DropdownMenuSeparator />
 								<DropdownMenuItem asChild>
