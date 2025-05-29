@@ -13,7 +13,6 @@ import logging
 import sys
 
 def is_currently_in_night_mode(cur) -> bool:
-    # Get all active nightmode time windows
     cur.execute("""
         SELECT start_time, end_time FROM nightmodes
         WHERE status = TRUE;
@@ -25,16 +24,19 @@ def is_currently_in_night_mode(cur) -> bool:
 
     now = datetime.now().time()
 
-    # Check if current time is within any nightmode window
     for start_time, end_time in night_modes:
+        # Überspringe ungültige Zeiteinträge
+        if start_time is None or end_time is None:
+            continue
+
         if start_time < end_time:
             if start_time <= now < end_time:
                 return True
-        else:
+        else:  # Zeitfenster über Mitternacht
             if now >= start_time or now < end_time:
                 return True
-
     return False
+
 
 LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
 
@@ -624,7 +626,7 @@ def start_playlist(playlist_id: int):
 
         if is_currently_in_night_mode(cur):
             print(f"Playlist {playlist_id} skipped due to night mode.")
-            return {"status": "skipped", "reason": "currently in night mode"}
+            return {"status": "err nightmode", "reason": "currently in night mode"}
 
         if playlist_id == 0:
             print("Playlist ID is 0, starting default playback ....")
@@ -1081,7 +1083,6 @@ def fetch_nightmode_time_info(room_id: str):
         if not room_exists:
             raise HTTPException(status_code=400, detail=f"Raum mit room_id {room_id} existiert nicht.")
 
-
         cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
         existing = cur.fetchone()
 
@@ -1090,43 +1091,56 @@ def fetch_nightmode_time_info(room_id: str):
                 "UPDATE nightmodes SET start_time=%s, end_time=%s, status=%s WHERE room_id=%s;",
                 (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
             )
-            message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
         else:
             cur.execute(
                 "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
                 (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
             )
-            message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
 
         conn.commit()
-
-        # Ressourcen freigeben
         cur.close()
         conn.close()
 
-        # Rückgabe der API-Daten
-        return {"nightStartTime": response_json["nightStartTime"], "nightEndTime": response_json["nightEndTime"], "source": "external_api"}
-    
+        return {
+            "nightStartTime": response_json["nightStartTime"],
+            "nightEndTime": response_json["nightEndTime"],
+            "source": "external_api"
+        }
+
     except Exception as e:
         print("Fehler beim Abrufen der Nightmode-Time-Info von der API:", e)
 
-        # Fallback zur Datenbank, falls der API-Call fehlschlägt
+        # Fallback zur Datenbank
         try:
             conn = get_db_connection()
             cur = conn.cursor()
-            cur.execute("SELECT start_time FROM nightmodes WHERE room_id = %s;", (room_id,))
+            cur.execute("SELECT start_time, end_time FROM nightmodes WHERE room_id = %s;", (room_id,))
             row = cur.fetchone()
+            cur.close()
+            conn.close()
 
-            if row and row[0] is not None:  # Wenn in der Datenbank gültige Daten vorhanden sind
-                print("Timed Nightmode aus der Datenbank geladen.")
-                nightStartTime = row[0]
-                return {"nightStartTime": str(nightStartTime), "source": "database"}
+            if row and row[0] is not None and row[1] is not None:
+                return {
+                    "nightStartTime": str(row[0]),
+                    "nightEndTime": str(row[1]),
+                    "source": "database"
+                }
             else:
-                raise HTTPException(status_code=404, detail="Keine gültigen Daten in der Datenbank gefunden")
+                # Wenn kein valider DB-Wert vorhanden ist
+                return {
+                    "nightStartTime": "Nothing",
+                    "nightEndTime": "Nothing",
+                    "source": "fallback"
+                }
 
         except Exception as db_error:
             print("Fehler beim Abrufen der Datenbankdaten:", db_error)
-            raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
+            return {
+                "nightStartTime": "Nothing",
+                "nightEndTime": "Nothing",
+                "source": "error"
+            }
+
 
 @app.get("/ecomode-info")
 def fetch_ecomode_info():
@@ -1260,32 +1274,34 @@ def fetch_next_timed_playback_info(room_id: str):
 
         if row:
             start_time = row[0]
-            # Nur die Uhrzeit als String extrahieren
             time_only = start_time.strftime("%H:%M:%S")
             return {"start_time": time_only, "source": "database"}
         else:
-            raise HTTPException(status_code=404, detail="Kein Timed Playback für diesen Raum gefunden.")
+            # Kein Timed Playback vorhanden → gib "Nothing" zurück
+            return {"start_time": "Nothing", "source": "database"}
 
     except Exception as e:
         print("Fehler beim Abrufen der Next Timed Playback Info:", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
+
 
 @app.get("/current-playlist-name")
 def fetch_current_playlist_name():
     try:
         response = requests.get(f"{LOCALHOST_URL}/current-playlist-id", timeout=5)
         response.raise_for_status()
-        playlist_id = response.json()  # <- Direkt Integer
+        playlist_id = response.json()  # <- Direkt Integer oder None
 
-        if not isinstance(playlist_id, int):
-            raise HTTPException(status_code=502, detail="Unerwartete Antwort: Playlist-ID ist kein Integer")
+        if playlist_id is None or not isinstance(playlist_id, int):
+            print("Playlist-ID ist None oder kein Integer.")
+            return {"name": "Nothing", "source": "fallback"}
 
         if playlist_id == 0:
             return {"name": "Default Playlist", "source": "default"}
 
     except requests.RequestException as e:
         print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
-        raise HTTPException(status_code=502, detail="Fehler beim Abrufen der Playlist-ID")
+        return {"name": "Nothing", "source": "error"}
 
     try:
         conn = get_db_connection()

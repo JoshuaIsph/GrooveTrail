@@ -177,7 +177,7 @@ def send_night_mode(room_id):
             data = response.json()
             print(f"NightMode Info: {data['nightModeEnabled']} (Quelle: {data['source']})")
 
-            night_mode_enabled = "Nightmode: " + str(data.get("nightModeEnabled"))
+            night_mode_enabled = "Nightmode:" + str(data.get("nightModeEnabled"))
 
             if night_mode_enabled:
                 # Nur den Wert von "nightModeEnabled" extrahieren und senden
@@ -284,7 +284,7 @@ def send_current_playlist_name(room_id):
             data = response.json()
             print(f"Playlist: {data['name']} (Quelle: {data['source']})")
 
-            playlist_name = "Playlist: " + str(data.get("name"))
+            playlist_name = "Playlist:" + str(data.get("name"))
 
             if playlist_name:
                 # Nur den Wert von "name" extrahieren und senden
@@ -415,7 +415,23 @@ async def button_handler(sender, data, room_id):
                 print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
                 raise HTTPException(status_code=502, detail="Fehler beim Abrufen der Playlist-ID")
 
-            requests.post(f"{API_MANAGER_URL}/playlist/{playlist_id}/start", timeout=10)
+            response = requests.post(f"{API_MANAGER_URL}/playlist/{playlist_id}/start", timeout=10)
+
+            try:
+                response_json = response.json()
+            except ValueError:
+                try:
+                    response_json = json.loads(response.text)
+                except json.JSONDecodeError:
+                    response_json = None  # Fallback, falls auch das Parsing fehlschlägt
+
+            if isinstance(response_json, dict):
+                print("Status:", response_json.get("status"))
+                future = asyncio.run_coroutine_threadsafe(send_song_title(response_json.get("status")), loop)
+
+
+
+
             requests.post(f"{API_MANAGER_URL}/play_in_cluster", timeout=10)
         elif button_state == 2:
             print("Stop gedrückt!")
