@@ -13,6 +13,7 @@ import java.util.List;
 
 @Service
 @Transactional
+@PreAuthorize("hasAnyAuthority('NET_ADMIN')")
 public class SensorStationService {
 
     private final SensorStationRepository sensorStationRepository;
@@ -64,7 +65,7 @@ public class SensorStationService {
      * @param updated the data to update the SensorStation to
      * @return the updated SensorStation
      */
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+
     public SensorStation updateSensorStation(Long id, SensorStation updated) {
         validateSensorStation(updated);
         SensorStation existing = getSensorStation(id);
@@ -80,7 +81,6 @@ public class SensorStationService {
      *
      * @param id the SensorStation id to delete
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteSensorStation(Long id) {
         SensorStation station = getSensorStation(id);
         Room room = station.getRoom();

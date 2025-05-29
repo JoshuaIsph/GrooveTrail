@@ -151,3 +151,9 @@ INSERT INTO sensor_station (mac_address, raspberry_id, room_id)
 VALUES  ('33:ff:a3:12:f4:a1', 1, 1),
         ('33:ff:a3:12:f4:a2', 2, 2),
         ('33:ff:a3:12:f4:a3', 4, 3);
+
+-- Add predefined users to nets
+INSERT INTO net_user_roles (net_id, user_id)
+VALUES (1,2),
+       (2,2)
+ON CONFLICT DO NOTHING;

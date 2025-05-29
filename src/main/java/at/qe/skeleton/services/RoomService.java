@@ -83,7 +83,7 @@ public class RoomService {
      * @param updated the data to update the room to
      * @return the updated room
      */
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+    @PreAuthorize("hasAuthority('NET_ADMIN')")
     public Room updateRoom(Long id, Room updated) {
         validateRoom(updated);
         Room existing = getRoom(id);
@@ -123,7 +123,7 @@ public class RoomService {
      *
      * @param id the room id to delete
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAuthority('NET_ADMIN')")
     public void deleteRoom(Long id) {
         Room room = getRoom(id);
         if (room.getSensorStation() != null) {
