@@ -89,6 +89,14 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 		}
 	};
 
+	if (isLoading) {
+		return (
+			<div className="flex h-10 items-center justify-center">
+				<p className="text-muted-foreground">Loading Raspberries...</p>
+			</div>
+		);
+	}
+
 	return (
 		<>
 			<div className="mb-4 flex">
@@ -110,6 +118,7 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 				<Table className="overflow-hidden rounded-md">
 					<TableHeader className="border-b">
 						<TableRow>
+							<TableHead className="max-w-6">ID</TableHead>
 							<TableHead>IP</TableHead>
 							<TableHead className="text-right">Actions</TableHead>
 						</TableRow>
@@ -120,6 +129,7 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 							return (
 								<Fragment key={r.id}>
 									<TableRow>
+										<TableCell className="max-w-6">{r.id}</TableCell>
 										<TableCell>{r.ipAddress}</TableCell>
 
 										<TableCell className="flex justify-end gap-2">

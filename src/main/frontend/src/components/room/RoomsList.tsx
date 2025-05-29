@@ -118,6 +118,7 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 				<Table className="min-w-[600px]">
 					<TableHeader className="border-b">
 						<TableRow>
+							<TableHead>ID</TableHead>
 							<TableHead>Name</TableHead>
 							<TableHead>Mode Config</TableHead>
 							<TableHead className="text-right">Actions</TableHead>
@@ -129,6 +130,7 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 							return (
 								<Fragment key={room.id}>
 									<TableRow>
+										<TableCell>{room.id}</TableCell>
 										<TableCell className="flex flex-col gap-1">
 											<div>{room.name}</div>
 											<div className="text-sm text-muted-foreground">{room.description}</div>
