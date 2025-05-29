@@ -6,8 +6,6 @@ import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.Raspberry;
 import at.qe.skeleton.services.*;
-import at.qe.skeleton.exceptions.EntityNotFoundException;
-import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.ModeConfigService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -79,9 +77,8 @@ public class ClusterController {
     @GetMapping("/by-net/{netId}")
     public ResponseEntity<List<ClusterDTO>> getClustersByNet(
             @Parameter(description = "ID of the net") @PathVariable Long netId) {
-
+        logger.info("GET clusters by net ID: {}", netId);
         List<ClusterDTO> response = netService.getClustersByNet(netId).stream()
-        List<ClusterDTO> response = clusterService.getClustersByNet(netId).stream()
                 .map(clusterMapper::mapTo)
                 .toList();
         logger.debug("Found {} clusters for net ID: {}", response.size(), netId);
@@ -106,7 +103,9 @@ public class ClusterController {
     @GetMapping("/{id}/raspberries")
     public ResponseEntity<List<RaspberryDTO>> getAllRaspberriesByCluster(
             @Parameter(description = "ID of the cluster") @PathVariable Long id) {
+        logger.info("GET all raspberries in cluster with id: {}", id);
         List<Raspberry> raspberries = clusterService.getRaspberriesByClusterId(id);
+        logger.debug("Found {} raspberries in cluster with id: {}", raspberries.size(), id);
         return ResponseEntity.ok(raspberries.stream().map(raspberryMapper::mapTo).toList());
     }
 
@@ -144,9 +143,11 @@ public class ClusterController {
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @PostMapping("/{clusterId}/raspberries")
     public ResponseEntity<RaspberryDTO> addNewRaspberryToCluster(@PathVariable Long clusterId, @RequestBody @Valid RaspberryCreateDTO dto) {
+        logger.info("POST add new raspberry to cluster with id: {}", clusterId);
         Raspberry raspberry = raspberryCreateMapper.mapFrom(dto);
         raspberry.setCluster(clusterService.getCluster(clusterId));
         Raspberry saved = raspberryService.saveRaspberry(raspberry);
+        logger.debug("Added new raspberry with id: {} to cluster with id: {}", saved.getId(), clusterId);
         return ResponseEntity.status(HttpStatus.CREATED).body(raspberryMapper.mapTo(saved));
     }
 
@@ -160,7 +161,6 @@ public class ClusterController {
         logger.info("POST assign timed playback {} to cluster {}", timedPlaybackId, clusterId);
         Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
         modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
-        modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Assigned timed playback {} to cluster {}", timedPlaybackId, clusterId);
         return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
     }
@@ -175,7 +175,6 @@ public class ClusterController {
         logger.info("DELETE unassign timed playback {} from cluster {}", timedPlaybackId, clusterId);
         Long configId = clusterService.getCluster(clusterId).getModeConfig().getId();
         modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
-        modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Unassigned timed playback {} from cluster {}", timedPlaybackId, clusterId);
         return ResponseEntity.ok(clusterMapper.mapTo(clusterService.getCluster(clusterId)));
     }

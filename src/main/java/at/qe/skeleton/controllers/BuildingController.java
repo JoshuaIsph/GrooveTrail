@@ -111,7 +111,6 @@ public class BuildingController {
             @RequestBody RoomCreateDTO dto
     ) {
         logger.info("POST add new room to building with id: {}", id);
-        Room room = roomMapper.mapFrom(dto);
         Room room = roomCreateMapper.mapFrom(dto);
         Building building = buildingService.addNewRoomToBuilding(id, room);
         logger.debug("Added new room to building with id: {}", id);

@@ -111,7 +111,6 @@ public class NetController {
         logger.info("POST assign timed playback {} to net {}", timedPlaybackId, netId);
         Long configId = netService.getNet(netId).getModeConfig().getId();
         modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
-        modeConfigService.assignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Assigned timed playback {} to net {}", timedPlaybackId, netId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }
@@ -125,7 +124,6 @@ public class NetController {
         logger.info("DELETE unassign timed playback {} from net {}", timedPlaybackId, netId);
         Long configId = netService.getNet(netId).getModeConfig().getId();
         modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
-        modeConfigService.unassignTimedPlayback(configId, timedPlaybackId);
         logger.debug("Unassigned timed playback {} from net {}", timedPlaybackId, netId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }

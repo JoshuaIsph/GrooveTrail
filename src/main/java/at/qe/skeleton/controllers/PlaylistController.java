@@ -59,7 +59,9 @@ public class PlaylistController {
     @ApiResponse(responseCode = "404", description = "No playlist found.")
     @GetMapping("/{id}")
     public ResponseEntity<PlaylistDTO> getPlaylistById(@PathVariable Long id) {
+        logger.info("GET playlist with id: {}", id);
         Playlist playlist = playlistService.getPlaylist(id);
+        logger.debug("Found playlist with id: {}", id);
         return ResponseEntity.ok(playlistResponseMapper.mapTo(playlist));
     }
 

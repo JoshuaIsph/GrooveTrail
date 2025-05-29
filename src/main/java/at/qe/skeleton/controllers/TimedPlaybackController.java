@@ -117,14 +117,4 @@ private static final Logger logger = LoggerFactory.getLogger(TimedPlaybackContro
                 .toList();
         return ResponseEntity.ok(timedPlaybackDTOs);
     }
-
-    @ExceptionHandler(InvalidEntityException.class)
-    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
 }
