@@ -84,10 +84,10 @@ VALUES  (300, '22:00:00', '08:00:00', false, false), -- net 1
         (300, '19:00:00', '07:00:00', true, true), -- cluster 2 Second Floor
         (null, '23:00:00', '07:00:00', false, false), -- cluster 3 Hallways
         (300, '21:00:00', '09:00:00', true, false), -- cluster 4 Lecture Rooms A-C
-        (null, null, null, false, false), -- room 1 Kitchen
-        (null, null, null, false, false), -- room 2 Living Room
-        (null, null, null, false, false), -- room 3 Hallway
-        (null, null, null, false, false); -- room 4 Mensa
+        (null, null, null, null, null), -- room 1 Kitchen
+        (null, null, null, null, null), -- room 2 Living Room
+        (null, null, null, null, null), -- room 3 Hallway
+        (null, null, null, null, null); -- room 4 Mensa
 
 UPDATE mode_config SET parent_id = 1 WHERE id = 3;
 UPDATE mode_config SET parent_id = 1 WHERE id = 4;

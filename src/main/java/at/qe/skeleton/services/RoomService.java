@@ -19,13 +19,15 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final RaspberryService raspberryService;
     private final NotificationService notificationService;
+    private final ModeConfigService modeConfigService;
 
     @Autowired
     public RoomService(RoomRepository roomRepository, RaspberryService raspberryService,
-            NotificationService notificationService) {
+                       NotificationService notificationService, ModeConfigService modeConfigService) {
         this.roomRepository = roomRepository;
         this.raspberryService = raspberryService;
         this.notificationService = notificationService;
+        this.modeConfigService = modeConfigService;
     }
 
     /**
@@ -88,10 +90,13 @@ public class RoomService {
         existing.setName(updated.getName());
         existing.setDescription(updated.getDescription());
         existing.setSensorStation(updated.getSensorStation());
-        if (!existing.getModeConfig().equals(updated.getModeConfig())
-                && updated.getSensorStation() != null) {
-            existing.setModeConfig(updated.getModeConfig());
-            notificationService.notifyCluster(List.of(existing.getSensorStation().getRaspberry().getCluster()));
+        if (!existing.getModeConfig().equals(updated.getModeConfig())) {
+            ModeConfig updatedConfig = modeConfigService.updateModeConfig(existing.getModeConfig(),
+                    updated.getModeConfig());
+            existing.setModeConfig(updatedConfig);
+            if (existing.getSensorStation() != null) {
+                notificationService.notifyCluster(List.of(existing.getSensorStation().getRaspberry().getCluster()));
+            }
         }
 
         return saveRoom(existing);

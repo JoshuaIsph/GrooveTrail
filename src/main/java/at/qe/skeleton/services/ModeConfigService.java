@@ -85,8 +85,8 @@ public class ModeConfigService {
 
         resolved.setId(config.getId());
         resolved.setEcoTimeout(getOrFallback(config, ModeConfig::getEcoTimeout));
-        resolved.setEco(getOrFallback(config, ModeConfig::isEco, false));
-        resolved.setNightMode(getOrFallback(config, ModeConfig::isNightMode, false));
+        resolved.setEco(getOrFallback(config, ModeConfig::isEco, Boolean.FALSE));
+        resolved.setNightMode(getOrFallback(config, ModeConfig::isNightMode, Boolean.FALSE));
         resolved.setNightStartTime(getOrFallback(config, ModeConfig::getNightStartTime));
         resolved.setNightEndTime(getOrFallback(config, ModeConfig::getNightEndTime));
 
@@ -103,8 +103,9 @@ public class ModeConfigService {
         ModeConfig current = config;
         while (current != null) {
             T value = getter.apply(current);
-            if (value != null)
+            if (value != null) {
                 return value;
+            }
             current = current.getParent();
         }
         return defaultValue;
@@ -197,9 +198,9 @@ public class ModeConfigService {
      */
     private void validateModeConfig(ModeConfig config) {
         validateCondition(config != null, "ModeConfig must not be null");
-        validateCondition(!(config.isNightMode() && (config.getNightStartTime() == null)),
+        validateCondition(!(config.isNightMode() != null && config.isNightMode() && (config.getNightStartTime() == null)),
                 "Night start time must not be null when Night mode is enabled");
-        validateCondition(!(config.isNightMode() && (config.getNightEndTime() == null)),
+        validateCondition(!(config.isNightMode() != null && config.isNightMode() && (config.getNightEndTime() == null)),
                 "Night end time must not be null when Night mode is enabled");
     }
 
