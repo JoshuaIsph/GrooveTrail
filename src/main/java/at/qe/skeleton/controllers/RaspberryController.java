@@ -34,7 +34,8 @@ public class RaspberryController {
     @Autowired
     public RaspberryController(
             RaspberryService raspberryService,
-            RaspberrySyncMapper raspberrySyncMapper, RaspberryMapper raspberryMapper, RaspberryCreateMapper raspberryCreateMapper) {
+            RaspberrySyncMapper raspberrySyncMapper, RaspberryMapper raspberryMapper,
+            RaspberryCreateMapper raspberryCreateMapper) {
         this.raspberryService = raspberryService;
         this.raspberrySyncMapper = raspberrySyncMapper;
         this.raspberryMapper = raspberryMapper;

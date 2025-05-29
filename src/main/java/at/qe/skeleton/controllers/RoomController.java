@@ -1,8 +1,9 @@
 package at.qe.skeleton.controllers;
 
-
 import at.qe.skeleton.dtos.RoomDTO;
 import at.qe.skeleton.dtos.SensorStationDTO;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.RoomMapper;
 import at.qe.skeleton.mappers.SensorStationMapper;
 import at.qe.skeleton.model.Room;
@@ -14,10 +15,12 @@ import jakarta.validation.Valid;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @RestController
