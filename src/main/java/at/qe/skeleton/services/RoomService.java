@@ -1,10 +1,7 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.model.Building;
-import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.model.Room;
-import at.qe.skeleton.model.SensorStation;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -98,6 +95,22 @@ public class RoomService {
         }
 
         return saveRoom(existing);
+    }
+
+    /**
+     * toggle nightmode
+     *
+     * @param id the room id to toggle the nightmode of
+     * @return the updated room
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    public Room toggleNightmode(Long id) {
+        Room room = getRoom(id);
+        ModeConfig modeConfig = room.getModeConfig();
+        modeConfig.setNightMode(!modeConfig.isNightMode());
+        room.setModeConfig(modeConfig);
+        saveRoom(room);
+        return room;
     }
 
     /**
