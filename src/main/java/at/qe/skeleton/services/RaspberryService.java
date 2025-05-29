@@ -21,7 +21,7 @@ import java.util.Optional;
  * Provides methods for CRUD operations and validations.
  */
 @Service
-@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+@PreAuthorize("hasAnyAuthority('NET_ADMIN')")
 @Scope("application")
 @Transactional
 public class RaspberryService {

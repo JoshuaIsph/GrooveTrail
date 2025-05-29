@@ -50,7 +50,7 @@ public class NetService {
      * @param netId the net ID
      * @return list of clusters belonging to the net
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
     public List<Cluster> getClustersByNet(Long netId) {
         return getNet(netId).getClusters();
     }
@@ -112,45 +112,13 @@ public class NetService {
     }
 
     /**
-     * Update the active mode of a net
-     *
-     * @param id       the net ID to update the active mode of
-     * @param modeType the new active mode to set must be ModeType enum value
-     * @return the updated net
-     */
-    /*
-     * public Net updateActiveMode(Long id, String modeType) {
-     * Net net = getNet(id);
-     * ModeConfig updated = modeConfigService.updateActiveMode(net.getModeConfig(),
-     * modeType);
-     * net.setModeConfig(updated);
-     * return netRepository.save(net);
-     * }
-     */
-
-    /**
-     * Update the mode configuration of a net
-     *
-     * @param id      the net ID to update the mode configuration of
-     * @param updated the new mode configuration to set
-     * @return the updated net
-     */
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
-    public Net updateModeConfig(Long id, ModeConfig updated) {
-        Net net = getNet(id);
-        ModeConfig updatedModeConfig = modeConfigService.updateModeConfig(net.getModeConfig(), updated);
-        net.setModeConfig(updatedModeConfig);
-        return netRepository.save(net);
-    }
-
-    /**
      * Add a member to a net
      *
      * @param netId  the net ID to add the member to. The net must exist.
      * @param userId the user ID to add as a member. The user must exist.
      * @return the saved net
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     @Transactional
     public Net addMemberToNet(Long netId, Long userId) {
         Net net = getNet(netId);
@@ -169,7 +137,7 @@ public class NetService {
      * @param userId the user ID to remove as a member. The user must exist.
      * @return the saved net
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     @Transactional
     public Net removeMemberFromNet(Long netId, Long userId) {
         Net net = getNet(netId);

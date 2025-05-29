@@ -10,6 +10,9 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,7 +22,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
-@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
+@WithMockUser(username = "user1", authorities = { "NET_ADMIN" })
 public class ModeConfigServiceTest {
 
     @Autowired
@@ -54,7 +57,17 @@ public class ModeConfigServiceTest {
         return playlistService.savePlaylist(playlist);
     }
 
+    private void authenticateAs(String username, String... authorities) {
+        List<GrantedAuthority> auths = Arrays.stream(authorities)
+                .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
+                .toList();
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(username, "password", auths));
+    }
+
     Net createNet(String name, ModeConfig modeConfig) {
+        authenticateAs("admin", "SYSTEM_ADMIN");
         Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
         Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
         Net net = new Net();
@@ -62,7 +75,9 @@ public class ModeConfigServiceTest {
         net.setModeConfig(modeConfig);
         net.setMembers(new HashSet<>(Set.of(user1, user2)));
         net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
-        return netService.saveNet(net);
+        Net saved = netService.saveNet(net);
+        authenticateAs("user1", "NET_USER");
+        return saved;
     }
 
     ModeConfig createModeConfig(boolean eco, boolean night, int timeout, List<TimedPlayback> timed, LocalTime nightStartTime, LocalTime nightEndTime) {
