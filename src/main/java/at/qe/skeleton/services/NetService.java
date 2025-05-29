@@ -50,7 +50,7 @@ public class NetService {
      * @param netId the net ID
      * @return list of clusters belonging to the net
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
     public List<Cluster> getClustersByNet(Long netId) {
         return getNet(netId).getClusters();
     }
