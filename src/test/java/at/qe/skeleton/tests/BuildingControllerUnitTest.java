@@ -147,6 +147,7 @@ public class BuildingControllerUnitTest {
         RoomDTO roomDTO = new RoomDTO(
                 ID,
                 testBuilding.getId(),
+                null,
                 ROOM_NAME,
                 ROOM_DESCRIPTION,
                 modeConfigDTO
