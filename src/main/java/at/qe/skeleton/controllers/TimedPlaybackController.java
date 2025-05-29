@@ -1,8 +1,6 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.exceptions.EntityNotFoundException;
-import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.services.TimedPlaybackService;
@@ -14,6 +12,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
@@ -21,6 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/timedPlaybacks")
 public class TimedPlaybackController {
+private static final Logger logger = LoggerFactory.getLogger(TimedPlaybackController.class);
     private final TimedPlaybackService timedPlaybackService;
     private final TimedPlaybackMapper timedPlaybackMapper;
     private final TimedPlaybackCreateMapper timedPlaybackCreateMapper;
@@ -38,9 +39,11 @@ public class TimedPlaybackController {
     @ApiResponse(responseCode = "200", description = "All timedPlaybacks returned.")
     @GetMapping
     public ResponseEntity<List<TimedPlaybackDTO>> getAllTimedPlaybacks() {
+        logger.info("GET all timedPlaybacks");
         List<TimedPlaybackDTO> response = timedPlaybackService.getAllTimedPlaybacks().stream()
                 .map(timedPlaybackMapper::mapTo)
                 .toList();
+        logger.debug("Found {} timedPlaybacks", response.size());
         return ResponseEntity.ok(response);
     }
 
@@ -49,7 +52,9 @@ public class TimedPlaybackController {
     @ApiResponse(responseCode = "404", description = "TimedPlayback not found.")
     @GetMapping("/{id}")
     public ResponseEntity<TimedPlaybackDTO> getTimedPlaybackById(@PathVariable Long id) {
+        logger.info("GET timedPlayback by ID: {}", id);
         TimedPlayback timedPlayback = timedPlaybackService.getTimedPlayback(id);
+        logger.debug("Found timedPlayback: {}", timedPlayback);
         return ResponseEntity.ok(timedPlaybackMapper.mapTo(timedPlayback));
     }
 
@@ -58,8 +63,10 @@ public class TimedPlaybackController {
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @PostMapping
     public ResponseEntity<TimedPlaybackDTO> createTimedPlayback(@RequestBody @Valid TimedPlaybackCreateDTO dto) {
+        logger.info("Post creating a new timedPlayback with data: {}", dto);
         TimedPlayback timedPlayback = timedPlaybackCreateMapper.mapFrom(dto);
         timedPlayback = timedPlaybackService.saveTimedPlayback(timedPlayback);
+        logger.debug("Created timedPlayback: {}", timedPlayback);
         return ResponseEntity.status(HttpStatus.CREATED).body(timedPlaybackMapper.mapTo(timedPlayback));
     }
 
@@ -70,8 +77,10 @@ public class TimedPlaybackController {
     @PutMapping("/{id}")
     public ResponseEntity<TimedPlaybackDTO> updateTimedPlayback(@PathVariable Long id,
             @RequestBody @Valid TimedPlaybackDTO dto) {
+        logger.info("PUT updating timedPlayback with ID: {}", id);
         TimedPlayback timedPlayback = timedPlaybackMapper.mapFrom(dto);
         TimedPlayback updated = timedPlaybackService.updateTimedPlayback(id, timedPlayback);
+        logger.debug("Updated timedPlayback: {}", updated);
         return ResponseEntity.ok(timedPlaybackMapper.mapTo(updated));
     }
 
@@ -80,17 +89,10 @@ public class TimedPlaybackController {
     @ApiResponse(responseCode = "404", description = "No timedPlayback found.")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteTimedPlayback(@PathVariable Long id) {
+        logger.info("DELETE timedPlayback with ID: {}", id);
         timedPlaybackService.deleteTimedPlayback(id);
+        logger.debug("Deleted timedPlayback with ID: {}", id);
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(InvalidEntityException.class)
-    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
 }

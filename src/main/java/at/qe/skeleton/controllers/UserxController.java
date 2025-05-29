@@ -16,6 +16,9 @@ import org.springframework.web.bind.annotation.RestController;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * Userx endpoints exposed by the server.
  *
@@ -25,7 +28,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 @RestController
 @RequestMapping("/api/users")
 public class UserxController {
- 
+
+    private static final Logger logger = LoggerFactory.getLogger(UserxController.class);
     private final UserxMapper userMapper;
     private final UserxService userService;
 
@@ -48,9 +52,11 @@ public class UserxController {
             description = "Check if the user is authenticated.")
     @GetMapping("/authenticated")
     public ResponseEntity<String> isAuthenticated(@AuthenticationPrincipal UserDetails userDetails) {
+        logger.info("GET checking if user is authenticated");
         if (userDetails == null) {
             return ResponseEntity.status(401).body("User not authenticated");
         }
+        logger.info("User is authenticated: {}", userDetails.getUsername());
         return ResponseEntity.ok("User is authenticated: " + userDetails.getUsername());
         
     }
