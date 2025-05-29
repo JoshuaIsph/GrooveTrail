@@ -1,20 +1,71 @@
 'use client';
 
-import { Button, Card, CardContent, CardHeader, CardTitle, Input, Label, Separator, Switch } from '@/components/ui';
+import {
+	Button,
+	Card,
+	CardContent,
+	CardHeader,
+	CardTitle,
+	Checkbox,
+	Input,
+	Label,
+	Separator,
+	Switch,
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from '@/components/ui';
 import type { ModeConfigDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
 import { formatLocalTime, parseLocalTime } from '@/lib';
-import { Check, Clock, PenLine, Plus, Trash2, X } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { Check, Clock, Info, PenLine, Plus, Trash2, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TimedPlaybackPickerDialog } from './TimedPlaybackPickerDialog';
 
 type TModeConfigPanelProps = {
 	modeConfig: ModeConfigDTO;
 	netId: number;
 	onSave: (modeConfig: ModeConfigDTO) => void;
+	isInNet?: boolean;
 	deferSave?: boolean;
 };
 
-export function ModeConfigPanel({ modeConfig, netId, onSave, deferSave = false }: TModeConfigPanelProps) {
+function InheritTooltip() {
+	return (
+		<Tooltip delayDuration={0}>
+			<TooltipTrigger asChild>
+				<button
+					type="button"
+					aria-label="Inheritance info"
+					className="text-muted-foreground hover:text-foreground"
+				>
+					<Info className="h-3 w-3" />
+				</button>
+			</TooltipTrigger>
+
+			<TooltipContent
+				side="top"
+				className="max-w-xs text-xs leading-snug"
+			>
+				<div className="text-nowrap">
+					<strong className="mb-1">Mode Settings inheritance chain</strong>
+					<br />
+					<span className="font-mono">Net ➜ Cluster ➜ Room</span>
+					<br />
+					• Rooms inherit their mode settings from their Cluster.
+					<br />• Clusters inherit from the Net.
+				</div>
+			</TooltipContent>
+		</Tooltip>
+	);
+}
+
+export function ModeConfigPanel({
+	modeConfig,
+	netId,
+	onSave,
+	isInNet = false,
+	deferSave = false,
+}: TModeConfigPanelProps) {
 	const [localConfig, setLocalConfig] = useState<ModeConfigDTO>(modeConfig);
 	const [isEditing, setIsEditing] = useState(false);
 	const [showPicker, setShowPicker] = useState(false);
@@ -26,6 +77,8 @@ export function ModeConfigPanel({ modeConfig, netId, onSave, deferSave = false }
 	}, [modeConfig, deferSave]);
 
 	const currentConfig = deferSave ? localConfig : modeConfig;
+	const isEcoInherited = currentConfig.eco === null || currentConfig.eco === undefined;
+	const isNightInherited = currentConfig.nightMode === null || currentConfig.nightMode === undefined;
 
 	const applyChange = useCallback(
 		(patch: Partial<ModeConfigDTO>) => {
@@ -57,6 +110,25 @@ export function ModeConfigPanel({ modeConfig, netId, onSave, deferSave = false }
 		});
 	};
 
+	const isEcoValid: boolean = useMemo(() => {
+		if (currentConfig.eco !== true) return true;
+
+		return typeof currentConfig.timeout === 'number' && !Number.isNaN(currentConfig.timeout);
+	}, [currentConfig.eco, currentConfig.timeout]);
+
+	const isNightValid: boolean = useMemo(() => {
+		if (currentConfig.nightMode !== true) return true;
+
+		const { nightStartTime, nightEndTime } = currentConfig;
+
+		const hasValue = (v: unknown): v is string =>
+			v !== null && v !== undefined && (typeof v === 'string' ? v.trim() !== '' : true);
+
+		return hasValue(nightStartTime) && hasValue(nightEndTime);
+	}, [currentConfig]);
+
+	const isFormValid: boolean = isEcoValid && isNightValid;
+
 	return (
 		<>
 			<Card>
@@ -80,7 +152,10 @@ export function ModeConfigPanel({ modeConfig, netId, onSave, deferSave = false }
 									>
 										<X /> Cancel
 									</Button>
-									<Button onClick={handleSave}>
+									<Button
+										onClick={handleSave}
+										disabled={!isFormValid}
+									>
 										<Check /> Save
 									</Button>
 								</div>
@@ -98,12 +173,32 @@ export function ModeConfigPanel({ modeConfig, netId, onSave, deferSave = false }
 									Automatically turn off devices after a period of inactivity
 								</p>
 							</div>
-							<Switch
-								id="eco-mode"
-								checked={currentConfig.eco}
-								onCheckedChange={(chk) => applyChange({ eco: chk })}
-								disabled={deferSave && !isEditing}
-							/>
+							<div className="flex items-center gap-3">
+								<Switch
+									id="eco-mode"
+									checked={currentConfig.eco === true}
+									onCheckedChange={(chk) => applyChange({ eco: chk })}
+									disabled={isEcoInherited || (deferSave && !isEditing)}
+								/>
+
+								{!isInNet && (
+									<div className="flex items-center gap-1">
+										<Checkbox
+											id="eco-inherit"
+											checked={isEcoInherited}
+											onCheckedChange={(chk) => applyChange({ eco: chk ? undefined : false })}
+											disabled={deferSave && !isEditing}
+										/>
+										<Label
+											htmlFor="eco-inherit"
+											className="text-xs"
+										>
+											Inherit
+										</Label>
+										<InheritTooltip />
+									</div>
+								)}
+							</div>
 						</div>
 						{currentConfig.eco && (
 							<div className="ml-6 space-y-2">
@@ -128,14 +223,34 @@ export function ModeConfigPanel({ modeConfig, netId, onSave, deferSave = false }
 								<Label htmlFor="night-mode">Night Mode</Label>
 								<p className="text-sm text-muted-foreground">Automatically adjust volume during night hours</p>
 							</div>
-							<Switch
-								id="night-mode"
-								checked={currentConfig.nightMode}
-								onCheckedChange={(chk) => applyChange({ nightMode: chk })}
-								disabled={deferSave && !isEditing}
-							/>
+							<div className="flex items-center gap-3">
+								<Switch
+									id="night-mode"
+									checked={currentConfig.nightMode === true}
+									onCheckedChange={(chk) => applyChange({ nightMode: chk })}
+									disabled={isNightInherited || (deferSave && !isEditing)}
+								/>
+
+								{!isInNet && (
+									<div className="flex items-center gap-1">
+										<Checkbox
+											id="night-inherit"
+											checked={isNightInherited}
+											onCheckedChange={(chk) => applyChange({ nightMode: chk ? undefined : false })}
+											disabled={deferSave && !isEditing}
+										/>
+										<Label
+											htmlFor="night-inherit"
+											className="text-xs"
+										>
+											Inherit
+										</Label>
+										<InheritTooltip />
+									</div>
+								)}
+							</div>
 						</div>
-						{currentConfig.nightMode && (
+						{currentConfig.nightMode === true && (
 							<div className="ml-6 grid grid-cols-2 gap-4">
 								<div className="space-y-2">
 									<Label htmlFor="night-start">Start Time</Label>
