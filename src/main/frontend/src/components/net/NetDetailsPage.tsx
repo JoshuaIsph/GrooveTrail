@@ -518,6 +518,7 @@ export function NetDetailsPage() {
 						modeConfig={net.modeConfig ?? {}}
 						netId={net.id!}
 						onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
+						isInNet={true}
 						deferSave
 					/>
 				</TabsContent>
