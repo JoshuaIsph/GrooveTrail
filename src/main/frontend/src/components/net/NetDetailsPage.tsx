@@ -471,7 +471,7 @@ export function NetDetailsPage() {
 								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
 							>
 								<Settings className="h-4 w-4" />
-								Mode Config
+								Modes
 							</TabsTrigger>
 						</>
 					)}

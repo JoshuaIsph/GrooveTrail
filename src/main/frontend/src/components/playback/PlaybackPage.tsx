@@ -200,7 +200,7 @@ export function PlaybackPage() {
 									)}
 									<Button
 										variant="outline"
-										disabled={!isPlayingNet}
+										disabled={!isPlayingNet || !net.isPlaying}
 										onClick={() => void handleSkip('net', net.id!)}
 									>
 										<SkipForward className="min-h-5 min-w-5" />
@@ -272,7 +272,7 @@ export function PlaybackPage() {
 															)}
 															<Button
 																variant="outline"
-																disabled={!isPlayingCluster}
+																disabled={!isPlayingCluster || !cluster.isPlaying}
 																onClick={() => void handleSkip('cluster', cluster.id!)}
 															>
 																<SkipForward className="min-h-5 min-w-5" />

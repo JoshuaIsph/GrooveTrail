@@ -63,8 +63,6 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
-		console.log('Submitting form data:', formData);
-		console.log('Submitting modeConfig:', modeConfig);
 
 		const dataToSubmit = isNewRoom
 			? formData
@@ -76,6 +74,8 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 
 		await onSubmit(dataToSubmit);
 	};
+
+	const isFormValid = formData.name?.trim() !== '' && formData.description?.trim() !== '';
 
 	return (
 		<Dialog
@@ -135,7 +135,7 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 					<Button
 						form="room-form"
 						type="submit"
-						disabled={isLoading}
+						disabled={isLoading || !isFormValid}
 					>
 						<Check />
 						{isNewRoom ? 'Create' : 'Save'}

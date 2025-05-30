@@ -41,7 +41,7 @@ export const RoomDeleteDialog: React.FC<TRoomDeleteDialogProps> = ({
 
 				<div>
 					Are you sure you want to <span className="font-semibold">permanently delete</span> room{' '}
-					<span className="font-medium">#{room?.id}</span>?
+					<span className="font-medium">{room?.name}</span>?
 				</div>
 
 				<DialogFooter>

@@ -65,6 +65,9 @@ export const BuildingDialog: React.FC<TBuildingDialogProps> = ({
 		}
 	};
 
+	const isFormValid =
+		formData.name?.trim() !== '' && formData.description?.trim() !== '' && formData.address?.trim() !== '';
+
 	return (
 		<Dialog
 			open={isOpen}
@@ -114,7 +117,7 @@ export const BuildingDialog: React.FC<TBuildingDialogProps> = ({
 					</DialogClose>
 					<Button
 						onClick={() => void handleSubmit()}
-						disabled={isLoading}
+						disabled={isLoading || !isFormValid}
 					>
 						<Check />
 						{isNewBuilding ? 'Create' : 'Save'}
