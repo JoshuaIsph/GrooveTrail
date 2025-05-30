@@ -19,6 +19,8 @@ export function NetUDDialog({ isOpen, onClose, net, createAction, editAction }: 
 	const [defaultPlaylistId, setDefaultPlaylistId] = useState(net?.defaultPlaylist?.id ?? undefined);
 	const [defaultPlaylist, setDefaultPlaylist] = useState(net?.defaultPlaylist ?? null);
 
+	const isFormValid = name.trim() !== '' && (defaultPlaylistId ?? defaultPlaylist);
+
 	return (
 		<Dialog
 			open={isOpen}
@@ -66,6 +68,7 @@ export function NetUDDialog({ isOpen, onClose, net, createAction, editAction }: 
 							onClick={() => {
 								void createAction({ name, defaultPlaylistId } as NetCreateDTO);
 							}}
+							disabled={!isFormValid}
 						>
 							<Check />
 							Create
@@ -80,6 +83,7 @@ export function NetUDDialog({ isOpen, onClose, net, createAction, editAction }: 
 									defaultPlaylist: defaultPlaylistId ? defaultPlaylist : null,
 								} as NetDTO);
 							}}
+							disabled={!isFormValid}
 						>
 							<Check />
 							Save

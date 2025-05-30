@@ -3006,6 +3006,49 @@
         }
       }
     },
+    "/api/rooms/{id}/toggle-nightmode": {
+      "patch": {
+        "tags": [
+          "room-controller"
+        ],
+        "summary": "Toggle nightmode in room",
+        "description": "Toggle nightmode in room.",
+        "operationId": "toggleNightmode",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Room updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Room not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/RoomDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/{id}": {
       "get": {
         "tags": [
@@ -3854,6 +3897,10 @@
             "type": "integer",
             "format": "int64"
           },
+          "sensorStationId": {
+            "type": "integer",
+            "format": "int64"
+          },
           "name": {
             "type": "string"
           },
@@ -4296,6 +4343,31 @@
           }
         }
       },
+      "RaspberryRoomDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "buildingId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "sensorStationMacAddress": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "modeConfig": {
+            "$ref": "#/components/schemas/ModeConfigDTO"
+          }
+        }
+      },
       "RaspberrySyncDTO": {
         "type": "object",
         "properties": {
@@ -4306,7 +4378,7 @@
           "rooms": {
             "type": "array",
             "items": {
-              "$ref": "#/components/schemas/RoomDTO"
+              "$ref": "#/components/schemas/RaspberryRoomDTO"
             }
           },
           "defaultPlaylist": {

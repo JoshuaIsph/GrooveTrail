@@ -39,6 +39,8 @@ export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, 
 	const [description, setDescription] = useState(playlist?.description ?? '');
 	const [state, setState] = useState<PlaylistCreateDTOStateEnum>(playlist?.state ?? PlaylistCreateDTOStateEnum.DRAFT);
 
+	const isFormValid = name.trim() !== '' && description.trim() !== '';
+
 	return (
 		<Dialog
 			open={isOpen}
@@ -128,6 +130,7 @@ export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, 
 							onClick={() => {
 								void createAction({ name, description, state });
 							}}
+							disabled={!isFormValid}
 						>
 							<Check />
 							Create
@@ -143,6 +146,7 @@ export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, 
 									state,
 								} as PlaylistDTO);
 							}}
+							disabled={!isFormValid}
 						>
 							<Check />
 							Save

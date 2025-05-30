@@ -122,7 +122,7 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 						<TableRow>
 							<TableHead>ID</TableHead>
 							<TableHead>Name</TableHead>
-							<TableHead>Mode Config</TableHead>
+							<TableHead>Modes</TableHead>
 							<TableHead className="text-right">Actions</TableHead>
 						</TableRow>
 					</TableHeader>
@@ -189,7 +189,7 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 
 									{isExpanded && (
 										<TableRow className="bg-background">
-											<TableCell colSpan={3}>
+											<TableCell colSpan={4}>
 												<SensorStationsSection
 													roomId={room.id}
 													contextNetId={contextNetId}

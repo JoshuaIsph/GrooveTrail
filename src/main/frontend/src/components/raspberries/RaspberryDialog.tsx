@@ -52,6 +52,8 @@ export function RaspberryDialog({
 		}
 	};
 
+	const isFormValid = form.address?.trim() !== '';
+
 	return (
 		<Dialog
 			open={isOpen}
@@ -84,7 +86,7 @@ export function RaspberryDialog({
 					</DialogClose>
 					<Button
 						onClick={handleSubmit}
-						disabled={isLoading}
+						disabled={isLoading || !isFormValid}
 						type="button"
 					>
 						<Check /> {isNew ? 'Create' : 'Save'}

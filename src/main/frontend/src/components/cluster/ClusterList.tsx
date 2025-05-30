@@ -165,233 +165,245 @@ export function ClustersList({
 				</Button>
 			</div>
 
-			<div className="space-y-4 md:hidden">
-				{clusters.map((cluster) => {
-					const isExpanded = expandedId === cluster.id;
-					return (
-						<Card
-							key={cluster.id}
-							className="overflow-hidden"
-						>
-							<CardContent>
-								<div className="flex justify-between">
-									<div>
-										<h3 className="mb-1 font-medium">{cluster.name}</h3>
-										<div className="text-sm text-muted-foreground">Default: {cluster.defaultPlaylist?.name ?? '—'}</div>
-										<div className="mt-4 space-y-1 text-xs text-muted-foreground">
-											{cluster.modeConfig && (
-												<div>
-													Eco Mode:{' '}
-													{cluster.modeConfig.eco === true
-														? 'On'
-														: cluster.modeConfig.eco === false
-															? 'Off'
-															: 'Inherited'}
-												</div>
-											)}
-											{cluster.modeConfig && (
-												<div>
-													Night Mode:{' '}
-													{cluster.modeConfig.nightMode === true
-														? 'On'
-														: cluster.modeConfig.nightMode === false
-															? 'Off'
-															: 'Inherited'}
-												</div>
-											)}
-										</div>
-									</div>
-									<div className="flex flex-col space-y-2">
-										<Button
-											size="sm"
-											variant="outline"
-											onClick={() => setExpandedId(isExpanded ? null : cluster.id!)}
-										>
-											<Grape className="mr-1 h-4 w-4" /> Raspberries
-										</Button>
-										<Button
-											size="sm"
-											variant="outline"
-											onClick={() => {
-												setSelected(cluster);
-												setShowEdit(true);
-											}}
-										>
-											<PenLine />
-										</Button>
-										<Button
-											size="sm"
-											variant="destructive"
-											onClick={() => {
-												setSelected(cluster);
-												setShowDelete(true);
-											}}
-										>
-											<Trash2 />
-										</Button>
-										<Button
-											size="sm"
-											variant="outline"
-											onClick={() => openMerge(cluster)}
-										>
-											<GitMerge /> Merge
-										</Button>
-										<Button
-											size="sm"
-											variant="outline"
-											onClick={() => void openSplit(cluster)}
-										>
-											<GitBranch /> Split
-										</Button>
-									</div>
-								</div>
-
-								{isExpanded && (
-									<div className="mt-4">
-										<RaspberriesSection
-											clusterId={cluster.id!}
-											contextNetId={cluster.netId!}
-										/>
-									</div>
-								)}
-							</CardContent>
-						</Card>
-					);
-				})}
-			</div>
-
-			<div className="hidden overflow-x-auto rounded-md md:block">
-				<Table className="min-w-[700px]">
-					<TableHeader>
-						<TableRow>
-							<TableHead>Name</TableHead>
-							<TableHead>Default Playlist</TableHead>
-							<TableHead>Mode Config</TableHead>
-							<TableHead>Raspberries</TableHead>
-							<TableHead className="text-right">Actions</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
+			{clusters.length === 0 ? (
+				<div className="flex h-10 items-center justify-center">
+					<p className="text-muted-foreground">No clusters found.</p>
+				</div>
+			) : (
+				<>
+					<div className="space-y-4 md:hidden">
 						{clusters.map((cluster) => {
 							const isExpanded = expandedId === cluster.id;
 							return (
-								<Fragment key={cluster.id}>
-									<TableRow>
-										<TableCell>{cluster.name}</TableCell>
-										<TableCell>{cluster.defaultPlaylist?.name ?? '—'}</TableCell>
-										<TableCell>
-											<div className="flex flex-col gap-1 text-xs">
-												{cluster.modeConfig && (
-													<div>
-														Eco Mode:{' '}
-														{cluster.modeConfig.eco === true
-															? 'On'
-															: cluster.modeConfig.eco === false
-																? 'Off'
-																: 'Inherited'}
-													</div>
-												)}
-												{cluster.modeConfig && (
-													<div>
-														Night Mode:{' '}
-														{cluster.modeConfig.nightMode === true
-															? 'On'
-															: cluster.modeConfig.nightMode === false
-																? 'Off'
-																: 'Inherited'}
-													</div>
-												)}
-												{cluster.modeConfig?.assignedTimedPlaybacks &&
-													cluster.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
-														<div>Playbacks: {cluster.modeConfig.assignedTimedPlaybacks.length}</div>
+								<Card
+									key={cluster.id}
+									className="overflow-hidden"
+								>
+									<CardContent>
+										<div className="flex justify-between">
+											<div>
+												<h3 className="mb-1 font-medium">{cluster.name}</h3>
+												<div className="text-sm text-muted-foreground">
+													Default: {cluster.defaultPlaylist?.name ?? '—'}
+												</div>
+												<div className="mt-4 space-y-1 text-xs text-muted-foreground">
+													{cluster.modeConfig && (
+														<div>
+															Eco Mode:{' '}
+															{cluster.modeConfig.eco === true
+																? 'On'
+																: cluster.modeConfig.eco === false
+																	? 'Off'
+																	: 'Inherited'}
+														</div>
 													)}
+													{cluster.modeConfig && (
+														<div>
+															Night Mode:{' '}
+															{cluster.modeConfig.nightMode === true
+																? 'On'
+																: cluster.modeConfig.nightMode === false
+																	? 'Off'
+																	: 'Inherited'}
+														</div>
+													)}
+												</div>
 											</div>
-										</TableCell>
-										{/* @ts-expect-error: allow .length on Set<number> */}
-										<TableCell>{cluster.raspberryIds?.length ?? 0}</TableCell>
-										<TableCell className="flex justify-end space-x-2">
-											<Button
-												size="sm"
-												variant="outline"
-												onClick={() => setExpandedId(isExpanded ? null : cluster.id!)}
-											>
-												<Grape className="h-4 w-4" /> Raspberries
-											</Button>
-
-											<div className="hidden md:block">
-												<DropdownMenu
-													open={openMenuId === cluster.id}
-													onOpenChange={(isOpen) => setOpenMenuId(isOpen ? cluster.id! : null)}
+											<div className="flex flex-col space-y-2">
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => setExpandedId(isExpanded ? null : cluster.id!)}
 												>
-													<DropdownMenuTrigger asChild>
-														<Button
-															size="sm"
-															variant="outline"
-														>
-															<MoreHorizontal />
-														</Button>
-													</DropdownMenuTrigger>
-													<DropdownMenuContent align="end">
-														<DropdownMenuItem
-															onClick={() => {
-																setOpenMenuId(null);
-																setSelected(cluster);
-																setShowEdit(true);
-															}}
-														>
-															<PenLine className="mr-2 h-4 w-4" /> Edit
-														</DropdownMenuItem>
-														<DropdownMenuItem
-															onClick={() => {
-																setOpenMenuId(null);
-																openMerge(cluster);
-															}}
-														>
-															<GitMerge className="mr-2 h-4 w-4" /> Merge
-														</DropdownMenuItem>
-														<DropdownMenuItem
-															onClick={() => {
-																setOpenMenuId(null);
-																void openSplit(cluster);
-															}}
-														>
-															<GitBranch className="mr-2 h-4 w-4" /> Split
-														</DropdownMenuItem>
-
-														<DropdownMenuSeparator />
-
-														<DropdownMenuItem
-															className="text-destructive"
-															onClick={() => {
-																setOpenMenuId(null);
-																setSelected(cluster);
-																setShowDelete(true);
-															}}
-														>
-															<Trash2 className="mr-2 h-4 w-4 text-destructive" />
-															Delete
-														</DropdownMenuItem>
-													</DropdownMenuContent>
-												</DropdownMenu>
+													<Grape className="mr-1 h-4 w-4" /> Raspberries
+												</Button>
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => {
+														setSelected(cluster);
+														setShowEdit(true);
+													}}
+												>
+													<PenLine />
+												</Button>
+												<Button
+													size="sm"
+													variant="destructive"
+													onClick={() => {
+														setSelected(cluster);
+														setShowDelete(true);
+													}}
+												>
+													<Trash2 />
+												</Button>
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => openMerge(cluster)}
+													disabled={clusters.length <= 1}
+												>
+													<GitMerge /> Merge
+												</Button>
+												<Button
+													size="sm"
+													variant="outline"
+													onClick={() => void openSplit(cluster)}
+												>
+													<GitBranch /> Split
+												</Button>
 											</div>
-										</TableCell>
-									</TableRow>
-									{isExpanded && (
-										<TableRow className="bg-muted">
-											<TableCell colSpan={5}>
+										</div>
+
+										{isExpanded && (
+											<div className="mt-4">
 												<RaspberriesSection
 													clusterId={cluster.id!}
 													contextNetId={cluster.netId!}
 												/>
-											</TableCell>
-										</TableRow>
-									)}
-								</Fragment>
+											</div>
+										)}
+									</CardContent>
+								</Card>
 							);
 						})}
-					</TableBody>
-				</Table>
-			</div>
+					</div>
+
+					<div className="hidden overflow-x-auto rounded-md md:block">
+						<Table className="min-w-[700px]">
+							<TableHeader>
+								<TableRow>
+									<TableHead>Name</TableHead>
+									<TableHead>Default Playlist</TableHead>
+									<TableHead>Modes</TableHead>
+									<TableHead>Raspberries</TableHead>
+									<TableHead className="text-right">Actions</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{clusters.map((cluster) => {
+									const isExpanded = expandedId === cluster.id;
+									return (
+										<Fragment key={cluster.id}>
+											<TableRow>
+												<TableCell>{cluster.name}</TableCell>
+												<TableCell>{cluster.defaultPlaylist?.name ?? '—'}</TableCell>
+												<TableCell>
+													<div className="flex flex-col gap-1 text-xs">
+														{cluster.modeConfig && (
+															<div>
+																Eco Mode:{' '}
+																{cluster.modeConfig.eco === true
+																	? 'On'
+																	: cluster.modeConfig.eco === false
+																		? 'Off'
+																		: 'Inherited'}
+															</div>
+														)}
+														{cluster.modeConfig && (
+															<div>
+																Night Mode:{' '}
+																{cluster.modeConfig.nightMode === true
+																	? 'On'
+																	: cluster.modeConfig.nightMode === false
+																		? 'Off'
+																		: 'Inherited'}
+															</div>
+														)}
+														{cluster.modeConfig?.assignedTimedPlaybacks &&
+															cluster.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
+																<div>Playbacks: {cluster.modeConfig.assignedTimedPlaybacks.length}</div>
+															)}
+													</div>
+												</TableCell>
+												{/* @ts-expect-error: allow .length on Set<number> */}
+												<TableCell>{cluster.raspberryIds?.length ?? 0}</TableCell>
+												<TableCell className="flex justify-end space-x-2">
+													<Button
+														size="sm"
+														variant="outline"
+														onClick={() => setExpandedId(isExpanded ? null : cluster.id!)}
+													>
+														<Grape className="h-4 w-4" /> Raspberries
+													</Button>
+
+													<div className="hidden md:block">
+														<DropdownMenu
+															open={openMenuId === cluster.id}
+															onOpenChange={(isOpen) => setOpenMenuId(isOpen ? cluster.id! : null)}
+														>
+															<DropdownMenuTrigger asChild>
+																<Button
+																	size="sm"
+																	variant="outline"
+																>
+																	<MoreHorizontal />
+																</Button>
+															</DropdownMenuTrigger>
+															<DropdownMenuContent align="end">
+																<DropdownMenuItem
+																	onClick={() => {
+																		setOpenMenuId(null);
+																		setSelected(cluster);
+																		setShowEdit(true);
+																	}}
+																>
+																	<PenLine className="mr-2 h-4 w-4" /> Edit
+																</DropdownMenuItem>
+																<DropdownMenuItem
+																	onClick={() => {
+																		setOpenMenuId(null);
+																		openMerge(cluster);
+																	}}
+																	disabled={clusters.length <= 1}
+																>
+																	<GitMerge className="mr-2 h-4 w-4" /> Merge
+																</DropdownMenuItem>
+																<DropdownMenuItem
+																	onClick={() => {
+																		setOpenMenuId(null);
+																		void openSplit(cluster);
+																	}}
+																>
+																	<GitBranch className="mr-2 h-4 w-4" /> Split
+																</DropdownMenuItem>
+
+																<DropdownMenuSeparator />
+
+																<DropdownMenuItem
+																	className="text-destructive"
+																	onClick={() => {
+																		setOpenMenuId(null);
+																		setSelected(cluster);
+																		setShowDelete(true);
+																	}}
+																>
+																	<Trash2 className="mr-2 h-4 w-4 text-destructive" />
+																	Delete
+																</DropdownMenuItem>
+															</DropdownMenuContent>
+														</DropdownMenu>
+													</div>
+												</TableCell>
+											</TableRow>
+											{isExpanded && (
+												<TableRow className="bg-muted">
+													<TableCell colSpan={5}>
+														<RaspberriesSection
+															clusterId={cluster.id!}
+															contextNetId={cluster.netId!}
+														/>
+													</TableCell>
+												</TableRow>
+											)}
+										</Fragment>
+									);
+								})}
+							</TableBody>
+						</Table>
+					</div>
+				</>
+			)}
 
 			<ClusterDialog
 				isOpen={showAdd}

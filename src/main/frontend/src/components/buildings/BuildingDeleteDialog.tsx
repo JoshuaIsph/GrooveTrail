@@ -31,7 +31,7 @@ export const BuildingDeleteDialog: React.FC<TBuildingDeleteDialogProps> = ({
 				</DialogHeader>
 
 				<div>
-					Are you sure you want to <span className="font-semibold">permanently delete</span> the building at{' '}
+					Are you sure you want to <span className="font-semibold">permanently delete</span> the building{' '}
 					<span className="font-medium">{building?.address}</span>?
 				</div>
 

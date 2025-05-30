@@ -99,114 +99,122 @@ export function TimedPlaybacksList({
 				</Button>
 			</div>
 
-			<div className="space-y-4 md:hidden">
-				{timedPlaybacks.map((tp) => (
-					<Card
-						key={tp.id}
-						className="overflow-hidden"
-					>
-						<CardContent>
-							<div className="flex items-start justify-between">
-								<div className="space-y-1">
-									<h3 className="font-medium">{tp.name}</h3>
-									<p className="text-sm text-muted-foreground">
-										{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
-									</p>
-									<p className="text-xs text-muted-foreground">
-										{(() => {
-											const pl = playlistMap.get(tp.playlistId!);
-											if (!pl) return 'Unknown playlist';
-											return `${pl.name} (${pl.songs?.length ?? 0} songs, ${formatDuration(pl.songs)})`;
-										})()}
-									</p>
-								</div>
-								<div className="flex flex-col space-y-2">
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => {
-											setSelected(tp);
-											setShowEdit(true);
-										}}
-									>
-										<PenLine />
-									</Button>
-									<Button
-										size="sm"
-										variant="destructive"
-										onClick={() => {
-											setSelected(tp);
-											setShowDelete(true);
-										}}
-									>
-										<Trash2 />
-									</Button>
-								</div>
-							</div>
-						</CardContent>
-					</Card>
-				))}
-			</div>
-
-			<div className="hidden overflow-x-auto rounded-md md:block">
-				<Table className="min-w-[500px]">
-					<TableHeader>
-						<TableRow>
-							<TableHead>Name</TableHead>
-							<TableHead>Start – End</TableHead>
-							<TableHead>Playlist</TableHead>
-							<TableHead className="text-right">Actions</TableHead>
-						</TableRow>
-					</TableHeader>
-					<TableBody>
+			{timedPlaybacks.length === 0 ? (
+				<div className="flex h-10 items-center justify-center">
+					<p className="text-muted-foreground">No timed playbacks found.</p>
+				</div>
+			) : (
+				<>
+					<div className="space-y-4 md:hidden">
 						{timedPlaybacks.map((tp) => (
-							<TableRow key={tp.id}>
-								<TableCell>{tp.name}</TableCell>
-								<TableCell>
-									{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
-								</TableCell>
-								<TableCell>
-									{(() => {
-										const pl = playlistMap.get(tp.playlistId!);
-										if (!pl) return 'Unknown playlist';
-										return (
-											<>
-												<div>{pl.name}</div>
-												<div className="text-sm text-muted-foreground">
-													{pl.songs?.length ?? 0} songs,&nbsp;
-													{formatDuration(pl.songs)}
-												</div>
-											</>
-										);
-									})()}
-								</TableCell>
-								<TableCell className="flex justify-end space-x-2">
-									<Button
-										size="sm"
-										variant="outline"
-										onClick={() => {
-											setSelected(tp);
-											setShowEdit(true);
-										}}
-									>
-										<PenLine />
-									</Button>
-									<Button
-										size="sm"
-										variant="destructive"
-										onClick={() => {
-											setSelected(tp);
-											setShowDelete(true);
-										}}
-									>
-										<Trash2 />
-									</Button>
-								</TableCell>
-							</TableRow>
+							<Card
+								key={tp.id}
+								className="overflow-hidden"
+							>
+								<CardContent>
+									<div className="flex items-start justify-between">
+										<div className="space-y-1">
+											<h3 className="font-medium">{tp.name}</h3>
+											<p className="text-sm text-muted-foreground">
+												{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
+											</p>
+											<p className="text-xs text-muted-foreground">
+												{(() => {
+													const pl = playlistMap.get(tp.playlistId!);
+													if (!pl) return 'Unknown playlist';
+													return `${pl.name} (${pl.songs?.length ?? 0} songs, ${formatDuration(pl.songs)})`;
+												})()}
+											</p>
+										</div>
+										<div className="flex flex-col space-y-2">
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => {
+													setSelected(tp);
+													setShowEdit(true);
+												}}
+											>
+												<PenLine />
+											</Button>
+											<Button
+												size="sm"
+												variant="destructive"
+												onClick={() => {
+													setSelected(tp);
+													setShowDelete(true);
+												}}
+											>
+												<Trash2 />
+											</Button>
+										</div>
+									</div>
+								</CardContent>
+							</Card>
 						))}
-					</TableBody>
-				</Table>
-			</div>
+					</div>
+
+					<div className="hidden overflow-x-auto rounded-md md:block">
+						<Table className="min-w-[500px]">
+							<TableHeader>
+								<TableRow>
+									<TableHead>Name</TableHead>
+									<TableHead>Start – End</TableHead>
+									<TableHead>Playlist</TableHead>
+									<TableHead className="text-right">Actions</TableHead>
+								</TableRow>
+							</TableHeader>
+							<TableBody>
+								{timedPlaybacks.map((tp) => (
+									<TableRow key={tp.id}>
+										<TableCell>{tp.name}</TableCell>
+										<TableCell>
+											{(tp.startTime as string).substring(0, 5)} – {(tp.endTime as string).substring(0, 5)}
+										</TableCell>
+										<TableCell>
+											{(() => {
+												const pl = playlistMap.get(tp.playlistId!);
+												if (!pl) return 'Unknown playlist';
+												return (
+													<>
+														<div>{pl.name}</div>
+														<div className="text-sm text-muted-foreground">
+															{pl.songs?.length ?? 0} songs,&nbsp;
+															{formatDuration(pl.songs)}
+														</div>
+													</>
+												);
+											})()}
+										</TableCell>
+										<TableCell className="flex justify-end space-x-2">
+											<Button
+												size="sm"
+												variant="outline"
+												onClick={() => {
+													setSelected(tp);
+													setShowEdit(true);
+												}}
+											>
+												<PenLine />
+											</Button>
+											<Button
+												size="sm"
+												variant="destructive"
+												onClick={() => {
+													setSelected(tp);
+													setShowDelete(true);
+												}}
+											>
+												<Trash2 />
+											</Button>
+										</TableCell>
+									</TableRow>
+								))}
+							</TableBody>
+						</Table>
+					</div>
+				</>
+			)}
 
 			<TimedPlaybackDialog
 				isOpen={showAdd}
