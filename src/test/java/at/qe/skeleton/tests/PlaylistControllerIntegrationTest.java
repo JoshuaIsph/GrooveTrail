@@ -139,7 +139,7 @@ public class PlaylistControllerIntegrationTest {
 
     @Test
     void testGetPlaylistByIdNotFound() throws Exception {
-        mockMvc.perform(get(BASE_URL + "99999"))
+        mockMvc.perform(get(BASE_URL + "/99999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -203,7 +203,7 @@ public class PlaylistControllerIntegrationTest {
         mockMvc.perform(delete(BASE_URL + "/" + testPlaylistId))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get(BASE_URL + testPlaylistId))
+        mockMvc.perform(get(BASE_URL + "/" + testPlaylistId))
                 .andExpect(status().isNotFound());
     }
 }

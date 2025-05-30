@@ -191,4 +191,21 @@ public class GlobalExceptionHandler {
 
         return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
     }
+
+    /**
+     * Handle Jakarta Persistence EntityNotFoundException
+     */
+    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
+    public ResponseEntity<CustomErrorResponse> handleJakartaEntityNotFoundException(
+            jakarta.persistence.EntityNotFoundException ex, WebRequest request) {
+        logger.warn("Entity not found: {}", ex.getMessage());
+
+        CustomErrorResponse errorResponse = new CustomErrorResponse(
+                HttpStatus.NOT_FOUND.value(),
+                ex.getMessage(),
+                request.getDescription(false)
+        );
+
+        return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
+    }
 }

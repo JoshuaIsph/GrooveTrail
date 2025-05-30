@@ -130,7 +130,7 @@ public class TimedPlaybackControllerIntegrationTest {
 
     @Test
     void testGetTimeframeByIdNotFound() throws Exception {
-        mockMvc.perform(get(BASE_URL + "99999"))
+        mockMvc.perform(get(BASE_URL + "/99999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -169,7 +169,7 @@ public class TimedPlaybackControllerIntegrationTest {
         mockMvc.perform(delete(BASE_URL + "/" + testTimedPlaybackId))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get(BASE_URL + testTimedPlaybackId))
+        mockMvc.perform(get(BASE_URL + "/" + testTimedPlaybackId))
                 .andExpect(status().isNotFound());
     }
 }
