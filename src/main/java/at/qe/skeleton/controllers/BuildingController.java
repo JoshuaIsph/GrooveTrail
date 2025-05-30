@@ -10,6 +10,8 @@ import at.qe.skeleton.services.BuildingService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +22,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/buildings")
 public class BuildingController {
+    private static final Logger logger = LoggerFactory.getLogger(BuildingController.class);
 
     private final BuildingService buildingService;
     private final BuildingMapper buildingMapper;
@@ -44,9 +47,11 @@ public class BuildingController {
     @ApiResponse(responseCode = "200", description = "All nets returned.")
     @GetMapping
     public ResponseEntity<List<BuildingDTO>> getAllBuildings() {
+        logger.info("GET all buildings");
         List<BuildingDTO> response = buildingService.getAllBuildings().stream()
                 .map(buildingMapper::mapTo)
                 .toList();
+        logger.debug("Found {} buildings", response.size());
         return ResponseEntity.ok(response);
     }
 
@@ -55,7 +60,9 @@ public class BuildingController {
     @ApiResponse(responseCode = "404", description = "No building found.")
     @GetMapping("/{id}")
     public ResponseEntity<BuildingDTO> getBuildingById(@PathVariable Long id) {
+        logger.info("GET building with id: {}", id);
         Building building = buildingService.getBuilding(id);
+        logger.debug("Found building with id: {}", id);
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
@@ -64,11 +71,12 @@ public class BuildingController {
     @ApiResponse(responseCode = "200", description = "List of buildings returned.")
     @GetMapping("/by-net/{netId}")
     public ResponseEntity<List<BuildingDTO>> getBuildingsByNet(@PathVariable Long netId) {
+        logger.info("GET buildings by net ID: {}", netId);
         List<Building> buildings = buildingService.getBuildingsByNet(netId);
         List<BuildingDTO> result = buildings.stream()
                 .map(buildingMapper::mapTo)
                 .toList();
-
+        logger.debug("Found {} buildings for net ID: {}", result.size(), netId);
         return ResponseEntity.ok(result);
     }
 
@@ -77,9 +85,11 @@ public class BuildingController {
     @ApiResponse(responseCode = "200", description = "All rooms from the building returned.")
     @GetMapping("/{id}/rooms")
     public ResponseEntity<List<RoomDTO>> getRoomsByBuilding(@PathVariable Long id) {
+        logger.info("GET rooms of building with id: {}", id);
         List<RoomDTO> roomDTOList = buildingService.getRoomsByBuilding(id).stream()
                 .map(roomMapper::mapTo)
                 .toList();
+        logger.debug("Found {} rooms for building with id: {}", roomDTOList.size(), id);
         return ResponseEntity.ok(roomDTOList);
     }
 
@@ -88,8 +98,10 @@ public class BuildingController {
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @PostMapping
     public ResponseEntity<BuildingDTO> createBuilding(@RequestBody @Valid BuildingCreateDTO dto) {
+        logger.info("POST create new building");
         Building building = buildingCreateMapper.mapFrom(dto);
         building = buildingService.saveBuilding(building);
+        logger.debug("Created building with id: {}", building.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(buildingMapper.mapTo(building));
     }
 
@@ -101,8 +113,10 @@ public class BuildingController {
             @PathVariable Long id,
             @RequestBody RoomCreateDTO dto
     ) {
+        logger.info("POST add new room to building with id: {}", id);
         Room room = roomCreateMapper.mapFrom(dto);
         Building building = buildingService.addNewRoomToBuilding(id, room);
+        logger.debug("Added new room to building with id: {}", id);
         return ResponseEntity.ok(buildingMapper.mapTo(building));
     }
 
@@ -112,7 +126,9 @@ public class BuildingController {
     @ApiResponse(responseCode = "404", description = "Building not found.")
     @PutMapping("/{id}")
     public ResponseEntity<BuildingDTO> updateBuilding(@PathVariable Long id, @RequestBody @Valid BuildingDTO dto) {
+        logger.info("PUT update building with id: {}", id);
         Building updated = buildingService.updateBuilding(id, buildingMapper.mapFrom(dto));
+        logger.debug("Updated building with id: {}", id);
         return ResponseEntity.ok(buildingMapper.mapTo(updated));
     }
 
@@ -121,17 +137,10 @@ public class BuildingController {
     @ApiResponse(responseCode = "404", description = "No building found.")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteBuilding(@PathVariable Long id) {
+        logger.info("DELETE building with id: {}", id);
         buildingService.deleteBuilding(id);
+        logger.debug("Deleted building with id: {}", id);
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(InvalidEntityException.class)
-    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
 }

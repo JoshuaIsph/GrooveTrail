@@ -138,7 +138,7 @@ public class BuildingControllerIntegrationTest {
 
     @Test
     void testGetBuildingByIdNotFound() throws Exception {
-        mockMvc.perform(get(BASE_URL + "99999"))
+        mockMvc.perform(get(BASE_URL + "/99999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -217,7 +217,7 @@ public class BuildingControllerIntegrationTest {
         mockMvc.perform(delete(BASE_URL + "/" + buildingId))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(get(BASE_URL + buildingId))
+        mockMvc.perform(get(BASE_URL + "/" + buildingId))
                 .andExpect(status().isNotFound());
     }
 

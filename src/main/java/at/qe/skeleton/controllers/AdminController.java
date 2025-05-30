@@ -21,6 +21,9 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
 /**
  * REST controllers for admin users.
  *
@@ -31,6 +34,7 @@ import java.util.Optional;
 @RestController
 @RequestMapping("/api/admin")
 public class AdminController {
+  private static final Logger logger = LoggerFactory.getLogger(AdminController.class);
 
   private final UserxCreateMapper userCreateMapper;
   private final UserxMapper userMapper;
@@ -55,8 +59,10 @@ public class AdminController {
   @ApiResponse(responseCode = "404", description = "No Users found.")
   @GetMapping("")
   public ResponseEntity<Collection<UserxDTO>> getAllUsers() {
+    logger.info("GET all users");
     Collection<Userx> allUsers = userService.getAllUsers();
     List<UserxDTO> allUsersMapped = allUsers.stream().map(user -> userMapper.mapTo(user)).toList();
+    logger.debug("Found {} Users", allUsers.size());
     return ResponseEntity.ok(allUsersMapped);
   }
 
@@ -73,8 +79,10 @@ public class AdminController {
   @GetMapping("/{id}")
   public ResponseEntity<UserxDTO> getUser(
       @Parameter(description = "The id of the User to get.") @PathVariable Long id) {
+    logger.info("GET user with ID: {}", id);
     Optional<Userx> existingUserx = userService.loadUser(id);
     if (existingUserx.isPresent()) {
+        logger.debug("Found user with ID: {}", id);
       return ResponseEntity.ok(userMapper.mapTo(existingUserx.get()));
     } else {
       return ResponseEntity.notFound().build();
@@ -93,7 +101,9 @@ public class AdminController {
   @ApiResponse(responseCode = "409", description = "User already exists.")
   @PostMapping("")
   public ResponseEntity<UserxDTO> createUser(@Valid @RequestBody UserxCreateDTO userxDto) {
+    logger.info("POST Creating a new user with username: {}", userxDto.username());
     Userx user = userService.saveUser(userCreateMapper.mapFrom(userxDto));
+    logger.debug("Created user with ID: {}", user.getId());
     return ResponseEntity.status(HttpStatus.CREATED).body(userMapper.mapTo(user));
   }
 
@@ -116,10 +126,12 @@ public class AdminController {
       @Parameter(name = "id", description = "The id of the User to update.") @PathVariable Long id,
       @Parameter(name = "userxDto", description = "The User to update.") @Valid @RequestBody
       UserxDTO userxDto) {
+    logger.info("PATCH updating user with ID: {}", id);
     Optional<Userx> existingUserx = userService.loadUser(id);
     if (existingUserx.isPresent()) {
       Userx user = userMapper.mapFrom(userxDto);
       Userx savedUser = userService.saveUser(user);
+        logger.debug("Updated user with ID: {}", savedUser.getId());
       return ResponseEntity.ok(userMapper.mapTo(savedUser));
     } else {
       return ResponseEntity.notFound().build();
@@ -143,9 +155,11 @@ public class AdminController {
   public ResponseEntity<Void> deleteUser(
       @Parameter(name = "id", description = "The id of the User to delete.") @PathVariable
       Long id) {
+    logger.info("DELETE user with ID: {}", id);
     Optional<Userx> existingUserx = userService.loadUser(id);
     if (existingUserx.isPresent()) {
       userService.deleteUser(existingUserx.get());
+        logger.debug("Deleted user with ID: {}", id);
       return ResponseEntity.noContent().build();
     } else {
       throw new ResponseStatusException(HttpStatus.NOT_FOUND, "User not found");
