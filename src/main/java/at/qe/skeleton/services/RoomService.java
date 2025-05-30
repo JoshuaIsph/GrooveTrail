@@ -1,10 +1,7 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.model.Building;
-import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.model.Room;
-import at.qe.skeleton.model.SensorStation;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -22,13 +19,15 @@ public class RoomService {
     private final RoomRepository roomRepository;
     private final RaspberryService raspberryService;
     private final NotificationService notificationService;
+    private final ModeConfigService modeConfigService;
 
     @Autowired
     public RoomService(RoomRepository roomRepository, RaspberryService raspberryService,
-            NotificationService notificationService) {
+                       NotificationService notificationService, ModeConfigService modeConfigService) {
         this.roomRepository = roomRepository;
         this.raspberryService = raspberryService;
         this.notificationService = notificationService;
+        this.modeConfigService = modeConfigService;
     }
 
     /**
@@ -84,20 +83,39 @@ public class RoomService {
      * @param updated the data to update the room to
      * @return the updated room
      */
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+    @PreAuthorize("hasAuthority('NET_ADMIN')")
     public Room updateRoom(Long id, Room updated) {
         validateRoom(updated);
         Room existing = getRoom(id);
         existing.setName(updated.getName());
         existing.setDescription(updated.getDescription());
         existing.setSensorStation(updated.getSensorStation());
-        if (!existing.getModeConfig().equals(updated.getModeConfig())
-                && updated.getSensorStation() != null) {
-            existing.setModeConfig(updated.getModeConfig());
-            notificationService.notifyCluster(List.of(existing.getSensorStation().getRaspberry().getCluster()));
+        if (!existing.getModeConfig().equals(updated.getModeConfig())) {
+            ModeConfig updatedConfig = modeConfigService.updateModeConfig(existing.getModeConfig(),
+                    updated.getModeConfig());
+            existing.setModeConfig(updatedConfig);
+            if (existing.getSensorStation() != null) {
+                notificationService.notifyCluster(List.of(existing.getSensorStation().getRaspberry().getCluster()));
+            }
         }
 
         return saveRoom(existing);
+    }
+
+    /**
+     * toggle nightmode
+     *
+     * @param id the room id to toggle the nightmode of
+     * @return the updated room
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    public Room toggleNightmode(Long id) {
+        Room room = getRoom(id);
+        ModeConfig modeConfig = room.getModeConfig();
+        ModeConfig updated = modeConfigService.toggleNightMode(modeConfig);
+        room.setModeConfig(updated);
+        saveRoom(room);
+        return room;
     }
 
     /**
@@ -105,7 +123,7 @@ public class RoomService {
      *
      * @param id the room id to delete
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAuthority('NET_ADMIN')")
     public void deleteRoom(Long id) {
         Room room = getRoom(id);
         if (room.getSensorStation() != null) {

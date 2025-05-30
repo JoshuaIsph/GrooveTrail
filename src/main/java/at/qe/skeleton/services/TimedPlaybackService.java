@@ -1,20 +1,17 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
-import at.qe.skeleton.model.ModeConfig;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
-@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
+@PreAuthorize("hasAnyAuthority('NET_ADMIN', 'NET_USER')")
 public class TimedPlaybackService {
     private final TimedPlaybackRepository timedPlaybackRepository;
     private final PlaylistLookupService playlistLookupService;
@@ -69,7 +66,6 @@ public class TimedPlaybackService {
      * @param timedPlayback the timedPlayback to save
      * @return the saved timedPlayback
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public TimedPlayback saveTimedPlayback(TimedPlayback timedPlayback) {
         validateTimedPlayback(timedPlayback);
         return timedPlaybackRepository.save(timedPlayback);

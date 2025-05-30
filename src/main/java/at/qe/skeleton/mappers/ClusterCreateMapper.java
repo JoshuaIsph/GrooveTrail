@@ -1,16 +1,11 @@
 package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.stereotype.Service;
-
-import java.util.HashSet;
-import java.util.Set;
-import java.util.stream.Collectors;
 
 @Service
 public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO> {
@@ -19,7 +14,8 @@ public class ClusterCreateMapper implements DTOMapper<Cluster, ClusterCreateDTO>
     private final NetService netService;
     private final PlaylistService playlistService;
 
-    public ClusterCreateMapper(RaspberryService raspberryService, NetService netService, PlaylistService playlistService) {
+    public ClusterCreateMapper(RaspberryService raspberryService, NetService netService,
+            PlaylistService playlistService) {
         this.raspberryService = raspberryService;
         this.netService = netService;
         this.playlistService = playlistService;

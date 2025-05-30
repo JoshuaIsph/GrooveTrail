@@ -50,11 +50,27 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 							<CardContent>
 								<div className="flex justify-between">
 									<div>
-										<h3 className="font-medium">{room.name}</h3>
+										<h3 className="font-medium">
+											{room.id}: {room.name}
+										</h3>
 										<p className="text-sm text-muted-foreground">{room.description}</p>
 										<div className="mt-2 space-y-1 text-xs text-muted-foreground">
-											{room.modeConfig?.eco && <div>Eco Mode: On</div>}
-											{room.modeConfig?.nightMode && <div>Night Mode: On</div>}
+											{room.modeConfig && (
+												<div>
+													Eco Mode:{' '}
+													{room.modeConfig.eco === true ? 'On' : room.modeConfig.eco === false ? 'Off' : 'Inherited'}
+												</div>
+											)}
+											{room.modeConfig && (
+												<div>
+													Night Mode:{' '}
+													{room.modeConfig.nightMode === true
+														? 'On'
+														: room.modeConfig.nightMode === false
+															? 'Off'
+															: 'Inherited'}
+												</div>
+											)}
 											{room.modeConfig?.assignedTimedPlaybacks &&
 												room.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
 													<div>Playbacks: {room.modeConfig.assignedTimedPlaybacks.length}</div>
@@ -104,6 +120,7 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 				<Table className="min-w-[600px]">
 					<TableHeader className="border-b">
 						<TableRow>
+							<TableHead>ID</TableHead>
 							<TableHead>Name</TableHead>
 							<TableHead>Mode Config</TableHead>
 							<TableHead className="text-right">Actions</TableHead>
@@ -115,14 +132,29 @@ export function RoomsList({ rooms, contextNetId, onEditRoom, onDeleteRoom }: TRo
 							return (
 								<Fragment key={room.id}>
 									<TableRow>
+										<TableCell>{room.id}</TableCell>
 										<TableCell className="flex flex-col gap-1">
 											<div>{room.name}</div>
 											<div className="text-sm text-muted-foreground">{room.description}</div>
 										</TableCell>
 										<TableCell>
 											<div className="flex flex-col gap-1 text-xs text-muted-foreground">
-												{room.modeConfig?.eco && <div>Eco Mode: On</div>}
-												{room.modeConfig?.nightMode && <div>Night Mode: On</div>}
+												{room.modeConfig && (
+													<div>
+														Eco Mode:{' '}
+														{room.modeConfig.eco === true ? 'On' : room.modeConfig.eco === false ? 'Off' : 'Inherited'}
+													</div>
+												)}
+												{room.modeConfig && (
+													<div>
+														Night Mode:{' '}
+														{room.modeConfig.nightMode === true
+															? 'On'
+															: room.modeConfig.nightMode === false
+																? 'Off'
+																: 'Inherited'}
+													</div>
+												)}
 												{room.modeConfig?.assignedTimedPlaybacks &&
 													room.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
 														<div>Playbacks: {room.modeConfig.assignedTimedPlaybacks.length}</div>

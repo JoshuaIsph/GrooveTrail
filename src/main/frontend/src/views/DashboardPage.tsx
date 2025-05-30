@@ -3,7 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUser } from '@/Contexts';
 
 export function DashboardPage() {
-	const { getCurrentUser, isNetAdmin } = useUser();
+	const { getCurrentUser, isNetAdmin, isSysAdmin } = useUser();
 	const user = getCurrentUser();
 
 	return (
@@ -11,6 +11,7 @@ export function DashboardPage() {
 			<Header
 				user={user}
 				isNetAdmin={isNetAdmin()}
+				isSysAdmin={isSysAdmin()}
 			/>
 
 			<main className="container mx-auto px-4 py-6 sm:px-6 lg:px-8">

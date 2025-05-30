@@ -1,7 +1,6 @@
 package at.qe.skeleton.controllers;
 
 import at.qe.skeleton.dtos.*;
-import at.qe.skeleton.exceptions.*;
 import at.qe.skeleton.mappers.*;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.services.*;
@@ -9,6 +8,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,6 +21,7 @@ import java.util.List;
 @RestController
 @RequestMapping("/api/nets")
 public class NetController {
+    private static final Logger logger = LoggerFactory.getLogger(NetController.class);
 
     private final NetService netService;
     private final NetMapper netMapper;
@@ -45,9 +47,11 @@ public class NetController {
     @ApiResponse(responseCode = "200", description = "All nets returned.")
     @GetMapping
     public ResponseEntity<List<NetDTO>> getAllNets() {
+        logger.info("GET all nets");
         List<NetDTO> response = netService.getAllNets().stream()
                 .map(netMapper::mapTo)
                 .toList();
+        logger.debug("Found {} nets", response.size());
         return ResponseEntity.ok(response);
     }
 
@@ -56,7 +60,9 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "No net found.")
     @GetMapping("/{id}")
     public ResponseEntity<NetDTO> getNetById(@PathVariable Long id) {
+        logger.info("GET net with id: {}", id);
         Net net = netService.getNet(id);
+        logger.debug("Found net with id: {}", id);
         return ResponseEntity.ok(netMapper.mapTo(net));
     }
 
@@ -65,7 +71,9 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "No net found.")
     @GetMapping("/{id}/members")
     public ResponseEntity<NetWithMembersDTO> getMembersOfNetById(@PathVariable Long id) {
+        logger.info("GET members of net with id: {}", id);
         Net net = netService.getNet(id);
+        logger.debug("Found members of net with id: {}", id);
         return ResponseEntity.ok(netMapper.mapToWithMembers(net));
     }
 
@@ -74,8 +82,10 @@ public class NetController {
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @PostMapping
     public ResponseEntity<NetDTO> createNet(@RequestBody @Valid NetCreateDTO dto) {
+        logger.info("POST create new net with name: {}", dto.name());
         Net net = netCreateMapper.mapFrom(dto);
         net = netService.saveNet(net);
+        logger.debug("Created net with id: {}", net.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(netMapper.mapTo(net));
     }
 
@@ -85,8 +95,10 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @PutMapping("/{id}")
     public ResponseEntity<NetDTO> updateNet(@PathVariable Long id, @RequestBody @Valid NetDTO dto) {
+        logger.info("PUT update net with id: {}", id);
         Net net = netMapper.mapFrom(dto);
         Net updated = netService.updateNet(id, net);
+        logger.debug("Updated net with id: {}", id);
         return ResponseEntity.ok(netMapper.mapTo(updated));
     }
 
@@ -96,8 +108,10 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @PostMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
     public ResponseEntity<NetDTO> assignTimedPlaybackToNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
+        logger.info("POST assign timed playback {} to net {}", timedPlaybackId, netId);
         Long configId = netService.getNet(netId).getModeConfig().getId();
         modeConfigService.assignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
+        logger.debug("Assigned timed playback {} to net {}", timedPlaybackId, netId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }
 
@@ -107,8 +121,10 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @DeleteMapping("/{netId}/timedPlaybacks/{timedPlaybackId}")
     public ResponseEntity<NetDTO> unassignTimedPlaybackFromNet(@PathVariable Long netId, @PathVariable Long timedPlaybackId) {
+        logger.info("DELETE unassign timed playback {} from net {}", timedPlaybackId, netId);
         Long configId = netService.getNet(netId).getModeConfig().getId();
         modeConfigService.unassignTimedPlayback(configId, timedPlaybackService.getTimedPlayback(timedPlaybackId));
+        logger.debug("Unassigned timed playback {} from net {}", timedPlaybackId, netId);
         return ResponseEntity.ok(netMapper.mapTo(netService.getNet(netId)));
     }
 
@@ -118,7 +134,9 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @PostMapping("/{netId}/members/{userId}")
     public ResponseEntity<NetWithMembersDTO> addMemberToNet(@PathVariable Long netId, @PathVariable Long userId) {
+        logger.info("POST add member {} to net {}", userId, netId);
         Net updated = netService.addMemberToNet(netId, userId);
+        logger.debug("Added member {} to net {}", userId, netId);
         return ResponseEntity.ok(netMapper.mapToWithMembers(updated));
     }
 
@@ -128,7 +146,9 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "Net not found.")
     @DeleteMapping("/{netId}/members/{userId}")
     public ResponseEntity<NetWithMembersDTO> removeMemberFromNet(@PathVariable Long netId, @PathVariable Long userId) {
+        logger.info("DELETE remove member {} from net {}", userId, netId);
         Net updated = netService.removeMemberFromNet(netId, userId);
+        logger.debug("Removed member {} from net {}", userId, netId);
         return ResponseEntity.ok(netMapper.mapToWithMembers(updated));
     }
 
@@ -137,17 +157,10 @@ public class NetController {
     @ApiResponse(responseCode = "404", description = "No net found.")
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteNet(@PathVariable Long id) {
+        logger.info("DELETE net with id: {}", id);
         netService.deleteNet(id);
+        logger.debug("Deleted net with id: {}", id);
         return ResponseEntity.noContent().build();
     }
 
-    @ExceptionHandler(InvalidEntityException.class)
-    public ResponseEntity<String> handleInvalidEntityException(InvalidEntityException ex) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ex.getMessage());
-    }
-
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<String> handleEntityNotFoundException(EntityNotFoundException ex) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(ex.getMessage());
-    }
 }

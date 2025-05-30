@@ -175,9 +175,31 @@ export function ClustersList({
 						>
 							<CardContent>
 								<div className="flex justify-between">
-									<div className="space-y-1">
-										<h3 className="font-medium">{cluster.name}</h3>
+									<div>
+										<h3 className="mb-1 font-medium">{cluster.name}</h3>
 										<div className="text-sm text-muted-foreground">Default: {cluster.defaultPlaylist?.name ?? '—'}</div>
+										<div className="mt-4 space-y-1 text-xs text-muted-foreground">
+											{cluster.modeConfig && (
+												<div>
+													Eco Mode:{' '}
+													{cluster.modeConfig.eco === true
+														? 'On'
+														: cluster.modeConfig.eco === false
+															? 'Off'
+															: 'Inherited'}
+												</div>
+											)}
+											{cluster.modeConfig && (
+												<div>
+													Night Mode:{' '}
+													{cluster.modeConfig.nightMode === true
+														? 'On'
+														: cluster.modeConfig.nightMode === false
+															? 'Off'
+															: 'Inherited'}
+												</div>
+											)}
+										</div>
 									</div>
 									<div className="flex flex-col space-y-2">
 										<Button
@@ -259,8 +281,26 @@ export function ClustersList({
 										<TableCell>{cluster.defaultPlaylist?.name ?? '—'}</TableCell>
 										<TableCell>
 											<div className="flex flex-col gap-1 text-xs">
-												{cluster.modeConfig?.eco && <div>Eco Mode: On</div>}
-												{cluster.modeConfig?.nightMode && <div>Night Mode: On</div>}
+												{cluster.modeConfig && (
+													<div>
+														Eco Mode:{' '}
+														{cluster.modeConfig.eco === true
+															? 'On'
+															: cluster.modeConfig.eco === false
+																? 'Off'
+																: 'Inherited'}
+													</div>
+												)}
+												{cluster.modeConfig && (
+													<div>
+														Night Mode:{' '}
+														{cluster.modeConfig.nightMode === true
+															? 'On'
+															: cluster.modeConfig.nightMode === false
+																? 'Off'
+																: 'Inherited'}
+													</div>
+												)}
 												{cluster.modeConfig?.assignedTimedPlaybacks &&
 													cluster.modeConfig?.assignedTimedPlaybacks?.length > 0 && (
 														<div>Playbacks: {cluster.modeConfig.assignedTimedPlaybacks.length}</div>

@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class PlaylistService {
@@ -24,7 +23,8 @@ public class PlaylistService {
     private final ClusterService clusterService;
 
     public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository,
-                           SongRepository songRepository, RaspberryService raspberryService, NotificationService notificationService, ClusterService clusterService) {
+            SongRepository songRepository, RaspberryService raspberryService, NotificationService notificationService,
+            ClusterService clusterService) {
         this.userxService = userxService;
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
@@ -88,7 +88,7 @@ public class PlaylistService {
     /**
      * update a playlist
      *
-     * @param id       the playlist ID to update
+     * @param id      the playlist ID to update
      * @param updated the updated playlist data. The playlist must not be null.
      * @return the saved playlist
      */
@@ -133,7 +133,8 @@ public class PlaylistService {
             playlist.getSongs().add(song);
         }
 
-        notificationService.notifyPlaylistChange(playlistId, "/addSong/" + songId, clusterService.getClustersByPlaylistId(playlistId));
+        notificationService.notifyPlaylistChange(playlistId, "/addSong/" + songId,
+                clusterService.getClustersByPlaylistId(playlistId));
 
         return playlistRepository.save(playlist);
     }
@@ -142,7 +143,8 @@ public class PlaylistService {
      * Remove a song from a playlist
      *
      * @param playlistId the playlist ID
-     * @param songId     the song ID to remove from the playlist. The song must exist and be in the playlist to be removed.
+     * @param songId     the song ID to remove from the playlist. The song must
+     *                   exist and be in the playlist to be removed.
      * @return the saved playlist
      */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
@@ -155,14 +157,16 @@ public class PlaylistService {
                 .orElseThrow(() -> new EntityNotFoundException("Target song with ID " + songId + " not found"));
 
         if (!playlist.getSongs().contains(song)) {
-            throw new EntityNotFoundException("Target song with ID " + songId + " not in playlist with ID " + playlistId);
+            throw new EntityNotFoundException(
+                    "Target song with ID " + songId + " not in playlist with ID " + playlistId);
         }
 
         playlist.getSongs().remove(song);
         song.setPlaylist(null);
         songRepository.save(song);
 
-        notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId, clusterService.getClustersByPlaylistId(playlistId));
+        notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId,
+                clusterService.getClustersByPlaylistId(playlistId));
 
         return playlistRepository.save(playlist);
     }
@@ -178,7 +182,8 @@ public class PlaylistService {
                 .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + id + " not found"));
 
         checkOwner(playlist);
-        notificationService.notifyPlaylistChange(id, "/delete", clusterService.getClustersByPlaylistId(playlist.getId()));
+        notificationService.notifyPlaylistChange(id, "/delete",
+                clusterService.getClustersByPlaylistId(playlist.getId()));
         playlistRepository.delete(playlist);
     }
 
@@ -199,7 +204,8 @@ public class PlaylistService {
     /**
      * Check if the authenticated user has access to the given playlist.
      *
-     * @param playlist the playlist to check. If the playlist is private or draft, the authenticated user must be the owner.
+     * @param playlist the playlist to check. If the playlist is private or draft,
+     *                 the authenticated user must be the owner.
      */
     private void checkAccess(Playlist playlist) {
         if (playlist.getState() == State.PRIVATE || playlist.getState() == State.DRAFT) {

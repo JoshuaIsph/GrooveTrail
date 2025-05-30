@@ -2,7 +2,6 @@ package at.qe.skeleton.model;
 
 import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
-import java.util.List;
 import java.util.Objects;
 import java.io.Serializable;
 import java.util.Set;

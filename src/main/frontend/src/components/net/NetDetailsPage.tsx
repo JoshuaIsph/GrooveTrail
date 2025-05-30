@@ -15,6 +15,7 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from '@/components/ui';
+import { useUser } from '@/Contexts';
 import {
 	BuildingControllerApi,
 	ClusterControllerApi,
@@ -45,6 +46,7 @@ import { NetUDDialog } from './NetUDDialog';
 export function NetDetailsPage() {
 	const { id } = useParams();
 	const navigate = useNavigate();
+	const { isNetAdmin, isSysAdmin } = useUser();
 
 	const netControllerApi = useMemo(() => new NetControllerApi(), []);
 	const clusterControllerApi = useMemo(() => new ClusterControllerApi(), []);
@@ -271,6 +273,8 @@ export function NetDetailsPage() {
 			console.error('Error updating cluster:', error);
 		}
 	};
+	console.log('isSysAdmin', isSysAdmin());
+	console.log('isNetAdmin', isNetAdmin());
 
 	const handleDeleteCluster = async (clusterId: number) => {
 		try {
@@ -333,13 +337,15 @@ export function NetDetailsPage() {
 					{net.name}
 				</h2>
 				<div className="flex flex-row items-center gap-2">
-					<Button
-						onClick={() => setShowEditModal(true)}
-						variant="outline"
-					>
-						<PenLine />
-						Edit
-					</Button>
+					{isSysAdmin() && (
+						<Button
+							onClick={() => setShowEditModal(true)}
+							variant="outline"
+						>
+							<PenLine />
+							Edit
+						</Button>
+					)}
 					{/* <Button
 						onClick={() => setShowDeleteModal(true)}
 						variant="destructive"
@@ -432,20 +438,25 @@ export function NetDetailsPage() {
 						<Building className="h-4 w-4" />
 						Buildings
 					</TabsTrigger>
-					<TabsTrigger
-						value="clusters"
-						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-					>
-						<Cpu className="h-4 w-4" />
-						Clusters
-					</TabsTrigger>
-					<TabsTrigger
-						value="timedPlaybacks"
-						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-					>
-						<Clock className="h-4 w-4" />
-						Timed Playbacks
-					</TabsTrigger>
+					{isNetAdmin() && (
+						<>
+							<TabsTrigger
+								value="clusters"
+								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							>
+								<Cpu className="h-4 w-4" />
+								Clusters
+							</TabsTrigger>
+							<TabsTrigger
+								value="timedPlaybacks"
+								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							>
+								<Clock className="h-4 w-4" />
+								Timed Playbacks
+							</TabsTrigger>
+						</>
+					)}
+
 					<TabsTrigger
 						value="members"
 						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
@@ -453,13 +464,17 @@ export function NetDetailsPage() {
 						<Users className="h-4 w-4" />
 						Members
 					</TabsTrigger>
-					<TabsTrigger
-						value="settings"
-						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-					>
-						<Settings className="h-4 w-4" />
-						Mode Config
-					</TabsTrigger>
+					{isNetAdmin() && (
+						<>
+							<TabsTrigger
+								value="settings"
+								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							>
+								<Settings className="h-4 w-4" />
+								Mode Config
+							</TabsTrigger>
+						</>
+					)}
 				</TabsList>
 
 				<TabsContent
@@ -475,32 +490,36 @@ export function NetDetailsPage() {
 					/>
 				</TabsContent>
 
-				<TabsContent
-					value="clusters"
-					className="space-y-4"
-				>
-					<ClustersList
-						clusters={clusters}
-						netId={net.id!}
-						onAddCluster={handleAddCluster}
-						onUpdateCluster={handleUpdateCluster}
-						onDeleteCluster={handleDeleteCluster}
-						onMergeCluster={handleMergeClusters}
-						onSplitCluster={handleSplitCluster}
-					/>
-				</TabsContent>
+				{isNetAdmin() && (
+					<>
+						<TabsContent
+							value="clusters"
+							className="space-y-4"
+						>
+							<ClustersList
+								clusters={clusters}
+								netId={net.id!}
+								onAddCluster={handleAddCluster}
+								onUpdateCluster={handleUpdateCluster}
+								onDeleteCluster={handleDeleteCluster}
+								onMergeCluster={handleMergeClusters}
+								onSplitCluster={handleSplitCluster}
+							/>
+						</TabsContent>
 
-				<TabsContent
-					value="timedPlaybacks"
-					className="space-y-4"
-				>
-					<TimedPlaybacksList
-						timedPlaybacks={timedPlaybacks}
-						onAddTimedPlayback={handleAddTimedPlayback}
-						onUpdateTimedPlayback={handleUpdateTimedPlayback}
-						onDeleteTimedPlayback={handleDeleteTimedPlayback}
-					/>
-				</TabsContent>
+						<TabsContent
+							value="timedPlaybacks"
+							className="space-y-4"
+						>
+							<TimedPlaybacksList
+								timedPlaybacks={timedPlaybacks}
+								onAddTimedPlayback={handleAddTimedPlayback}
+								onUpdateTimedPlayback={handleUpdateTimedPlayback}
+								onDeleteTimedPlayback={handleDeleteTimedPlayback}
+							/>
+						</TabsContent>
+					</>
+				)}
 
 				<TabsContent
 					value="members"
@@ -513,22 +532,29 @@ export function NetDetailsPage() {
 					/>
 				</TabsContent>
 
-				<TabsContent value="settings">
-					<ModeConfigPanel
-						modeConfig={net.modeConfig ?? {}}
-						netId={net.id!}
-						onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
-						deferSave
-					/>
-				</TabsContent>
+				{isNetAdmin() && (
+					<>
+						<TabsContent value="settings">
+							<ModeConfigPanel
+								modeConfig={net.modeConfig ?? {}}
+								netId={net.id!}
+								onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
+								isInNet={true}
+								deferSave
+							/>
+						</TabsContent>
+					</>
+				)}
 			</Tabs>
 
-			<NetUDDialog
-				net={net}
-				isOpen={showEditModal}
-				onClose={() => setShowEditModal(false)}
-				editAction={editAction}
-			/>
+			{isSysAdmin() && (
+				<NetUDDialog
+					net={net}
+					isOpen={showEditModal}
+					onClose={() => setShowEditModal(false)}
+					editAction={editAction}
+				/>
+			)}
 
 			<NetDeleteDialog
 				net={net}

@@ -2,6 +2,7 @@ ALTER TABLE USERX ALTER COLUMN CREATE_USER_ID DROP NOT NULL;
 
 INSERT INTO USERX (ENABLED, FIRST_NAME, LAST_NAME, PASSWORD, USERNAME, CREATE_USER_ID, CREATE_DATE)
 VALUES
+    (TRUE, 'Raspberry', 'Admin', '{noop}passwd', 'raspi_admin', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Admin', 'Istrator', '{noop}passwd', 'admin', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Susi', 'Kaufgern', '{noop}passwd', 'user1', NULL, '2024-01-01 00:00:00'),
     (TRUE, 'Max', 'Mustermann', '{noop}passwd', 'user2', NULL, '2024-01-01 00:00:00'),
@@ -9,12 +10,15 @@ VALUES
     ON CONFLICT (USERNAME) DO NOTHING;
 
 WITH user_ids AS (
-    SELECT USERNAME, ID FROM USERX WHERE USERNAME IN ('admin', 'user1', 'user2', 'elvis')
+    SELECT USERNAME, ID FROM USERX WHERE USERNAME IN ('raspi_admin', 'admin', 'user1', 'user2', 'elvis')
 )
 
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES)
 SELECT ID, ROLE FROM (
                          VALUES
+                             ('raspi_admin', 'SYSTEM_ADMIN'),
+                             ('raspi_admin', 'NET_USER'),
+                             ('raspi_admin', 'NET_ADMIN'),
                              ('admin', 'SYSTEM_ADMIN'),
                              ('admin', 'NET_USER'),
                              ('user1', 'NET_ADMIN'),
@@ -84,10 +88,10 @@ VALUES  (300, '22:00:00', '08:00:00', false, false), -- net 1
         (300, '19:00:00', '07:00:00', true, true), -- cluster 2 Second Floor
         (null, '23:00:00', '07:00:00', false, false), -- cluster 3 Hallways
         (300, '21:00:00', '09:00:00', true, false), -- cluster 4 Lecture Rooms A-C
-        (null, null, null, false, false), -- room 1 Kitchen
-        (null, null, null, false, false), -- room 2 Living Room
-        (null, null, null, false, false), -- room 3 Hallway
-        (null, null, null, false, false); -- room 4 Mensa
+        (null, null, null, null, null), -- room 1 Kitchen
+        (null, null, null, null, null), -- room 2 Living Room
+        (null, null, null, null, null), -- room 3 Hallway
+        (null, null, null, null, null); -- room 4 Mensa
 
 UPDATE mode_config SET parent_id = 1 WHERE id = 3;
 UPDATE mode_config SET parent_id = 1 WHERE id = 4;
@@ -141,7 +145,7 @@ ON CONFLICT (ID) DO NOTHING;
 
 
 INSERT INTO raspberry (address, cluster_id)
-VALUES ('192.168.8.31', 1),
+VALUES ('192.168.8.20', 1),
        ('192.168.0.2', 1),
        ('192.168.1.22', 2),
        ('192.168.1.28', 4)
@@ -151,3 +155,9 @@ INSERT INTO sensor_station (mac_address, raspberry_id, room_id)
 VALUES  ('33:ff:a3:12:f4:a1', 1, 1),
         ('33:ff:a3:12:f4:a2', 2, 2),
         ('33:ff:a3:12:f4:a3', 4, 3);
+
+-- Add predefined users to nets
+INSERT INTO net_user_roles (net_id, user_id)
+VALUES (1,2),
+       (2,2)
+ON CONFLICT DO NOTHING;

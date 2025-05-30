@@ -5,12 +5,9 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
-import org.springframework.http.*;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.HttpClientErrorException;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
@@ -21,7 +18,7 @@ import java.util.Optional;
  * Provides methods for CRUD operations and validations.
  */
 @Service
-@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+@PreAuthorize("hasAnyAuthority('NET_ADMIN')")
 @Scope("application")
 @Transactional
 public class RaspberryService {

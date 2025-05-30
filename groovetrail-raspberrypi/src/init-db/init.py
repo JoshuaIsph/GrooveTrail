@@ -6,6 +6,7 @@ import requests
 import time
 import sys
 import logging
+from flask import Flask, jsonify
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import SQLAlchemyError
@@ -137,13 +138,15 @@ def handle_playlist_sync(session, playlist_data, default=False):
 def handle_room_config(session, room_data):
     room_id = room_data["id"]
     room_name = room_data.get("name", f"Room {room_id}")
+    sensor_station_address = room_data.get("sensorStationMacAddress")
 
     room = session.get(Room, room_id)
     if not room:
-        room = Room(id=room_id, name=room_name)
+        room = Room(id=room_id, name=room_name, sensor_station_address=sensor_station_address)
         session.add(room)
     else:
         room.name = room_name
+        room.sensor_station_address = sensor_station_address
 
     mode_config = room_data.get("modeConfig", {})
     if not mode_config:
@@ -230,7 +233,7 @@ def initialize_app(retry_delay=10, max_retries=5, sync_interval=300):
         if not data:
             print("No data fetched after retries. Proceeding with periodic syncs anyway.")
 
-        # Periodic sync every `sync_interval` seconds (5 minutes)
+        # Periodic sync every sync_interval seconds (5 minutes)
         while True:
             print("Waiting for 5 minutes before next sync...")
             time.sleep(sync_interval)

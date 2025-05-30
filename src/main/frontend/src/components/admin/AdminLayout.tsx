@@ -1,11 +1,14 @@
 'use client';
 
+import { useUser } from '@/Contexts';
 import { cn } from '@/lib/utils';
 import { DashboardRoute } from '@/routes';
 import { ArrowLeft, Network, Shield, Users } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 
 export default function AdminLayout() {
+	const { isSysAdmin } = useUser();
+
 	return (
 		<div className="space-y-6">
 			<div className="flex items-center gap-2">
@@ -32,18 +35,20 @@ export default function AdminLayout() {
 					<Network className="mr-1 inline-block h-4 w-4" />
 					Networks
 				</NavLink>
-				<NavLink
-					to="/admin/users"
-					className={({ isActive }) =>
-						cn(
-							'pb-2 text-sm font-medium transition-colors hover:text-primary',
-							isActive ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground'
-						)
-					}
-				>
-					<Users className="mr-1 inline-block h-4 w-4" />
-					Users
-				</NavLink>
+				{isSysAdmin() && (
+					<NavLink
+						to="/admin/users"
+						className={({ isActive }) =>
+							cn(
+								'pb-2 text-sm font-medium transition-colors hover:text-primary',
+								isActive ? 'border-b-2 border-primary text-primary' : 'text-muted-foreground'
+							)
+						}
+					>
+						<Users className="mr-1 inline-block h-4 w-4" />
+						Users
+					</NavLink>
+				)}
 			</div>
 
 			<Outlet />

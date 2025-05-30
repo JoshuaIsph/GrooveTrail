@@ -68,7 +68,7 @@ public class SongControllerUnitTest {
         Long songId = 999L;
         Mockito.when(songService.loadSong(songId)).thenReturn(Optional.empty());
 
-        mockMvc.perform(MockMvcRequestBuilders.get("/api/song/{id}/file", songId)
+        mockMvc.perform(MockMvcRequestBuilders.get("/api/songs/{id}/file", songId)
                         .contentType("audio/mpeg"))
                 .andExpect(status().isNotFound());
     }

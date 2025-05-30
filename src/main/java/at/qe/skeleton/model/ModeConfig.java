@@ -23,9 +23,9 @@ public class ModeConfig {
 
     private LocalTime nightEndTime;
 
-    private boolean isEco;
+    private Boolean isEco;
 
-    private boolean isNightMode;
+    private Boolean isNightMode;
 
     @OneToMany
     private List<TimedPlayback> assignedTimedPlaybacks;
@@ -46,19 +46,19 @@ public class ModeConfig {
         this.ecoTimeout = ecoTimeout;
     }
 
-    public boolean isEco() {
+    public Boolean isEco() {
         return isEco;
     }
 
-    public void setEco(boolean eco) {
+    public void setEco(Boolean eco) {
         isEco = eco;
     }
 
-    public boolean isNightMode() {
+    public Boolean isNightMode() {
         return isNightMode;
     }
 
-    public void setNightMode(boolean nightMode) {
+    public void setNightMode(Boolean nightMode) {
         isNightMode = nightMode;
     }
 

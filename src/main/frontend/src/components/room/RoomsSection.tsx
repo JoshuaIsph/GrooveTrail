@@ -9,7 +9,7 @@ import {
 	type RoomDTO,
 } from '@/generated-skeleton-api';
 import { Plus } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { RoomDeleteDialog } from './RoomDeleteDialog';
 import { RoomDialog } from './RoomDialog';
 import { RoomsList } from './RoomsList';
@@ -30,9 +30,23 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 	const [selectedRoom, setSelectedRoom] = useState<RoomDTO | null>(null);
 	const [isLoading, setIsLoading] = useState(false);
 
+	const fetchRooms = useCallback(async () => {
+		if (!building.id) return;
+
+		setIsLoading(true);
+		try {
+			const res = await buildingControllerApi.getRoomsByBuilding({ id: building?.id });
+			setRooms(res.data);
+		} catch (e) {
+			console.error(e);
+		} finally {
+			setIsLoading(false);
+		}
+	}, [building, buildingControllerApi]);
+
 	useEffect(() => {
-		setRooms(building.rooms ?? []);
-	}, [building]);
+		void fetchRooms();
+	}, [fetchRooms]);
 
 	const handleAddRoom = async (room: RoomCreateDTO) => {
 		if (!building.id) return;
@@ -83,6 +97,14 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 			setIsLoading(false);
 		}
 	};
+
+	if (isLoading) {
+		return (
+			<div className="flex h-full items-center justify-center">
+				<p className="text-muted-foreground">Loading Rooms...</p>
+			</div>
+		);
+	}
 
 	return (
 		<>

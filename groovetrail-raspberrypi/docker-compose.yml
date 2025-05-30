@@ -29,6 +29,7 @@ services:
       - playback
       - postgres-db
     environment:
+      - TZ=Europe/Vienna
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - LOG_TO_FILE=${LOG_TO_FILE}
       - WEBSERVER_URL=${WEBSERVER_URL}
@@ -100,6 +101,7 @@ services:
       - ./conf:/app/conf
       - logs:/var/log/groovetrail
       - ./media/music:/app/music
+    
     #ports:
     #  - "5001:5001"  # Optional but useful for testing
 
