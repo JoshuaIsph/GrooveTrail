@@ -9,6 +9,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.time.format.DateTimeParseException;
 import java.util.HashMap;
@@ -155,5 +156,39 @@ public class GlobalExceptionHandler {
         );
 
         return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    /**
+     * Handle Spring's ResponseStatusException
+     */
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<CustomErrorResponse> handleResponseStatusException(
+            ResponseStatusException ex, WebRequest request) {
+        logger.warn("Response status exception: {}", ex.getMessage());
+
+        CustomErrorResponse errorResponse = new CustomErrorResponse(
+                ex.getStatusCode().value(),
+                ex.getReason(),
+                request.getDescription(false)
+        );
+
+        return new ResponseEntity<>(errorResponse, ex.getStatusCode());
+    }
+
+    /**
+     * Handle Spring Security's AccessDeniedException
+     */
+    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+    public ResponseEntity<CustomErrorResponse> handleSecurityAccessDeniedException(
+            org.springframework.security.access.AccessDeniedException ex, WebRequest request) {
+        logger.warn("Security access denied: {}", ex.getMessage());
+
+        CustomErrorResponse errorResponse = new CustomErrorResponse(
+                HttpStatus.FORBIDDEN.value(),
+                "Access denied: " + ex.getMessage(),
+                request.getDescription(false)
+        );
+
+        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
     }
 }
