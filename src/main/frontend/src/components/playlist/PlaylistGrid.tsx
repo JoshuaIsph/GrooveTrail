@@ -10,6 +10,7 @@ import {
 	type NetDTO,
 } from '@/generated-skeleton-api';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { NetClusterSelectionDialog, TSelection } from './NetClusterSelectionDialog';
 import { PlaylistCard } from './PlaylistCard';
 import { PlaylistCreateDialog } from './PlaylistCreateDialog';
@@ -35,6 +36,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 	const [showEditDialog, setShowEditDialog] = useState(false);
 	const [showEditSongsDialog, setShowEditSongsDialog] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [loading, setLoading] = useState(false);
 
 	useEffect(() => {
 		async function loadAll() {
@@ -45,6 +47,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 				setClusters(clustersRes.data);
 			} catch (e) {
 				console.error('Error loading nets/clusters', e);
+				toast.error('Error loading nets and clusters');
 			}
 		}
 		void loadAll();
@@ -73,32 +76,39 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 		setShowEditDialog(false);
 		setShowEditSongsDialog(false);
 		setShowDeleteDialog(false);
+		setLoading(false);
 	};
 
 	const handleStart = async (sel: TSelection) => {
 		if (!selectedPlaylist?.id) return;
 		const { type, id } = sel;
 		try {
+			setLoading(true);
 			if (type === 'net') {
 				await playbackApi.startNetPlayback({ id, playlistId: selectedPlaylist.id });
 			} else {
 				await playbackApi.startClusterPlayback({ id, playlistId: selectedPlaylist.id });
 			}
+			toast.success(`Playback started on ${type} with ID ${id}`);
 		} catch (e) {
 			console.error('Error starting playback', e);
+			toast.error('Error starting playback');
 		} finally {
-			setShowSelectDialog(false);
+			handleCloseAll();
 		}
 	};
 
 	const editAction = async (pl: PlaylistDTO) => {
 		if (!pl.id) return;
 		try {
+			setLoading(true);
 			const res = await playlistControllerApi.updatePlaylist({ id: pl.id, playlistDTO: pl });
 			const updatedPlaylists = playlists.map((p) => (p.id === pl.id ? res.data : p));
 			setPlaylists(updatedPlaylists);
+			toast.success('Playlist updated successfully');
 		} catch (e) {
 			console.error('Error saving playlist', e);
+			toast.error('Error saving playlist');
 		} finally {
 			handleCloseAll();
 		}
@@ -106,11 +116,14 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 	const deleteAction = async () => {
 		if (!selectedPlaylist?.id) return;
 		try {
+			setLoading(true);
 			await playlistControllerApi.deletePlaylist({ id: selectedPlaylist.id });
 			const updatedPlaylists = playlists.filter((p) => p.id !== selectedPlaylist.id);
 			setPlaylists(updatedPlaylists);
+			toast.success('Playlist deleted successfully');
 		} catch (e) {
 			console.error('Error deleting playlist', e);
+			toast.error('Error deleting playlist');
 		} finally {
 			handleCloseAll();
 		}
@@ -123,6 +136,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 			setPlaylists(updatedPlaylists);
 		} catch (e) {
 			console.error('Error adding song', e);
+			toast.error('Error adding song to playlist');
 		}
 	};
 	const removeSongAction = async (playlistId: number, songId: number) => {
@@ -133,6 +147,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 			setPlaylists(updatedPlaylists);
 		} catch (e) {
 			console.error('Error removing song', e);
+			toast.error('Error removing song from playlist');
 		}
 	};
 
@@ -168,6 +183,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 						nets={nets}
 						clusters={clusters}
 						onSelect={(sel) => void handleStart(sel)}
+						isLoading={loading}
 					/>
 
 					<PlaylistCreateDialog
@@ -175,6 +191,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 						isOpen={showEditDialog}
 						editAction={editAction}
 						onClose={handleCloseAll}
+						isLoading={loading}
 					/>
 
 					<PlaylistEditSongsDialog
@@ -190,6 +207,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 						isOpen={showDeleteDialog}
 						deleteAction={deleteAction}
 						onClose={handleCloseAll}
+						isLoading={loading}
 					/>
 				</>
 			)}

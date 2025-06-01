@@ -2,6 +2,7 @@ import { useUser } from '@/Contexts';
 import { NetControllerApi, NetCreateDTO, NetDTO } from '@/generated-skeleton-api';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '../ui';
 import { NetCrumb } from './NetCrumb';
 import { NetUDDialog } from './NetUDDialog';
@@ -12,6 +13,7 @@ export function NetsPage() {
 
 	const [nets, setNets] = useState<NetDTO[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [dialogLoading, setDialogLoading] = useState(false);
 	const [showCreateModal, setShowCreateModal] = useState(false);
 
 	const reloadNets = useCallback(async () => {
@@ -21,6 +23,7 @@ export function NetsPage() {
 			setNets(res.data);
 		} catch (error: any) {
 			console.error('Error fetching nets:', error);
+			toast.error('Error fetching nets');
 		} finally {
 			setLoading(false);
 		}
@@ -32,11 +35,16 @@ export function NetsPage() {
 
 	const createAction = async (newNet: NetCreateDTO) => {
 		try {
+			setDialogLoading(true);
 			await netControllerApi.createNet({ netCreateDTO: newNet });
 			setShowCreateModal(false);
 			await reloadNets();
+			toast.success('Net created successfully');
 		} catch (error) {
 			console.error('Error saving net:', error);
+			toast.error('Error saving net');
+		} finally {
+			setDialogLoading(false);
 		}
 	};
 
@@ -83,6 +91,7 @@ export function NetsPage() {
 				isOpen={showCreateModal}
 				onClose={() => setShowCreateModal(false)}
 				createAction={createAction}
+				isLoading={dialogLoading}
 			/>
 		</>
 	);

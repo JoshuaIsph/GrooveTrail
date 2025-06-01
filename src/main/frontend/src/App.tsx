@@ -9,11 +9,16 @@ import { UserxRole } from '@/generated-skeleton-api';
 import { AdminRoute, DashboardRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from '@/routes';
 import React, { Suspense } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Toaster } from 'sonner';
 
 const App: React.FC = () => {
 	return (
 		// Wrap the application in the UserProvider, which allows to access the authenticated user
 		<UserProvider>
+			<Toaster
+				richColors
+				closeButton
+			/>
 			<Suspense fallback={<div>Loading...</div>}>
 				<BrowserRouter>
 					<Routes>

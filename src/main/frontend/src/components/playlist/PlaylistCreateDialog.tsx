@@ -30,9 +30,17 @@ type TPlaylistEditProps = {
 	playlist?: PlaylistDTO;
 	createAction?: (newPlaylist: PlaylistCreateDTO) => Promise<void>;
 	editAction?: (playlist: PlaylistDTO) => Promise<void>;
+	isLoading?: boolean;
 };
 
-export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, editAction }: TPlaylistEditProps) {
+export function PlaylistCreateDialog({
+	isOpen,
+	onClose,
+	playlist,
+	createAction,
+	editAction,
+	isLoading = false,
+}: TPlaylistEditProps) {
 	const [isEditMode] = useState(!!playlist);
 
 	const [name, setName] = useState(playlist?.name ?? '');
@@ -130,10 +138,10 @@ export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, 
 							onClick={() => {
 								void createAction({ name, description, state });
 							}}
-							disabled={!isFormValid}
+							disabled={!isFormValid || isLoading}
 						>
 							<Check />
-							Create
+							{isLoading ? 'Creating...' : 'Create'}
 						</Button>
 					)}
 					{editAction && (
@@ -146,10 +154,10 @@ export function PlaylistCreateDialog({ isOpen, onClose, playlist, createAction, 
 									state,
 								} as PlaylistDTO);
 							}}
-							disabled={!isFormValid}
+							disabled={!isFormValid || isLoading}
 						>
 							<Check />
-							Save
+							{isLoading ? 'Saving...' : 'Save'}
 						</Button>
 					)}
 				</DialogFooter>

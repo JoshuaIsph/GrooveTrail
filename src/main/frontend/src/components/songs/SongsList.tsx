@@ -4,6 +4,7 @@ import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlaylistDTO, SongControllerApi, SongDTO } from '@/generated-skeleton-api';
 import { Check, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 type TPlaylistGridProps = {
 	playlist: PlaylistDTO;
@@ -32,6 +33,7 @@ export function SongsList({ playlist, addSongAction, removeSongAction }: TPlayli
 			setAllSongs(res.data);
 		} catch (error: any) {
 			console.error('Error fetching songs:', error);
+			toast.error('Error fetching songs');
 		} finally {
 			setIsLoading(false);
 		}

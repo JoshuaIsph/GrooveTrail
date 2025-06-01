@@ -15,6 +15,7 @@ import { PlaylistControllerApi, PlaylistDTO, TimedPlaybackCreateDTO, TimedPlayba
 import { formatDuration } from '@/utilities';
 import { PenLine, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { TimedPlaybackDeleteDialog } from './TimedPlaybackDeleteDialog';
 import { TimedPlaybackDialog } from './TimedPlaybackDialog';
 
@@ -45,7 +46,10 @@ export function TimedPlaybacksList({
 		playlistControllerApi
 			.getAllPlaylists()
 			.then((res) => setPlaylists(res.data))
-			.catch(console.error)
+			.catch((error) => {
+				console.error('Error loading playlists:', error);
+				toast.error('Error loading playlists');
+			})
 			.finally(() => setIsLoading(false));
 	}, [playlistControllerApi]);
 
@@ -55,10 +59,10 @@ export function TimedPlaybacksList({
 		setIsLoading(true);
 		try {
 			await onAddTimedPlayback(data);
-			setShowAdd(false);
 		} catch (error) {
 			console.error('Error adding building:', error);
 		} finally {
+			setShowAdd(false);
 			setIsLoading(false);
 		}
 	};
@@ -67,10 +71,11 @@ export function TimedPlaybacksList({
 		setIsLoading(true);
 		try {
 			await onUpdateTimedPlayback(data);
-			setShowEdit(false);
 		} catch (error) {
 			console.error('Error updating building:', error);
+			toast.error('Error updating timed playback');
 		} finally {
+			setShowEdit(false);
 			setIsLoading(false);
 		}
 	};
@@ -80,10 +85,11 @@ export function TimedPlaybacksList({
 		setIsLoading(true);
 		try {
 			await onDeleteTimedPlayback(selected.id);
-			setShowDelete(false);
 		} catch (error) {
 			console.error('Error deleting timed playback:', error);
+			toast.error('Error deleting timed playback');
 		} finally {
+			setShowDelete(false);
 			setIsLoading(false);
 		}
 	};

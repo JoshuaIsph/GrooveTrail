@@ -49,7 +49,7 @@ export function RaspberryDeleteDialog({
 						className="bg-destructive text-destructive-foreground"
 						disabled={isLoading}
 					>
-						<Trash2 /> Delete
+						<Trash2 /> {isLoading ? 'Deleting...' : 'Delete'}
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>
