@@ -16,9 +16,16 @@ type TDeleteConfirmationModalProps = {
 	isOpen: boolean;
 	onClose: () => void;
 	deleteAction: () => Promise<void>;
+	isLoading?: boolean;
 };
 
-export default function NetDeleteDialog({ net, isOpen, onClose, deleteAction }: TDeleteConfirmationModalProps) {
+export default function NetDeleteDialog({
+	net,
+	isOpen,
+	onClose,
+	deleteAction,
+	isLoading = false,
+}: TDeleteConfirmationModalProps) {
 	return (
 		<AlertDialog
 			open={isOpen}
@@ -43,7 +50,7 @@ export default function NetDeleteDialog({ net, isOpen, onClose, deleteAction }: 
 						className="bg-destructive text-destructive-foreground"
 					>
 						<Trash2 />
-						Delete
+						{isLoading ? 'Deleting...' : 'Delete'}
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

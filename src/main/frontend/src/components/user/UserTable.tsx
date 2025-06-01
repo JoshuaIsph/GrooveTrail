@@ -19,6 +19,7 @@ import { AdminControllerApi, UserxCreateDTO, UserxDTO, UserxRole } from '@/gener
 import { createUserxRoleArrayFromStrings } from '@/utilities';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import { ChevronDown, Plus } from 'lucide-react';
+import { toast } from 'sonner';
 
 const allRoles = Object.values(UserxRole);
 
@@ -37,10 +38,10 @@ export const UserTable = () => {
 				const userxData = await adminControllerApi.getAllUsers({
 					withCredentials: true,
 				});
-				console.log('Users:', userxData);
 				setUsers(userxData.data);
 			} catch (error: any) {
 				console.error('Error fetching users:', error);
+				toast.error('Error fetching users');
 			} finally {
 				setLoading(false);
 			}
@@ -55,8 +56,7 @@ export const UserTable = () => {
 
 	const handleSubmit = async () => {
 		if (!validateUser(selectedUser)) {
-			// Display an error message or handle the validation error
-			console.error('Please fill out all required fields.');
+			toast.error('Please fill in all required fields');
 			return;
 		}
 
@@ -83,16 +83,16 @@ export const UserTable = () => {
 				.createUser({ userxCreateDTO: userToCreate })
 				.then((response) => response.data);
 			setUsers([...users, newUser]);
+			toast.success('User created successfully');
 		} catch (error: any) {
 			console.error('Error saving user:', error);
-			// Add toast message for error
+			toast.error('Error saving user');
 		}
 	};
 
 	const updateUser = async () => {
 		if (!selectedUser) return;
 
-		// assert type of selectedUser to UserxDTO
 		const userToUpdate = selectedUser as UserxDTO;
 
 		if (userToUpdate.id === undefined) return;
@@ -107,8 +107,10 @@ export const UserTable = () => {
 				.then((response) => response.data);
 			setUsers(users.map((user: UserxDTO) => (user.id === updatedUser.id ? updatedUser : user)));
 			hideDialog();
+			toast.success('User updated successfully');
 		} catch (error: any) {
 			console.error('Error updating user:', error);
+			toast.error('Error updating user');
 		}
 	};
 
@@ -124,9 +126,10 @@ export const UserTable = () => {
 			await adminControllerAPI.deleteUser({ id: userToDelete.id });
 			setUsers(users.filter((user: UserxDTO) => user.id !== userToDelete.id));
 			hideDialog();
+			toast.success('User deleted successfully');
 		} catch (error) {
 			console.error('Error deleting user:', error);
-			// TODO: Add toast message for error
+			toast.error('Error deleting user');
 		}
 		setDeleteDialogVisible(false);
 	};
