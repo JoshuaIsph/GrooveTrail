@@ -266,7 +266,7 @@ export function PlaybackPage() {
 																	void handleStop(
 																		'cluster',
 																		cluster.id!,
-																		cluster.isPlaying ? undefined : cluster.defaultPlaylist?.id
+																		cluster.isPlaying ? undefined : cluster.currentPlaylist?.id
 																	)
 																}
 															>
