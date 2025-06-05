@@ -1,6 +1,7 @@
 import { PlaylistControllerApi, PlaylistCreateDTO, PlaylistDTO } from '@/generated-skeleton-api';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { Button } from '../ui';
 import { PlaylistCreateDialog } from './PlaylistCreateDialog';
 import { PlaylistGrid } from './PlaylistGrid';
@@ -28,6 +29,7 @@ export function PlaylistPage() {
 			setPlaylists(res.data);
 		} catch (error: any) {
 			console.error('Error fetching playlists:', error);
+			toast.error('Error fetching playlists');
 		} finally {
 			setLoading(false);
 		}
@@ -39,11 +41,15 @@ export function PlaylistPage() {
 
 	const createAction = async (newPlaylist: PlaylistCreateDTO) => {
 		try {
+			setLoading(true);
 			const res = await playlistControllerApi.createPlaylist({ playlistCreateDTO: newPlaylist });
 			setPlaylists((prev) => [...prev, res.data]);
 			setShowCreateModal(false);
+			toast.success('Playlist created successfully');
+			setLoading(false);
 		} catch (error) {
 			console.error('Error saving playlist:', error);
+			toast.error('Error saving playlist');
 		}
 	};
 
@@ -71,6 +77,7 @@ export function PlaylistPage() {
 				isOpen={showCreateModal}
 				onClose={() => setShowCreateModal(false)}
 				createAction={createAction}
+				isLoading={loading}
 			/>
 
 			<PlaylistGrid

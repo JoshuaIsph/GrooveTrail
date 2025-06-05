@@ -35,6 +35,7 @@ import { formatDuration } from '@/utilities';
 import { Building, Clock, Cpu, Network, PenLine, Settings, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { BuildingsList } from '../buildings';
 import { ClustersList } from '../cluster/ClusterList';
 import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
@@ -69,6 +70,7 @@ export function NetDetailsPage() {
 			setBuildings(res.data);
 		} catch (error) {
 			console.error('Error fetching buildings:', error);
+			toast.error('Error fetching buildings');
 		}
 	}, [buildingControllerApi, id]);
 
@@ -80,6 +82,7 @@ export function NetDetailsPage() {
 				setClusters(res.data);
 			} catch (error) {
 				console.error('Error fetching clusters:', error);
+				toast.error('Error fetching clusters');
 			}
 		},
 		[clusterControllerApi]
@@ -91,6 +94,7 @@ export function NetDetailsPage() {
 			setTimedPlaybacks(res.data);
 		} catch (error) {
 			console.error('Error fetching timed playbacks:', error);
+			toast.error('Error fetching timed playbacks');
 		}
 	}, [timedPlaybackControllerApi, id]);
 
@@ -101,6 +105,7 @@ export function NetDetailsPage() {
 				setMembers(res.data?.members ?? []);
 			} catch (error) {
 				console.error('Error fetching members:', error);
+				toast.error('Error fetching members');
 			}
 		},
 		[netControllerApi]
@@ -134,10 +139,13 @@ export function NetDetailsPage() {
 
 		try {
 			const res = await netControllerApi.updateNet({ id: net.id, netDTO: net });
-			setShowEditModal(false);
 			setNet(res.data);
+			toast.success('Net updated successfully');
 		} catch (error) {
 			console.error('Error saving net:', error);
+			toast.error('Error saving net');
+		} finally {
+			setShowEditModal(false);
 		}
 	};
 
@@ -146,10 +154,13 @@ export function NetDetailsPage() {
 
 		try {
 			await netControllerApi.deleteNet({ id: net?.id });
-			setShowDeleteModal(false);
 			await navigate('/admin/networks');
+			toast.success('Net deleted successfully');
 		} catch (error) {
 			console.error('Error deleting net:', error);
+			toast.error('Error deleting net');
+		} finally {
+			setShowDeleteModal(false);
 		}
 	};
 
@@ -160,8 +171,10 @@ export function NetDetailsPage() {
 			const updatedNet = { ...net, modeConfig };
 			const res = await netControllerApi.updateNet({ id: net.id, netDTO: updatedNet });
 			setNet(res.data);
+			toast.success('Net mode configuration updated successfully');
 		} catch (error) {
 			console.error('Error updating mode config:', error);
+			toast.error('Error updating net mode configuration');
 		}
 	};
 
@@ -170,8 +183,10 @@ export function NetDetailsPage() {
 		try {
 			const res = await buildingControllerApi.createBuilding({ buildingCreateDTO: { netId: Number(id), ...building } });
 			setBuildings([...buildings, res.data]);
+			toast.success('Building added successfully');
 		} catch (error) {
 			console.error('Error adding building:', error);
+			toast.error('Error adding building');
 		}
 	};
 
@@ -181,8 +196,10 @@ export function NetDetailsPage() {
 			const res = await buildingControllerApi.updateBuilding({ id: building.id, buildingDTO: building });
 			const updatedBuildings = buildings.map((b) => (b.id === res.data.id ? res.data : b));
 			setBuildings(updatedBuildings);
+			toast.success('Building updated successfully');
 		} catch (error) {
 			console.error('Error updating building:', error);
+			toast.error('Error updating building');
 		}
 	};
 
@@ -192,8 +209,10 @@ export function NetDetailsPage() {
 			await buildingControllerApi.deleteBuilding({ id: buildingId });
 			const filteredBuildings = buildings.filter((b) => b.id !== buildingId);
 			setBuildings(filteredBuildings);
+			toast.success('Building deleted successfully');
 		} catch (error) {
 			console.error('Error deleting building:', error);
+			toast.error('Error deleting building');
 		}
 	};
 
@@ -204,8 +223,10 @@ export function NetDetailsPage() {
 				timedPlaybackCreateDTO: { netId: Number(id), ...timedPlayback },
 			});
 			setTimedPlaybacks([...timedPlaybacks, res.data]);
+			toast.success('Timed playback added successfully');
 		} catch (error) {
 			console.error('Error adding timed playback:', error);
+			toast.error('Error adding timed playback');
 		}
 	};
 
@@ -218,8 +239,10 @@ export function NetDetailsPage() {
 			});
 			const updatedTimedPlaybacks = timedPlaybacks.map((tp) => (tp.id === res.data.id ? res.data : tp));
 			setTimedPlaybacks(updatedTimedPlaybacks);
+			toast.success('Timed playback updated successfully');
 		} catch (error) {
 			console.error('Error updating timed playback:', error);
+			toast.error('Error updating timed playback');
 		}
 	};
 
@@ -229,8 +252,10 @@ export function NetDetailsPage() {
 			await timedPlaybackControllerApi.deleteTimedPlayback({ id: timedPlaybackId });
 			const filteredTimedPlaybacks = timedPlaybacks.filter((tp) => tp.id !== timedPlaybackId);
 			setTimedPlaybacks(filteredTimedPlaybacks);
+			toast.success('Timed playback deleted successfully');
 		} catch (error) {
 			console.error('Error deleting timed playback:', error);
+			toast.error('Error deleting timed playback');
 		}
 	};
 
@@ -239,8 +264,10 @@ export function NetDetailsPage() {
 		try {
 			const res = await netControllerApi.addMemberToNet({ netId: net.id, userId });
 			setMembers(res.data?.members ?? []);
+			toast.success('Member added successfully');
 		} catch (error) {
 			console.error('Error adding member:', error);
+			toast.error('Error adding member');
 		}
 	};
 
@@ -249,8 +276,10 @@ export function NetDetailsPage() {
 		try {
 			const res = await netControllerApi.removeMemberFromNet({ netId: net.id, userId });
 			setMembers(res.data?.members ?? []);
+			toast.success('Member removed successfully');
 		} catch (error) {
 			console.error('Error removing member:', error);
+			toast.error('Error removing member');
 		}
 	};
 
@@ -258,8 +287,10 @@ export function NetDetailsPage() {
 		try {
 			const res = await clusterControllerApi.createCluster({ clusterCreateDTO: cluster });
 			setClusters([...clusters, res.data]);
+			toast.success('Cluster added successfully');
 		} catch (error) {
 			console.error('Error adding cluster:', error);
+			toast.error('Error adding cluster');
 		}
 	};
 
@@ -269,20 +300,22 @@ export function NetDetailsPage() {
 			const res = await clusterControllerApi.updateCluster({ id: cluster.id, clusterDTO: cluster });
 			const updatedClusters = clusters.map((c) => (c.id === res.data.id ? res.data : c));
 			setClusters(updatedClusters);
+			toast.success('Cluster updated successfully');
 		} catch (error) {
 			console.error('Error updating cluster:', error);
+			toast.error('Error updating cluster');
 		}
 	};
-	console.log('isSysAdmin', isSysAdmin());
-	console.log('isNetAdmin', isNetAdmin());
 
 	const handleDeleteCluster = async (clusterId: number) => {
 		try {
 			await clusterControllerApi.deleteCluster({ id: clusterId });
 			const filteredClusters = clusters.filter((c) => c.id !== clusterId);
 			setClusters(filteredClusters);
+			toast.success('Cluster deleted successfully');
 		} catch (error) {
 			console.error('Error deleting cluster:', error);
+			toast.error('Error deleting cluster');
 		}
 	};
 
@@ -296,8 +329,10 @@ export function NetDetailsPage() {
 			});
 			const updatedClusters = clusters.filter((c) => c.id !== sourceClusterId);
 			setClusters(updatedClusters);
+			toast.success('Clusters merged successfully');
 		} catch (err) {
 			console.error('Error merging clusters:', err);
+			toast.error('Error merging clusters');
 		}
 	};
 
@@ -316,8 +351,10 @@ export function NetDetailsPage() {
 				useSourcePlaylist,
 			});
 			setClusters((prev) => [...prev, res.data]);
+			toast.success('Cluster split successfully');
 		} catch (err) {
 			console.error('Error splitting cluster:', err);
+			toast.error('Error splitting cluster');
 		}
 	};
 
@@ -561,6 +598,7 @@ export function NetDetailsPage() {
 				isOpen={showDeleteModal}
 				onClose={() => setShowDeleteModal(false)}
 				deleteAction={deleteAction}
+				isLoading={loading}
 			/>
 		</div>
 	);

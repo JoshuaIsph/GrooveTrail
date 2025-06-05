@@ -10,6 +10,7 @@ import {
 } from '@/generated-skeleton-api';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { RoomDeleteDialog } from './RoomDeleteDialog';
 import { RoomDialog } from './RoomDialog';
 import { RoomsList } from './RoomsList';
@@ -39,6 +40,7 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 			setRooms(res.data);
 		} catch (e) {
 			console.error(e);
+			toast.error('Error loading rooms');
 		} finally {
 			setIsLoading(false);
 		}
@@ -58,10 +60,12 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 				roomCreateDTO: room,
 			});
 			setRooms(res.data.rooms ?? []);
-			setShowAddDialog(false);
+			toast.success('Room added successfully');
 		} catch (error) {
 			console.error('Error adding room:', error);
+			toast.error('Error adding room');
 		} finally {
+			setShowAddDialog(false);
 			setIsLoading(false);
 		}
 	};
@@ -76,10 +80,12 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 				roomDTO: room,
 			});
 			setRooms((prev) => prev.map((r) => (r.id === room.id ? res.data : r)));
-			setShowEditDialog(false);
+			toast.success('Room updated successfully');
 		} catch (error) {
 			console.error('Error updating room:', error);
+			toast.error('Error updating room');
 		} finally {
+			setShowEditDialog(false);
 			setIsLoading(false);
 		}
 	};
@@ -90,10 +96,12 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 		try {
 			await roomControllerApi.deleteRoom({ id: selectedRoom.id });
 			setRooms((prev) => prev.filter((r) => r.id !== selectedRoom.id));
-			setShowDeleteDialog(false);
+			toast.success('Room deleted successfully');
 		} catch (error) {
 			console.error('Error deleting room:', error);
+			toast.error('Error deleting room');
 		} finally {
+			setShowDeleteDialog(false);
 			setIsLoading(false);
 		}
 	};

@@ -9,6 +9,7 @@ import {
 } from '@/generated-skeleton-api';
 import { PenLine, Plus, ScanEye, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
 import { RaspberryDeleteDialog } from './RaspberryDeleteDialog';
 import { RaspberryDialog } from './RaspberryDialog';
@@ -33,6 +34,7 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 			setRaspberries(res.data);
 		} catch (e) {
 			console.error(e);
+			toast.error('Error loading raspberries');
 		} finally {
 			setIsLoading(false);
 		}
@@ -50,11 +52,13 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 				raspberryCreateDTO: data,
 			});
 			setRaspberries((prev) => [...prev, res.data]);
-			setShowAdd(false);
+			toast.success('Raspberry added successfully');
 		} catch (e) {
 			console.error(e);
+			toast.error('Error adding raspberry');
 		} finally {
 			setIsLoading(false);
+			setShowAdd(false);
 		}
 	};
 
@@ -67,10 +71,12 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 				raspberryDTO: data,
 			});
 			setRaspberries((prev) => prev.map((r) => (r.id === res.data.id ? res.data : r)));
-			setShowEdit(false);
+			toast.success('Raspberry updated successfully');
 		} catch (e) {
 			console.error(e);
+			toast.error('Error updating raspberry');
 		} finally {
+			setShowEdit(false);
 			setIsLoading(false);
 		}
 	};
@@ -81,10 +87,12 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 		try {
 			await raspApi.deleteRaspberry({ id: selected.id });
 			setRaspberries((prev) => prev.filter((r) => r.id !== selected.id));
-			setShowDelete(false);
+			toast.success('Raspberry deleted successfully');
 		} catch (e) {
 			console.error(e);
+			toast.error('Error deleting raspberry');
 		} finally {
+			setShowDelete(false);
 			setIsLoading(false);
 		}
 	};

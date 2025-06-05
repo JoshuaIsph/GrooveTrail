@@ -31,6 +31,7 @@ import {
 } from '@/generated-skeleton-api';
 import { Cpu, Network, PauseCircle, PlayCircle, SkipForward } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 
 type TStartContext = {
 	target: 'net' | 'cluster';
@@ -61,6 +62,7 @@ export function PlaybackPage() {
 			setClusters(clustersRes.data);
 		} catch (e) {
 			console.error('PlaybackPage load error', e);
+			toast.error('Error loading nets and clusters');
 		} finally {
 			setLoading(false);
 		}
@@ -71,7 +73,10 @@ export function PlaybackPage() {
 		void playlistApi
 			.getAllPlaylists()
 			.then((r) => setPlaylists(r.data))
-			.catch((e) => console.error('Error loading playlists', e));
+			.catch((e) => {
+				console.error('Error loading playlists', e);
+				toast.error('Error loading playlists');
+			});
 	}, [loadAll, playlistApi]);
 
 	if (loading) {
@@ -88,6 +93,7 @@ export function PlaybackPage() {
 		if (!context || chosenPlaylistId == null) return;
 		const { target, id } = context;
 		try {
+			setLoading(true);
 			if (target === 'net') {
 				await playbackApi.startNetPlayback({ id, playlistId: chosenPlaylistId });
 			} else {
@@ -96,8 +102,11 @@ export function PlaybackPage() {
 			await loadAll();
 		} catch (e) {
 			console.error('Error starting playback', e);
+			toast.error('Error starting playback');
 		} finally {
 			setShowDialog(false);
+			setLoading(false);
+			toast.success('Playback started successfully');
 		}
 	};
 
@@ -113,6 +122,7 @@ export function PlaybackPage() {
 				await loadAll();
 			} catch (e) {
 				console.error(e);
+				toast.error('Error resuming playback');
 			}
 			return;
 		} else {
@@ -125,6 +135,7 @@ export function PlaybackPage() {
 				await loadAll();
 			} catch (e) {
 				console.error(e);
+				toast.error('Error stopping playback');
 			}
 		}
 	};
@@ -139,6 +150,7 @@ export function PlaybackPage() {
 			await loadAll();
 		} catch (e) {
 			console.error(e);
+			toast.error('Error skipping track');
 		}
 	};
 
@@ -254,7 +266,7 @@ export function PlaybackPage() {
 																	void handleStop(
 																		'cluster',
 																		cluster.id!,
-																		cluster.isPlaying ? undefined : cluster.defaultPlaylist?.id
+																		cluster.isPlaying ? undefined : cluster.currentPlaylist?.id
 																	)
 																}
 															>

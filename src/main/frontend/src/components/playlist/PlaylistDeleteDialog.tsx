@@ -16,6 +16,7 @@ type TDeleteConfirmationModalProps = {
 	isOpen: boolean;
 	onClose: () => void;
 	deleteAction: () => Promise<void>;
+	isLoading?: boolean;
 };
 
 export default function PlaylistDeleteDialog({
@@ -23,6 +24,7 @@ export default function PlaylistDeleteDialog({
 	isOpen,
 	onClose,
 	deleteAction,
+	isLoading = false,
 }: TDeleteConfirmationModalProps) {
 	return (
 		<AlertDialog
@@ -45,9 +47,10 @@ export default function PlaylistDeleteDialog({
 							void deleteAction();
 						}}
 						className="bg-destructive text-destructive-foreground"
+						disabled={isLoading}
 					>
 						<Trash2 />
-						Delete
+						{isLoading ? 'Deleting...' : 'Delete'}
 					</AlertDialogAction>
 				</AlertDialogFooter>
 			</AlertDialogContent>

@@ -89,7 +89,7 @@ export function RaspberryDialog({
 						disabled={isLoading || !isFormValid}
 						type="button"
 					>
-						<Check /> {isNew ? 'Create' : 'Save'}
+						<Check /> {isNew ? (isLoading ? 'Adding...' : 'Add') : isLoading ? 'Updating...' : 'Update'}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -122,7 +122,7 @@ export function ClusterDialog({
 						disabled={isLoading}
 						type="button"
 					>
-						<Check /> {isNew ? 'Create' : 'Save'}
+						<Check /> {isNew ? (isLoading ? 'Creating...' : 'Create') : isLoading ? 'Saving...' : 'Save'}
 					</Button>
 				</DialogFooter>
 			</DialogContent>
