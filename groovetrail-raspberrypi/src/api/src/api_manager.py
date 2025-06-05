@@ -771,11 +771,16 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
     Expects full song metadata in JSON format in the request body.
     """
     print(f"Adding song {song_id} to playlist {playlist_id} ....")
+    requests.get("http://localhost:8000/update-cluster")
+    print("Cluster updated, reloading playlist ....")
+    reload(playlist_id)  # Reload the playlist to ensure it's up-to-date
+    return
+    print(f"Adding song {song_id} to playlist {playlist_id} ....")
     conn = cur = None
     try:
         # Step 1: Parse JSON body for song metadata
         song_data = await request.json()
-
+        print(song_data)
         conn = get_db_connection()
         cur = conn.cursor()
 
@@ -786,7 +791,7 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
 
         # Step 3: Download and save the song using provided metadata
         print(f"Song {song_id} not in playlist {playlist_id}, downloading and saving ....")
-        download_and_save_song(song_data, playlist_id, cur)
+        download_and_save_song(song_data, playlist_id)
 
         conn.commit()
 
@@ -1746,10 +1751,10 @@ def fetch_and_save_playlist(playlist_id: int):
                     playlist_data.get("state"),
                 )
             )
-
+            conn.commit()
             # Download and insert songs only if playlist is new
             for song in playlist_data.get("songs", []):
-                download_and_save_song(song, playlist_id, cur)
+                download_and_save_song(song, playlist_id)
 
         conn.commit()
         print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
@@ -1770,22 +1775,27 @@ def fetch_and_save_playlist(playlist_id: int):
 
 
 # Function to download the song and save it to the database
-def download_and_save_song(song, playlist_id, cur):
+import os
+import requests
+from fastapi import HTTPException
+
+def download_and_save_song(song, playlist_id):
     """
     Downloads the MP3 for a song and saves the song metadata into the database.
+    Manages its own database connection and cursor.
     """
     song_id = song["id"]
     title = song.get("title") or song.get("name")
     artist = song.get("artist", "Unknown Artist")
     duration = song.get("duration_seconds", 0)
 
-    # Skip if title is missing
     if not title:
         print(f"[!] Skipping song {song_id} (missing title)")
         return None
 
+    conn = None
     try:
-        # Get access token
+        # Get auth token
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Authentication token not available")
@@ -1795,21 +1805,27 @@ def download_and_save_song(song, playlist_id, cur):
             "Content-Type": "application/json"
         }
 
-        # Make the request to download the MP3 file
+        # Download MP3
         mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
-        if mp3_response.status_code == 200:
-            # Create the file location
-            file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
-            # Save the MP3 file
-            with open(file_location, "wb") as f:
-                for chunk in mp3_response.iter_content(chunk_size=8192):
-                    f.write(chunk)
-            print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
-        else:
+        if mp3_response.status_code != 200:
             print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
             return None
 
-        # Step 3: Insert song metadata into the database
+        os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+        file_location = os.path.join(UPLOAD_FOLDER, f"{song_id}.mp3")
+
+        with open(file_location, "wb") as f:
+            for chunk in mp3_response.iter_content(chunk_size=8192):
+                if chunk:
+                    f.write(chunk)
+
+        print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
+
+        # Open DB connection
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        # Insert song metadata
         cur.execute(
             """
             INSERT INTO songs (id, title, artist, duration_seconds, file_path)
@@ -1819,7 +1835,7 @@ def download_and_save_song(song, playlist_id, cur):
             (song_id, title, artist, duration, file_location)
         )
 
-        # Step 4: Associate song with playlist
+        # Associate song with playlist
         cur.execute(
             """
             INSERT INTO playlist_song_association (playlist_id, song_id)
@@ -1829,10 +1845,18 @@ def download_and_save_song(song, playlist_id, cur):
             (playlist_id, song_id)
         )
 
+        # Commit changes and cleanup
+        conn.commit()
+        cur.close()
+        conn.close()
+
         return file_location
 
     except Exception as e:
-        print(f"[!] Exception downloading and saving MP3 for song {song_id}: {e}")
+        print(f"[!] Error processing song {song_id}: {e}")
+        if conn:
+            conn.rollback()
+            conn.close()
         return None
 
 
@@ -1880,7 +1904,7 @@ def compare_songs(playlist_data, playlist_id, cur):
             # Song doesn't exist, download and save it
             print(f"[+] Song {song_id} not found in database. Downloading and saving...")
             # Call the download_and_save_song function
-            file_location = download_and_save_song(song, playlist_id, cur)
+            file_location = download_and_save_song(song, playlist_id )
             if file_location:
                 print(f"[+] Song {song_id} downloaded and saved successfully.")
             else:
