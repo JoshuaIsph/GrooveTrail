@@ -771,16 +771,15 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
     Expects full song metadata in JSON format in the request body.
     """
     print(f"Adding song {song_id} to playlist {playlist_id} ....")
-    requests.get("http://localhost:8000/update-cluster")
-    print("Cluster updated, reloading playlist ....")
-    reload(playlist_id)  # Reload the playlist to ensure it's up-to-date
-    return
-    print(f"Adding song {song_id} to playlist {playlist_id} ....")
     conn = cur = None
     try:
         # Step 1: Parse JSON body for song metadata
-        song_data = await request.json()
+        song_data = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}").json()
+        if not song_data:
+            raise HTTPException(status_code=400, detail="Song data must be provided in the request body.")
+
         print(song_data)
+
         conn = get_db_connection()
         cur = conn.cursor()
 
@@ -788,12 +787,11 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
         if is_song_in_playlist(cur, playlist_id, song_id):
             print(f"Song {song_id} is already in playlist {playlist_id}.")
             return {"message": "Song is already in the playlist."}
-
+        conn.commit()
         # Step 3: Download and save the song using provided metadata
         print(f"Song {song_id} not in playlist {playlist_id}, downloading and saving ....")
         download_and_save_song(song_data, playlist_id)
 
-        conn.commit()
 
         # Step 4: Reload playlist
         print(f"Reloading playlist {playlist_id} ....")
