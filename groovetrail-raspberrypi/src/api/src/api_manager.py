@@ -571,6 +571,7 @@ def handle_playlist_not_in_db(playlist_id: int, cur) -> dict:
     print("Deleting all playlists except the default ....")
     cur.execute('SELECT id FROM playlists WHERE NOT "default";')
     for pid, in cur.fetchall():
+        print(f"Deleting playlist {pid} ....")
         delete_playlist(pid)
 
     print(f"Fetching and saving playlist {playlist_id} ....")
@@ -602,6 +603,7 @@ def compare_and_reload_if_same(playlist_id: int, cur) -> dict:
 
 def start_playlist_from_db(playlist_id: int, cur) -> dict:
     # Toggle night mode on webapp
+    print(f"Starting playlist {playlist_id} from DB ....")
     token = token_manager.get_token()
     HEADERS = {
         'Content-Type': 'application/json',
@@ -688,7 +690,9 @@ def delete_playlist(playlist_id: int):
             raise HTTPException(status_code=400, detail="Default playlist cannot be deleted.")
 
         orphaned_songs = find_orphaned_songs(cur, playlist_id)
+        print(f"Found {len(orphaned_songs)} orphaned songs for playlist {playlist_id}.")
         remove_playlist_from_db(cur, playlist_id)
+        print(f"Playlist {playlist_id} removed from database.")
         conn.commit()
 
         delete_orphaned_files(orphaned_songs)
@@ -725,16 +729,16 @@ def find_orphaned_songs(cur, playlist_id: int) -> list[str]:
     Returns file paths of orphaned songs from the given playlist that are not associated with any other playlist.
     """
     cur.execute("""
-        SELECT s.file_path
-        FROM songs s
-        LEFT JOIN playlist_song_association psa ON s.id = psa.song_id
-        WHERE psa.playlist_id = %s
-        AND NOT EXISTS (
-            SELECT 1 FROM playlist_song_association WHERE song_id = s.id AND playlist_id != %s
-        );
-    """, (playlist_id, playlist_id))
+    SELECT s.file_path
+    FROM songs s
+    WHERE s.id IN (
+        SELECT song_id FROM playlist_song_association WHERE playlist_id = %s
+    )
+    AND s.id NOT IN (
+        SELECT song_id FROM playlist_song_association WHERE playlist_id != %s
+    );
+""", (playlist_id, playlist_id)), (playlist_id, playlist_id))
     return [row[0] for row in cur.fetchall()]
-
 
 def remove_playlist_from_db(cur, playlist_id: int):
     """
@@ -832,6 +836,7 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
                 `song_id` (int) - The ID of the song to delete.
     - Returns: A JSON object indicating the result of the deletion.
     """
+    print(f"Deleting song {song_id} from playlist {playlist_id} ....")
     try:
         conn = get_db_connection()
         cur = conn.cursor()
