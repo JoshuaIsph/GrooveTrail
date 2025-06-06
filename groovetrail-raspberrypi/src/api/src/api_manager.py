@@ -5,13 +5,12 @@ from fastapi import FastAPI, HTTPException, Request
 from typing import List
 from fastapi.responses import PlainTextResponse
 import time  # Import the time module for sleep function
-from datetime import datetime, date, timedelta  # Import datetime for time parsing
+from datetime import datetime  # Import datetime for time parsing
 
 from token_manager import TokenManager  # Custom module to handle token retrieval/management
 
 import logging
 import sys
-
 
 def is_currently_in_night_mode(cur) -> bool:
     cur.execute("""
@@ -64,7 +63,6 @@ if LOG_TO_FILE:
         uv_logger.addHandler(handler)
         uv_logger.setLevel(logging.INFO)
 
-
     # stdout und stderr umleiten
     class PrintLogger:
         def __init__(self, logger):
@@ -77,9 +75,9 @@ if LOG_TO_FILE:
         def flush(self):
             pass
 
-
     sys.stdout = PrintLogger(logger)
     sys.stderr = PrintLogger(logger)
+
 
 app = FastAPI()  # Initialize the FastAPI app instance
 
@@ -91,10 +89,10 @@ app = FastAPI()  # Initialize the FastAPI app instance
 PLAYBACK_SERVICE_URL = "http://music_player:5000"
 BLE_MANAGER_URL = "http://groovetrail-ble:8000"
 
-# Define the base URL of the webapp
-WEBAPP_URL = os.getenv("WEBSERVER_URL", "NO")
+#Define the base URL of the webapp
+WEBAPP_URL = os.getenv("WEBSERVER_URL","NO")
 
-# Define path to the log file
+#Define path to the log file
 LOG_FILE_PATH = "/var/log/groovetrail/groovetrail.log"
 
 LOCALHOST_URL = "http://localhost:8000"
@@ -106,11 +104,12 @@ DATABASE_URL = os.getenv("DATABASE_URL")
 
 UPLOAD_FOLDER = "/app/music"
 
-RASPI_ID = os.getenv("CONFIG_ID", "NO")
+RASPI_ID = os.getenv("CONFIG_ID","NO")
 
 SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
 current_playlist_id_cache = None  # Globale Variable zum Zwischenspeichern
+
 
 
 # -------------------------------
@@ -125,7 +124,6 @@ def get_db_connection():
     conn = psycopg2.connect(DATABASE_URL)
     return conn
 
-
 # Endpoint to fetch log file content from today
 @app.get("/logs", response_class=PlainTextResponse)
 def read_log_file():
@@ -138,7 +136,6 @@ def read_log_file():
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-
 # Endpoint to fetch all speakers
 @app.get("/speakers")
 def get_speakers():
@@ -148,7 +145,6 @@ def get_speakers():
     speakers = cur.fetchall()
     cur.close()
     conn.close()
-
 
 # -------------------------------
 # Raspberry Pi - Exposed Endpoints
@@ -161,7 +157,6 @@ def get_speakers():
 def health():
     return {"status": "ok"}
 
-
 @app.get("/")
 def root():
     """
@@ -169,19 +164,18 @@ def root():
     Just returns a simple message indicating the server is running.
     """
     print("root ....")
-    print(WEBAPP_URL + "hello")
-    return {"message": "root" + WEBAPP_URL}
-
+    print(WEBAPP_URL+"hello")
+    return {"message": "root"+WEBAPP_URL}
 
 @app.get("/reload/{playlist_id}")
 def reload(playlist_id: int):
+
     print(f"Starting to reload playlist {playlist_id} ....")
     response = requests.post(f"{PLAYBACK_SERVICE_URL}/reload/{playlist_id}")
-
+    
     if response.status_code == 200:
         return {"message": f"playlist reloaded {playlist_id}"}
     return {"message": f"Failed to reload playlist {playlist_id}"}, 400
-
 
 @app.get("/play/{playlist_id}")
 def play(playlist_id: int):
@@ -193,7 +187,6 @@ def play(playlist_id: int):
     if response.status_code == 200:
         return {"message": f"Playback started for playlist {playlist_id}"}
     return {"message": f"Failed to send play request for playlist {playlist_id}"}, 400
-
 
 @app.post("/play_in_cluster")
 def play_in_cluster():
@@ -218,7 +211,7 @@ def play_in_cluster():
             raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
         response = requests.post(
-            f"{WEBAPP_URL}/api/playback/start/{playlist_id}/cluster/{RASPI_ID}",
+            f"{WEBAPP_URL}/api/playback/start/{playlist_id}/cluster/{RASPI_ID}",  
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': f'Bearer {token}'
@@ -236,6 +229,7 @@ def play_in_cluster():
         raise HTTPException(status_code=500, detail="Interner Fehler beim Starten des Cluster-Modus")
 
 
+
 @app.post("/stop")
 def stop():
     """
@@ -245,7 +239,6 @@ def stop():
     if response.status_code == 200:
         return {"message": "Playback stopped"}
     return {"message": "Failed to stop playback"}, 400
-
 
 @app.post("/skip")
 def next_track():
@@ -313,7 +306,6 @@ async def update_status_nightmode(request: Request):
         print("Fehler beim Aktualisieren des NightMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
-
 @app.put("/nightmode-times")
 async def update_nightmode_times(request: Request):
     try:
@@ -361,8 +353,7 @@ async def update_nightmode_times(request: Request):
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
-
-# Dorian
+#Dorian
 @app.put("/status-ecomode-only-status")
 async def update_status_ecomode_only_status(request: Request):
     try:
@@ -375,12 +366,12 @@ async def update_status_ecomode_only_status(request: Request):
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
+        #Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
         cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
         has_entry = cur.fetchone()[0]
 
         if has_entry:
-            # Update des Status
+            #Update des Status
             cur.execute(
                 "UPDATE ecomodes SET status = %s;",
                 (status,)
@@ -409,8 +400,7 @@ async def update_status_ecomode_only_status(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
-
-# Joshua
+#Joshua
 @app.put("/status-ecomode")
 async def update_status_ecomode(request: Request):
     try:
@@ -423,12 +413,12 @@ async def update_status_ecomode(request: Request):
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
+        #Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
         cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
         has_entry = cur.fetchone()[0]
 
         if has_entry:
-            # Update des Status
+            #Update des Status
             cur.execute(
                 """
                 INSERT INTO songs (id, title, artist, duration_seconds, file_path)
@@ -473,8 +463,7 @@ async def update_next_timed_playback_times(request: Request):
         playlist_id = data.get("playlist_id")
 
         if room_id is None:
-            raise HTTPException(status_code=400,
-                                detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
+            raise HTTPException(status_code=400, detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
 
         conn = get_db_connection()
         cur = conn.cursor()
@@ -513,7 +502,6 @@ async def update_next_timed_playback_times(request: Request):
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
-
 # -------------------------------
 # Playlist Management 
 # -------------------------------
@@ -541,8 +529,6 @@ def get_current_playlist_id():
         print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
 
     return current_playlist_id_cache
-
-
 # --------------------------------
 # Playlist Management Helpers
 # --------------------------------
@@ -571,7 +557,6 @@ def handle_playlist_not_in_db(playlist_id: int, cur) -> dict:
     print("Deleting all playlists except the default ....")
     cur.execute('SELECT id FROM playlists WHERE NOT "default";')
     for pid, in cur.fetchall():
-        print(f"Deleting playlist {pid} ....")
         delete_playlist(pid)
 
     print(f"Fetching and saving playlist {playlist_id} ....")
@@ -603,7 +588,6 @@ def compare_and_reload_if_same(playlist_id: int, cur) -> dict:
 
 def start_playlist_from_db(playlist_id: int, cur) -> dict:
     # Toggle night mode on webapp
-    print(f"Starting playlist {playlist_id} from DB ....")
     token = token_manager.get_token()
     HEADERS = {
         'Content-Type': 'application/json',
@@ -647,7 +631,7 @@ def start_playlist(playlist_id: int):
         if playlist_id == 0:
             print("Playlist ID is 0, starting default playback ....")
             play(0)
-
+                
         playlist_exists, is_default = get_playlist_info(playlist_id, cur)
         currently_playing = is_playlist_playing(playlist_id)
 
@@ -665,7 +649,6 @@ def start_playlist(playlist_id: int):
             cur.close()
         if conn:
             conn.close()
-
 
 @app.delete("/playlist/{playlist_id}/delete")
 def delete_playlist(playlist_id: int):
@@ -690,9 +673,7 @@ def delete_playlist(playlist_id: int):
             raise HTTPException(status_code=400, detail="Default playlist cannot be deleted.")
 
         orphaned_songs = find_orphaned_songs(cur, playlist_id)
-        print(f"Found {len(orphaned_songs)} orphaned songs for playlist {playlist_id}.")
         remove_playlist_from_db(cur, playlist_id)
-        print(f"Playlist {playlist_id} removed from database.")
         conn.commit()
 
         delete_orphaned_files(orphaned_songs)
@@ -714,7 +695,6 @@ def delete_playlist(playlist_id: int):
         if conn:
             conn.close()
 
-
 def is_default_playlist(cur, playlist_id: int) -> bool:
     """
     Checks if the playlist has the 'default' flag set to TRUE.
@@ -722,8 +702,6 @@ def is_default_playlist(cur, playlist_id: int) -> bool:
     cur.execute('SELECT "default" FROM playlists WHERE id = %s;', (playlist_id,))
     row = cur.fetchone()
     return row is not None and row[0] is True
-
-
 def find_orphaned_songs(cur, playlist_id: int) -> list[str]:
     """
     Returns file paths of orphaned songs from the given playlist that are not associated with any other playlist.
@@ -731,17 +709,13 @@ def find_orphaned_songs(cur, playlist_id: int) -> list[str]:
     cur.execute("""
         SELECT s.file_path
         FROM songs s
-        WHERE s.id IN (
-            SELECT song_id FROM playlist_song_association WHERE playlist_id = %s
-        )
-        AND s.id NOT IN (
-            SELECT song_id FROM playlist_song_association WHERE playlist_id != %s
+        LEFT JOIN playlist_song_association psa ON s.id = psa.song_id
+        WHERE psa.playlist_id = %s
+        AND NOT EXISTS (
+            SELECT 1 FROM playlist_song_association WHERE song_id = s.id AND playlist_id != %s
         );
     """, (playlist_id, playlist_id))
-
     return [row[0] for row in cur.fetchall()]
-
-
 def remove_playlist_from_db(cur, playlist_id: int):
     """
     Removes playlist from associations and the playlists table.
@@ -755,8 +729,6 @@ def remove_playlist_from_db(cur, playlist_id: int):
             SELECT DISTINCT song_id FROM playlist_song_association
         );
     """)
-
-
 def delete_orphaned_files(file_paths: list[str]):
     """
     Deletes MP3 files from the file system for the given list of file paths.
@@ -769,7 +741,6 @@ def delete_orphaned_files(file_paths: list[str]):
             except Exception as e:
                 print(f"Failed to delete MP3 file {file_path}: {e}")
 
-
 @app.post("/playlist/{playlist_id}/addSong/{song_id}")
 async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request):
     """
@@ -780,11 +751,7 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
     conn = cur = None
     try:
         # Step 1: Parse JSON body for song metadata
-        song_data = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}").json()
-        if not song_data:
-            raise HTTPException(status_code=400, detail="Song data must be provided in the request body.")
-
-        print(song_data)
+        song_data = await request.json()
 
         conn = get_db_connection()
         cur = conn.cursor()
@@ -793,10 +760,12 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
         if is_song_in_playlist(cur, playlist_id, song_id):
             print(f"Song {song_id} is already in playlist {playlist_id}.")
             return {"message": "Song is already in the playlist."}
-        conn.commit()
+
         # Step 3: Download and save the song using provided metadata
         print(f"Song {song_id} not in playlist {playlist_id}, downloading and saving ....")
-        download_and_save_song(song_data, playlist_id)
+        download_and_save_song(song_data, playlist_id, cur)
+
+        conn.commit()
 
         # Step 4: Reload playlist
         print(f"Reloading playlist {playlist_id} ....")
@@ -814,7 +783,6 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
         if conn:
             conn.close()
 
-
 def is_song_in_playlist(cur, playlist_id: int, song_id: int) -> bool:
     """
     Checks whether the song is already associated with the given playlist.
@@ -826,7 +794,6 @@ def is_song_in_playlist(cur, playlist_id: int, song_id: int) -> bool:
     """, (playlist_id, song_id))
     return cur.fetchone() is not None
 
-
 @app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
     """
@@ -837,7 +804,6 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
                 `song_id` (int) - The ID of the song to delete.
     - Returns: A JSON object indicating the result of the deletion.
     """
-    print(f"Deleting song {song_id} from playlist {playlist_id} ....")
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -882,7 +848,6 @@ def delete_song_from_playlist(playlist_id: int, song_id: int):
         print(f"Error deleting song {song_id} from playlist {playlist_id}: {e}")
         raise HTTPException(status_code=500, detail="Failed to delete song from playlist")
 
-
 @app.get("/playlist/{playlist_id}/stop")
 def stop_playlist(playlist_id: int):
     """
@@ -903,7 +868,6 @@ def stop_playlist(playlist_id: int):
     else:
         stop()
         return {"message": f"Playback stopped for playlist {playlist_id}."}
-
 
 @app.put("/playlist/{playlist_id}/set-default")
 def set_default_playlist(playlist_id: int):
@@ -938,8 +902,6 @@ def set_default_playlist(playlist_id: int):
     finally:
         cur.close()
         conn.close()
-
-
 # -------------------------------
 # WebApp Connection Endpoints
 # -------------------------------
@@ -1011,7 +973,6 @@ def toggle_night_mode(room_id: str):
         print("Fehler bei Anfrage an Nightmode-Service:", e)
         raise HTTPException(status_code=500, detail="Interner Verbindungsfehler")
 
-
 @app.get("/nightmode-status-info/{room_id}")
 def fetch_nightmode_status_info(room_id: str):
     try:
@@ -1051,15 +1012,13 @@ def fetch_nightmode_status_info(room_id: str):
         if existing:
             cur.execute(
                 "UPDATE nightmodes SET start_time=%s, end_time=%s, status=%s WHERE room_id=%s;",
-                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"],
-                 room_id)
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
             )
             message = f"Status für room_id {room_id} wurde erfolgreich aktualisiert"
         else:
             cur.execute(
                 "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
-                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"],
-                 room_id)
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
             )
             message = f"Neuer NightMode-Eintrag für room_id {room_id} wurde erfolgreich hinzugefügt"
 
@@ -1091,7 +1050,6 @@ def fetch_nightmode_status_info(room_id: str):
             print("Fehler beim Abrufen der Datenbankdaten:", db_error)
             raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
 
-
 @app.get("/nightmode-time-info/{room_id}")
 def fetch_nightmode_time_info(room_id: str):
     try:
@@ -1099,7 +1057,7 @@ def fetch_nightmode_time_info(room_id: str):
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
-
+        
         response = requests.get(
             f"{WEBAPP_URL}/api/rooms/{room_id}",
             headers={
@@ -1111,7 +1069,7 @@ def fetch_nightmode_time_info(room_id: str):
 
         if response.status_code != 200:
             raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
-
+        
         response_json = response.json()
 
         # In die Datenbank speichern (insert oder update)
@@ -1131,14 +1089,12 @@ def fetch_nightmode_time_info(room_id: str):
         if existing:
             cur.execute(
                 "UPDATE nightmodes SET start_time=%s, end_time=%s, status=%s WHERE room_id=%s;",
-                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"],
-                 room_id)
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
             )
         else:
             cur.execute(
                 "INSERT INTO nightmodes (start_time, end_time, status, room_id) VALUES (%s, %s, %s, %s);",
-                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"],
-                 room_id)
+                (response_json["nightStartTime"], response_json["nightEndTime"], response_json["nightModeEnabled"], room_id)
             )
 
         conn.commit()
@@ -1195,7 +1151,7 @@ def fetch_ecomode_info():
             raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
 
         response = requests.get(
-            f"{WEBAPP_URL}/api/clusters/1",  # TODO: dynamic implementieren
+            f"{WEBAPP_URL}/api/clusters/1", #TODO: dynamic implementieren
             headers={
                 'Content-Type': 'application/json',
                 'Authorization': f'Bearer {token}'
@@ -1209,6 +1165,7 @@ def fetch_ecomode_info():
         response_json = response.json()
         # Boolean-Wert aus "type" extrahieren
         eco_mode_enabled = response_json["type"] == "ClusterEcoDTO"
+
 
         # In die Datenbank speichern (insert oder update)
         conn = get_db_connection()
@@ -1254,10 +1211,9 @@ def fetch_ecomode_info():
             print("Fehler beim Abrufen der Datenbankdaten:", db_error)
             raise HTTPException(status_code=500, detail="Interner Fehler (Fallback fehlgeschlagen)")
 
-
 @app.get("/default-mode-info")
 def fetch_default_mode_info():
-    # Datenbank
+    #Datenbank
     try:
         conn = get_db_connection()
         cur = conn.cursor()
@@ -1277,7 +1233,7 @@ def fetch_default_mode_info():
         else:
             raise HTTPException(status_code=404, detail="Keine gültigen Daten gefunden (Nightmode)")
 
-        # Nur wenn ALLE False sind, dann True zurückgeben
+        #Nur wenn ALLE False sind, dann True zurückgeben
         if not eco_status and all_night_false:
             return {"defaultModeEnabled": True}
         else:
@@ -1289,7 +1245,6 @@ def fetch_default_mode_info():
     except Exception as db_error:
         print("Fehler beim Abrufen der Datenbankdaten:", db_error)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-
 
 @app.get("/next-timed-playback-info/{room_id}")
 def fetch_next_timed_playback_info(room_id: str):
@@ -1366,6 +1321,7 @@ def fetch_current_playlist_name():
         raise HTTPException(status_code=500, detail="Interner Fehler beim Datenbankzugriff")
 
 
+
 # -------------------------------
 # Timed Playback Management
 # -------------------------------
@@ -1385,6 +1341,7 @@ async def set_timed_playback(request: Request):
         cur = conn.cursor()
         if not ensure_playlist_exists(playlist_id, cur):
             fetch_and_save_playlist(playlist_id)
+            
 
         cur.execute(
             "INSERT INTO timedplaybacks (id, room_id, start_time, end_time, playlist_id) VALUES (%s, %s, %s, %s, %s);",
@@ -1399,7 +1356,6 @@ async def set_timed_playback(request: Request):
     except Exception as e:
         print(f"Error scheduling timed playback: {e}")
         raise HTTPException(status_code=500, detail="Error scheduling timed playback")
-
 
 def ensure_playlist_exists(playlist_id: int, cur) -> bool:
     """
@@ -1420,7 +1376,6 @@ def ensure_playlist_exists(playlist_id: int, cur) -> bool:
             exists = False
     return exists
 
-
 @app.delete("/delete-timed-playback/{timed_playback_id}")
 def delete_timed_playback(timed_playback_id: int):
     print(f"Deleting timed playback with ID {timed_playback_id} ....")
@@ -1428,7 +1383,7 @@ def delete_timed_playback(timed_playback_id: int):
         conn = get_db_connection()
         cur = conn.cursor()
         requests.delete(f"{SCHEDULE_URL}/{timed_playback_id}")
-
+    
         # Delete the timed playback from the database
         cur.execute("DELETE FROM timedplaybacks WHERE id = %s;", (timed_playback_id,))
         conn.commit()
@@ -1438,13 +1393,12 @@ def delete_timed_playback(timed_playback_id: int):
         print(f"Error deleting timed playback with ID {timed_playback_id}: {e}")
         raise HTTPException(status_code=500, detail="Error deleting timed playback")
 
-
 # ------------------------------
 # Motion Detection
 # -------------------------------
 
 @app.get("/play_motion_detected")
-def play_motion_detection():
+def play_motion_detection(): 
     try:
         # Playlist-ID abrufen
         playlist_response = requests.get(f"{LOCALHOST_URL}/current-playlist-id", timeout=5)
@@ -1463,7 +1417,7 @@ def play_motion_detection():
         if row:
             print("Ecomode aus der Datenbank geladen.")
             if row[0] == True:
-                response = requests.post(f"{LOCALHOST_URL}/playlist/{playlist_id}/start")
+                response = requests.post(f"{LOCALHOST_URL}/playlist/{playlist_id}/start") 
                 if response.status_code == 200:
                     print("Playback started")
                 else:
@@ -1476,7 +1430,6 @@ def play_motion_detection():
     except Exception as e:
         print("Fehler beim Abrufen des Playlist-Play", e)
         raise HTTPException(status_code=500, detail="Interner Fehler")
-
 
 @app.get("/timeout-duration")
 def fetch_timeout_duration():
@@ -1528,12 +1481,15 @@ def fetch_timeout_duration():
 
 
 # -------------------------------
-# TO  WebApp Sync Endpoint
+#TO  WebApp Sync Endpoint
 # -------------------------------
+from datetime import datetime, date, timedelta
+import time
+import requests
+
 def save_cluster_data_to_database(conn, data):
     """
     Saves cluster, playlist, room, EcoMode, NightMode, and TimedPlayback data to the database.
-    Updates existing fields, adds new entries, and deletes outdated ones.
     """
     try:
         cur = conn.cursor()
@@ -1544,12 +1500,31 @@ def save_cluster_data_to_database(conn, data):
         cluster_id = data["clusterId"]
         cluster_mode = data.get("clusterMode")
         cur.execute("""
-             INSERT INTO clusters (id, mode)
-             VALUES (%s, %s)
-             ON CONFLICT (id) DO UPDATE SET mode = EXCLUDED.mode;
-         """, (cluster_id, cluster_mode))
+            INSERT INTO clusters (id, mode)
+            VALUES (%s, %s)
+            ON CONFLICT (id) DO UPDATE SET mode = EXCLUDED.mode;
+        """, (cluster_id, cluster_mode))
         conn.commit()
         print("Cluster data merged into the database.")
+
+        # --- Playlists ---
+        for playlist_type in ["defaultPlaylist", "currentPlaylist"]:
+            playlist = data.get(playlist_type)
+            if playlist:
+                playlist_id = playlist["id"]
+                print(f"Fetching {playlist_type} {playlist_id}...")
+                fetch_and_save_playlist(playlist_id)
+                if playlist_type == "defaultPlaylist":
+                    for _ in range(5):
+                        cur.execute("SELECT id FROM playlists WHERE id = %s", (playlist_id,))
+                        if cur.fetchone():
+                            break
+                        time.sleep(1)
+                    cur.execute("UPDATE playlists SET \"default\" = TRUE WHERE id = %s", (playlist_id,))
+                    conn.commit()
+                    print(f"Set playlist {playlist_id} as default.")
+            else:
+                print(f"{playlist_type} not provided.")
 
         # --- Rooms, EcoMode, NightMode, TimedPlaybacks ---
         room_ids_from_api = []
@@ -1561,60 +1536,84 @@ def save_cluster_data_to_database(conn, data):
             sensor_station_address = room_data.get("sensorStationMacAddress")
 
             cur.execute("""
-                 INSERT INTO rooms (id, name, sensor_station_address, cluster_id)
-                 VALUES (%s, %s, %s, %s)
-                 ON CONFLICT (id) DO UPDATE
-                     SET name = EXCLUDED.name,
-                         cluster_id = EXCLUDED.cluster_id,
-                         sensor_station_address = EXCLUDED.sensor_station_address;
-             """, (room_id, room_name, sensor_station_address, cluster_id))
+                INSERT INTO rooms (id, name, sensor_station_address, cluster_id)
+                VALUES (%s, %s, %s, %s)
+                ON CONFLICT (id) DO UPDATE 
+                    SET name = EXCLUDED.name, 
+                        cluster_id = EXCLUDED.cluster_id,
+                        sensor_station_address = EXCLUDED.sensor_station_address;
+            """, (room_id, room_name, sensor_station_address, cluster_id))
 
             mode_config = room_data.get("modeConfig", {})
             if mode_config:
+                # EcoMode
+                eco_status = mode_config.get("eco", False)
+                cur.execute("""
+                    INSERT INTO ecomodes (room_id, status)
+                    VALUES (%s, %s)
+                    ON CONFLICT (room_id) DO UPDATE SET status = EXCLUDED.status;
+                """, (room_id, eco_status))
+                print(f"EcoMode for room {room_id} set to {eco_status}")
+
+                # NightMode
+                night_status = mode_config.get("nightMode", False)
+                night_start = mode_config.get("nightStartTime")
+                night_end = mode_config.get("nightEndTime")
+                night_start_time = datetime.strptime(night_start, "%H:%M:%S").time() if night_start else None
+                night_end_time = datetime.strptime(night_end, "%H:%M:%S").time() if night_end else None
+                cur.execute("""
+                    INSERT INTO nightmodes (room_id, status, start_time, end_time)
+                    VALUES (%s, %s, %s, %s)
+                    ON CONFLICT (room_id) DO UPDATE
+                        SET status = EXCLUDED.status,
+                            start_time = EXCLUDED.start_time,
+                            end_time = EXCLUDED.end_time;
+                """, (room_id, night_status, night_start_time, night_end_time))
+
                 # TimedPlaybacks
-                timed_playback_ids = []
                 for tp in mode_config.get("assignedTimedPlaybacks", []):
                     tp_id = tp["id"]
-                    timed_playback_ids.append(tp_id)
-                    start_time = datetime.combine(date.today(),
-                                                  datetime.strptime(tp["startTime"], "%H:%M:%S").time()) if tp.get(
-                        "startTime") else None
-                    end_time = datetime.combine(date.today(),
-                                                datetime.strptime(tp["endTime"], "%H:%M:%S").time()) if tp.get(
-                        "endTime") else None
+                    start_time = datetime.combine(date.today(), datetime.strptime(tp["startTime"], "%H:%M:%S").time()) if tp.get("startTime") else None
+                    end_time = datetime.combine(date.today(), datetime.strptime(tp["endTime"], "%H:%M:%S").time()) if tp.get("endTime") else None
 
                     if start_time and end_time and end_time <= start_time:
                         end_time += timedelta(days=1)
 
                     cur.execute("""
-                         INSERT INTO timedplaybacks (id, start_time, end_time, room_id, playlist_id)
-                         VALUES (%s, %s, %s, %s, %s)
-                         ON CONFLICT (id) DO UPDATE
-                             SET start_time = EXCLUDED.start_time,
-                                 end_time = EXCLUDED.end_time,
-                                 room_id = EXCLUDED.room_id,
-                                 playlist_id = EXCLUDED.playlist_id;
-                     """, (
+                        INSERT INTO timedplaybacks (id, start_time, end_time, room_id, playlist_id)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (id) DO UPDATE
+                            SET start_time = EXCLUDED.start_time,
+                                end_time = EXCLUDED.end_time,
+                                room_id = EXCLUDED.room_id,
+                                playlist_id = EXCLUDED.playlist_id;
+                    """, (
                         tp_id, start_time, end_time, room_id, tp["playlistId"]
                     ))
 
-                # Remove old TimedPlaybacks not in the incoming data
-                cur.execute("""
-                     SELECT id FROM timedplaybacks WHERE room_id = %s AND id NOT IN %s;
-                 """, (room_id, tuple(timed_playback_ids)))
-                old_timed_playbacks = [row[0] for row in cur.fetchall()]
-                for old_tp_id in old_timed_playbacks:
+                    # Scheduling
                     try:
-                        # Call the scheduler's DELETE endpoint
-                        response = requests.delete(f"{SCHEDULE_URL}/{old_tp_id}")
+                        response = requests.post(f"{SCHEDULE_URL}/{tp_id}")
                         if response.status_code == 200:
-                            print(f"Deleted scheduled playback {old_tp_id} from scheduler.")
+                            print(f"Scheduled TimedPlayback {tp_id}")
                         else:
-                            print(
-                                f"Failed to delete scheduled playback {old_tp_id}: {response.status_code} - {response.text}")
+                            print(f"Failed to schedule playback {tp_id}: {response.status_code} - {response.text}")
                     except Exception as e:
-                        print(f"Error while deleting scheduled playback {old_tp_id}: {e}")
-                cur.execute("DELETE FROM timedplaybacks WHERE id = ANY(%s);", (old_timed_playbacks,))
+                        print(f"Error while scheduling playback {tp_id}: {e}")
+
+        # --- Alte Räume entfernen, die nicht mehr im neuen Datensatz sind ---
+        cur.execute("""
+            SELECT id FROM rooms WHERE cluster_id = %s AND id NOT IN %s;
+        """, (cluster_id, tuple(room_ids_from_api)))
+        rooms_to_delete = [row[0] for row in cur.fetchall()]
+
+        if rooms_to_delete:
+            # Erst abhängige Einträge löschen
+            cur.execute("DELETE FROM nightmodes WHERE room_id = ANY(%s);", (rooms_to_delete,))
+            cur.execute("DELETE FROM ecomodes WHERE room_id = ANY(%s);", (rooms_to_delete,))
+            cur.execute("DELETE FROM timedplaybacks WHERE room_id = ANY(%s);", (rooms_to_delete,))
+            # Dann Räume selbst löschen
+            cur.execute("DELETE FROM rooms WHERE id = ANY(%s);", (rooms_to_delete,))
 
         conn.commit()
         print("Cluster data successfully saved to the database.")
@@ -1625,7 +1624,6 @@ def save_cluster_data_to_database(conn, data):
         raise
     finally:
         cur.close()
-
 
 def fetch_cluster_data_from_webapp():
     """
@@ -1657,7 +1655,6 @@ def fetch_cluster_data_from_webapp():
         print("Error while sending sync request:", e)
         raise Exception("Failed to connect to the webapp")
 
-
 @app.get("/update-cluster")
 def update_cluster():
     print("Updating cluster data from webapp...")
@@ -1673,6 +1670,7 @@ def update_cluster():
             data = data["response"]
         save_cluster_data_to_database(conn, data)
         print("Cluster data successfully updated.")
+        
 
         try:
             response = requests.get(f"{BLE_MANAGER_URL}/update-device-configs")
@@ -1685,6 +1683,7 @@ def update_cluster():
         except requests.exceptions.RequestException as e:
             print(f"[!] Error while updating device configs: {e}")
 
+
         return {"message": "Cluster updated"}
 
     except Exception as e:
@@ -1694,7 +1693,6 @@ def update_cluster():
         if conn:
             conn.close()
 
-
 @app.get("/sync")
 def sync_route():
     try:
@@ -1703,7 +1701,6 @@ def sync_route():
     except Exception as e:
 
         raise HTTPException(status_code=500, detail=str(e))
-
 
 @app.get("/fetch-playlist/{playlist_id}")
 def fetch_and_save_playlist(playlist_id: int):
@@ -1729,7 +1726,7 @@ def fetch_and_save_playlist(playlist_id: int):
 
         playlist_data = response.json()
         print(f"Response Status Code: {response.status_code}")
-        # print(f"Response JSON: {playlist_data}")
+        #print(f"Response JSON: {playlist_data}")
 
         conn = get_db_connection()
         cur = conn.cursor()
@@ -1755,10 +1752,10 @@ def fetch_and_save_playlist(playlist_id: int):
                     playlist_data.get("state"),
                 )
             )
-            conn.commit()
+
             # Download and insert songs only if playlist is new
             for song in playlist_data.get("songs", []):
-                download_and_save_song(song, playlist_id)
+                download_and_save_song(song, playlist_id, cur)
 
         conn.commit()
         print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
@@ -1777,30 +1774,23 @@ def fetch_and_save_playlist(playlist_id: int):
         if 'conn' in locals():
             conn.close()
 
-
 # Function to download the song and save it to the database
-import os
-import requests
-from fastapi import HTTPException
-
-
-def download_and_save_song(song, playlist_id):
+def download_and_save_song(song, playlist_id, cur):
     """
     Downloads the MP3 for a song and saves the song metadata into the database.
-    Manages its own database connection and cursor.
     """
     song_id = song["id"]
     title = song.get("title") or song.get("name")
     artist = song.get("artist", "Unknown Artist")
     duration = song.get("duration_seconds", 0)
 
+    # Skip if title is missing
     if not title:
         print(f"[!] Skipping song {song_id} (missing title)")
         return None
 
-    conn = None
     try:
-        # Get auth token
+        # Get access token
         token = token_manager.get_token()
         if not token:
             raise HTTPException(status_code=401, detail="Authentication token not available")
@@ -1810,27 +1800,21 @@ def download_and_save_song(song, playlist_id):
             "Content-Type": "application/json"
         }
 
-        # Download MP3
+        # Make the request to download the MP3 file
         mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}/file", stream=True, headers=headers)
-        if mp3_response.status_code != 200:
+        if mp3_response.status_code == 200:
+            # Create the file location
+            file_location = os.path.join(UPLOAD_FOLDER, f"{playlist_id}_{song_id}.mp3")
+            # Save the MP3 file
+            with open(file_location, "wb") as f:
+                for chunk in mp3_response.iter_content(chunk_size=8192):
+                    f.write(chunk)
+            print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
+        else:
             print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
             return None
 
-        os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-        file_location = os.path.join(UPLOAD_FOLDER, f"{song_id}.mp3")
-
-        with open(file_location, "wb") as f:
-            for chunk in mp3_response.iter_content(chunk_size=8192):
-                if chunk:
-                    f.write(chunk)
-
-        print(f"[+] Downloaded MP3 for song {song_id} to {file_location}")
-
-        # Open DB connection
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Insert song metadata
+        # Step 3: Insert song metadata into the database
         cur.execute(
             """
             INSERT INTO songs (id, title, artist, duration_seconds, file_path)
@@ -1840,7 +1824,7 @@ def download_and_save_song(song, playlist_id):
             (song_id, title, artist, duration, file_location)
         )
 
-        # Associate song with playlist
+        # Step 4: Associate song with playlist
         cur.execute(
             """
             INSERT INTO playlist_song_association (playlist_id, song_id)
@@ -1850,20 +1834,11 @@ def download_and_save_song(song, playlist_id):
             (playlist_id, song_id)
         )
 
-        # Commit changes and cleanup
-        conn.commit()
-        cur.close()
-        conn.close()
-
         return file_location
 
     except Exception as e:
-        print(f"[!] Error processing song {song_id}: {e}")
-        if conn:
-            conn.rollback()
-            conn.close()
+        print(f"[!] Exception downloading and saving MP3 for song {song_id}: {e}")
         return None
-
 
 def compare_songs(playlist_data, playlist_id, cur):
     """
@@ -1909,7 +1884,7 @@ def compare_songs(playlist_data, playlist_id, cur):
             # Song doesn't exist, download and save it
             print(f"[+] Song {song_id} not found in database. Downloading and saving...")
             # Call the download_and_save_song function
-            file_location = download_and_save_song(song, playlist_id)
+            file_location = download_and_save_song(song, playlist_id, cur)
             if file_location:
                 print(f"[+] Song {song_id} downloaded and saved successfully.")
             else:
@@ -1921,7 +1896,6 @@ def compare_songs(playlist_data, playlist_id, cur):
             VALUES (%s, %s)
             ON CONFLICT DO NOTHING;
         """, (playlist_id, song_id))
-
 
 # ----------- Cluster Endpunkte -----------
 
@@ -1942,7 +1916,6 @@ async def create_cluster(request: Request):
         cur.close()
         conn.close()
 
-
 @app.put("/clusters/{cluster_id}")
 async def update_cluster(cluster_id: int, request: Request):
     data = await request.json()
@@ -1959,7 +1932,6 @@ async def update_cluster(cluster_id: int, request: Request):
         cur.close()
         conn.close()
 
-
 @app.delete("/clusters/{cluster_id}")
 def delete_cluster(cluster_id: int):
     try:
@@ -1973,7 +1945,6 @@ def delete_cluster(cluster_id: int):
     finally:
         cur.close()
         conn.close()
-
 
 # ----------- Room Endpunkte -----------
 
@@ -1995,7 +1966,6 @@ async def create_room(request: Request):
         cur.close()
         conn.close()
 
-
 @app.put("/rooms/{room_id}")
 async def update_room(room_id: int, request: Request):
     data = await request.json()
@@ -2013,7 +1983,6 @@ async def update_room(room_id: int, request: Request):
         cur.close()
         conn.close()
 
-
 @app.delete("/rooms/{room_id}")
 def delete_room(room_id: int):
     try:
@@ -2027,7 +1996,6 @@ def delete_room(room_id: int):
     finally:
         cur.close()
         conn.close()
-
 
 # ----------- Speaker Endpunkte -----------
 
@@ -2053,7 +2021,6 @@ async def create_speaker(request: Request):
         cur.close()
         conn.close()
 
-
 @app.put("/speakers/{speaker_id}")
 async def update_speaker(speaker_id: int, request: Request):
     data = await request.json()
@@ -2075,7 +2042,6 @@ async def update_speaker(speaker_id: int, request: Request):
         cur.close()
         conn.close()
 
-
 @app.delete("/speakers/{speaker_id}")
 def delete_speaker(speaker_id: int):
     try:
@@ -2089,7 +2055,6 @@ def delete_speaker(speaker_id: int):
     finally:
         cur.close()
         conn.close()
-
 
 # ----------- SensorStation Endpunkte -----------
 
@@ -2109,14 +2074,12 @@ async def create_sensorstation(request: Request):
         )
         sensor_id = cur.fetchone()[0]
         conn.commit()
-        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id,
-                "speaker_id": speaker_id}
+        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id, "speaker_id": speaker_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         cur.close()
         conn.close()
-
 
 @app.put("/sensorstations/{sensor_id}")
 async def update_sensorstation(sensor_id: int, request: Request):
@@ -2133,14 +2096,12 @@ async def update_sensorstation(sensor_id: int, request: Request):
             (sensor_type, status, room_id, speaker_id, sensor_id)
         )
         conn.commit()
-        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id,
-                "speaker_id": speaker_id}
+        return {"id": sensor_id, "sensor_type": sensor_type, "status": status, "room_id": room_id, "speaker_id": speaker_id}
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
     finally:
         cur.close()
         conn.close()
-
 
 @app.delete("/sensorstations/{sensor_id}")
 def delete_sensorstation(sensor_id: int):
