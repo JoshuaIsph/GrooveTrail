@@ -827,7 +827,7 @@ def is_song_in_playlist(cur, playlist_id: int, song_id: int) -> bool:
     return cur.fetchone() is not None
 
 
-@app.delete("/playlist/{playlist_id}/deleteSong/{song_id}")
+@app.post("/playlist/{playlist_id}/deleteSong/{song_id}")
 def delete_song_from_playlist(playlist_id: int, song_id: int):
     """
     Deletes a specific song from a playlist.
