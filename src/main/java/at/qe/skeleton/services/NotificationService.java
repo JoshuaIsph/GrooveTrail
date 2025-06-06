@@ -27,9 +27,8 @@ public class NotificationService {
      * @param endpoint the raspberry API endpoint
      * @param body     the body of the POST request
      */
-    // todo: public or private? (usage in playbakcService)
-    // added try catch statement to prevent other methods from throwing errors.
-    // Logging should be added as soon as available.
+    //todo: public or private? (usage in playbakcService)
+    //added try catch statement to prevent other methods from throwing errors. Logging should be added as soon as available.
     public void callRaspberry(HttpMethod method, String endpoint, Object body) {
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
@@ -41,25 +40,24 @@ public class NotificationService {
                     endpoint,
                     HttpMethod.POST,
                     requestEntity,
-                    String.class);
+                    String.class
+            );
 
             if (!response.getStatusCode().is2xxSuccessful()) {
-                // log.warn("POST to Raspberry failed: status={}, endpoint={}",
-                // response.getStatusCode(), endpoint);
+                //log.warn("POST to Raspberry failed: status={}, endpoint={}", response.getStatusCode(), endpoint);
             } else {
-                // log.info("POST to Raspberry succeeded: {}", endpoint);
+                //log.info("POST to Raspberry succeeded: {}", endpoint);
             }
 
         } catch (ResourceAccessException e) {
-            // log.warn("Raspberry not reachable at {}: {}", endpoint, e.getMessage());
+            //log.warn("Raspberry not reachable at {}: {}", endpoint, e.getMessage());
         } catch (HttpClientErrorException e) {
-            // log.warn("Raspberry responded with error {}: {}", e.getStatusCode(),
-            // endpoint);
+            //log.warn("Raspberry responded with error {}: {}", e.getStatusCode(), endpoint);
         } catch (Exception e) {
-            // log.error("Unexpected error during POST to Raspberry {}: {}", endpoint,
-            // e.getMessage(), e);
+            //log.error("Unexpected error during POST to Raspberry {}: {}", endpoint, e.getMessage(), e);
         }
     }
+
 
     /**
      * Notify Raspberries that are affected by playlist changes
@@ -69,16 +67,12 @@ public class NotificationService {
      * @param clusters
      */
     public void notifyPlaylistChange(Long playlistId, String endpoint, List<Cluster> clusters) {
-
-        if (clusters == null || clusters.isEmpty()) {
-            return;
-        }
         clusters.stream()
                 .flatMap(cluster -> cluster.getRaspberries().stream())
                 .distinct()
                 .forEach(raspberry -> {
                     String targetUrl = String.format("http://%s/playlist/%d%s",
-                            raspberry.getAddress() + ":8000", playlistId, endpoint);
+                            raspberry.getAddress(), playlistId, endpoint);
                     callRaspberry(HttpMethod.POST, targetUrl, null);
                 });
     }
@@ -91,7 +85,7 @@ public class NotificationService {
                 .flatMap(cluster -> cluster.getRaspberries().stream())
                 .distinct()
                 .forEach(raspberry -> {
-                    String targetUrl = "http://" + raspberry.getAddress() + ":8000/update-cluster";
+                    String targetUrl = "http://" + raspberry.getAddress() + "/update-cluster";
                     callRaspberry(HttpMethod.GET, targetUrl, null);
                 });
     }
