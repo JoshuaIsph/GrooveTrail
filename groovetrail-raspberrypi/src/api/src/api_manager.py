@@ -737,7 +737,7 @@ def find_orphaned_songs(cur, playlist_id: int) -> list[str]:
     AND s.id NOT IN (
         SELECT song_id FROM playlist_song_association WHERE playlist_id != %s
     );
-""", (playlist_id, playlist_id)), (playlist_id, playlist_id))
+""", (playlist_id, playlist_id)), (playlist_id, playlist_id)
     return [row[0] for row in cur.fetchall()]
 
 def remove_playlist_from_db(cur, playlist_id: int):
