@@ -779,11 +779,22 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
     print(f"Adding song {song_id} to playlist {playlist_id} ....")
     conn = cur = None
     try:
-        # Step 1: Parse JSON body for song metadata
-        song_data = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}").json()
-        if not song_data:
-            raise HTTPException(status_code=400, detail="Song data must be provided in the request body.")
+        # Get auth token
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Authentication token not available")
 
+        headers = {
+            "Authorization": f"Bearer {token}",
+            "Content-Type": "application/json"
+        }
+
+        # Download MP3
+        mp3_response = requests.get(f"{WEBAPP_URL}/api/songs/{song_id}", headers=headers)
+        if mp3_response.status_code != 200:
+            print(f"[!] Failed to download MP3 for song {song_id}: {mp3_response.status_code}")
+            return None
+        song_data = mp3_response.json()
         print(song_data)
 
         conn = get_db_connection()
@@ -1574,6 +1585,7 @@ def save_cluster_data_to_database(conn, data):
                 # TimedPlaybacks
                 timed_playback_ids = []
                 for tp in mode_config.get("assignedTimedPlaybacks", []):
+                    print(f"Processing TimedPlayback: {tp}")
                     tp_id = tp["id"]
                     timed_playback_ids.append(tp_id)
                     start_time = datetime.combine(date.today(),
@@ -1597,6 +1609,13 @@ def save_cluster_data_to_database(conn, data):
                      """, (
                         tp_id, start_time, end_time, room_id, tp["playlistId"]
                     ))
+                    conn.commit()
+                    # Call the scheduler API to schedule this playback
+                    try:
+                        response = requests.post(f"{SCHEDULE_URL}/{tp_id}")
+                        print(f"Scheduler response for {tp_id}: {response.status_code} {response.text}")
+                    except Exception as e:
+                        print(f"Failed to schedule playback {tp_id}: {e}")
 
                 # Remove old TimedPlaybacks not in the incoming data
                 cur.execute("""
@@ -1658,7 +1677,7 @@ def fetch_cluster_data_from_webapp():
         raise Exception("Failed to connect to the webapp")
 
 
-@app.get("/update-cluster")
+@app.api_route("/update-cluster", methods=["GET", "POST"])
 def update_cluster():
     print("Updating cluster data from webapp...")
     conn = None

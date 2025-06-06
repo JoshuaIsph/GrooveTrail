@@ -188,6 +188,7 @@ def handle_room_config(session, room_data):
     new_tp_ids = {tp["id"] for tp in mode_config.get("assignedTimedPlaybacks", [])}
 
     # Remove outdated timed playbacks
+    print(f"Existing TimedPlayback IDs for room {room_id}: {existing_tp_ids}")
     for tp_id in existing_tp_ids - new_tp_ids:
         print(f"Removing outdated TimedPlayback {tp_id} for room {room_id}.")
         try:
@@ -213,6 +214,20 @@ def handle_room_config(session, room_data):
         except ValueError as ve:
             print(f"Invalid time format in TimedPlayback {tp['id']}: {ve}")
             continue
+         # --- Playlist existence check and fetch if missing ---
+        playlist_id = tp["playlistId"]
+        playlist = session.get(Playlist, playlist_id)
+        if not playlist:
+            print(f"Playlist {playlist_id} not found in DB. Fetching from API...")
+            try:
+                response = requests.get(f"{API_SYNC_ENDPOINT}/fetch-playlist/{playlist_id}", timeout=10)
+                if response.status_code == 200:
+                    print(f"Playlist {playlist_id} fetched and saved.")
+                else:
+                    print(f"Failed to fetch playlist {playlist_id}: {response.status_code} - {response.text}")
+            except Exception as e:
+                print(f"Error fetching playlist {playlist_id}: {e}")
+
 
         tp_obj = session.get(TimedPlayback, tp["id"]) or TimedPlayback(id=tp["id"])
         tp_obj.start_time = start
@@ -220,6 +235,8 @@ def handle_room_config(session, room_data):
         tp_obj.room_id = room_id
         tp_obj.playlist_id = tp["playlistId"]
         session.merge(tp_obj)
+        session.commit()
+        print(f"Scheduled TimedPlayback {tp['id']} for room {room_id}.")
 
         try:
             response = requests.post(f"{SCHEDULE_URL}/{tp['id']}")
