@@ -729,16 +729,18 @@ def find_orphaned_songs(cur, playlist_id: int) -> list[str]:
     Returns file paths of orphaned songs from the given playlist that are not associated with any other playlist.
     """
     cur.execute("""
-    SELECT s.file_path
-    FROM songs s
-    WHERE s.id IN (
-        SELECT song_id FROM playlist_song_association WHERE playlist_id = %s
-    )
-    AND s.id NOT IN (
-        SELECT song_id FROM playlist_song_association WHERE playlist_id != %s
-    );
-""", (playlist_id, playlist_id)), (playlist_id, playlist_id)
+        SELECT s.file_path
+        FROM songs s
+        WHERE s.id IN (
+            SELECT song_id FROM playlist_song_association WHERE playlist_id = %s
+        )
+        AND s.id NOT IN (
+            SELECT song_id FROM playlist_song_association WHERE playlist_id != %s
+        );
+    """, (playlist_id, playlist_id))
+
     return [row[0] for row in cur.fetchall()]
+
 
 def remove_playlist_from_db(cur, playlist_id: int):
     """
@@ -795,7 +797,6 @@ async def add_song_to_playlist(playlist_id: int, song_id: int, request: Request)
         # Step 3: Download and save the song using provided metadata
         print(f"Song {song_id} not in playlist {playlist_id}, downloading and saving ....")
         download_and_save_song(song_data, playlist_id)
-
 
         # Step 4: Reload playlist
         print(f"Reloading playlist {playlist_id} ....")
@@ -1782,6 +1783,7 @@ import os
 import requests
 from fastapi import HTTPException
 
+
 def download_and_save_song(song, playlist_id):
     """
     Downloads the MP3 for a song and saves the song metadata into the database.
@@ -1907,7 +1909,7 @@ def compare_songs(playlist_data, playlist_id, cur):
             # Song doesn't exist, download and save it
             print(f"[+] Song {song_id} not found in database. Downloading and saving...")
             # Call the download_and_save_song function
-            file_location = download_and_save_song(song, playlist_id )
+            file_location = download_and_save_song(song, playlist_id)
             if file_location:
                 print(f"[+] Song {song_id} downloaded and saved successfully.")
             else:
