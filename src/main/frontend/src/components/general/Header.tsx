@@ -8,22 +8,35 @@ import {
 	DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { UserxDTO } from '@/generated-skeleton-api';
-import { LogOut, Shield } from 'lucide-react';
+import { DashboardRoute } from '@/routes';
+import { Home, LogOut, Shield } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 type TDashboardHeaderProps = {
 	user: UserxDTO | null;
 	isNetAdmin: boolean;
 	isSysAdmin?: boolean;
+	isAdminPage?: boolean;
 };
 
-export function Header({ user, isNetAdmin, isSysAdmin = false }: TDashboardHeaderProps) {
+export function Header({ user, isNetAdmin, isSysAdmin = false, isAdminPage = false }: TDashboardHeaderProps) {
 	const userName = user?.firstName + ' ' + user?.lastName;
 
 	return (
 		<header className="sticky top-0 z-10 border-b bg-background">
 			<div className="container mx-auto flex items-center justify-between px-4 py-4 sm:px-6 lg:px-8">
-				<h1 className="text-xl font-bold">Audio Management System</h1>
+				<h1 className="flex flex-row items-center gap-1 text-xl font-bold">
+					{isAdminPage && (
+						<Link
+							className="mr-2 rounded-md border p-2 hover:bg-muted"
+							to={DashboardRoute.url}
+						>
+							<Home className="h-5 w-5" />
+						</Link>
+					)}
+					Audio Management System
+					{isAdminPage && <Shield className="h-5 w-5 text-destructive" />}
+				</h1>
 				<DropdownMenu>
 					<DropdownMenuTrigger asChild>
 						<Button

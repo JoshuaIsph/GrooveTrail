@@ -32,9 +32,9 @@ import {
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
-import { Building, Clock, Cpu, Network, PenLine, Settings, Users } from 'lucide-react';
+import { ArrowLeft, Building, Clock, Cpu, PenLine, Settings, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BuildingsList } from '../buildings';
 import { ClustersList } from '../cluster/ClusterList';
@@ -370,7 +370,9 @@ export function NetDetailsPage() {
 		<div className="space-y-6">
 			<div className="flex items-center justify-between gap-2">
 				<h2 className="flex flex-row items-center gap-2 text-2xl font-semibold">
-					<Network className="h-6 w-6" />
+					<NavLink to="/admin">
+						<ArrowLeft className="h-6 w-6" />
+					</NavLink>
 					{net.name}
 				</h2>
 				<div className="flex flex-row items-center gap-2">
