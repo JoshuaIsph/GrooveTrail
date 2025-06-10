@@ -184,6 +184,8 @@ public class PlaylistService {
         checkOwner(playlist);
         notificationService.notifyPlaylistChange(id, "/delete",
                 clusterService.getClustersByPlaylistId(playlist.getId()));
+        Userx recipient = userxService.getAuthenticatedUser();
+        notificationService.sendNotification(notificationService.buildNotification("Test SSE", recipient));
         playlistRepository.delete(playlist);
     }
 

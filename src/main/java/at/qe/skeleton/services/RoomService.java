@@ -20,14 +20,16 @@ public class RoomService {
     private final RaspberryService raspberryService;
     private final NotificationService notificationService;
     private final ModeConfigService modeConfigService;
+    private final UserxService userxService;
 
     @Autowired
     public RoomService(RoomRepository roomRepository, RaspberryService raspberryService,
-                       NotificationService notificationService, ModeConfigService modeConfigService) {
+                       NotificationService notificationService, ModeConfigService modeConfigService, UserxService userxService) {
         this.roomRepository = roomRepository;
         this.raspberryService = raspberryService;
         this.notificationService = notificationService;
         this.modeConfigService = modeConfigService;
+        this.userxService = userxService;
     }
 
     /**

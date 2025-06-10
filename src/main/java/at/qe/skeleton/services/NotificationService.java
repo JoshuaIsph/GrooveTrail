@@ -3,18 +3,21 @@ package at.qe.skeleton.services;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.model.Net;
 import at.qe.skeleton.model.Notification;
+import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.repositories.NotificationRepository;
-import org.aspectj.weaver.ast.Not;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.validation.Validator;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
+import java.sql.Timestamp;
+import java.time.Instant;
 import java.util.List;
 
 @Service
@@ -22,11 +25,15 @@ public class NotificationService {
 
     private final RestTemplate restTemplate;
     private final NotificationRepository notificationRepository;
+    private final SseService sseService;
+    private final UserxService userxService;
 
     @Autowired
-    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, Validator validator) {
+    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, SseService sseService, UserxService userxService) {
         this.restTemplate = restTemplate;
         this.notificationRepository = notificationRepository;
+        this.sseService = sseService;
+        this.userxService = userxService;
     }
 
     public List<Notification> getNotificationsByRecipientId(Long userId) {
@@ -41,6 +48,20 @@ public class NotificationService {
     public Notification toggleNotificationReadById(Long id) {
         Notification notification = getNotificationById(id);
         notification.setRead(!notification.isRead());
+        return saveNotification(notification);
+    }
+
+    public void sendNotification(Notification notification) {
+        sseService.send(notification);
+    }
+
+    public Notification buildNotification(String content, Userx recipient) {
+        Userx current = userxService.getAuthenticatedUser();
+        Notification notification = new Notification();
+        notification.setActuator(current);
+        notification.setRecipient(recipient);
+        notification.setContent(content);
+        notification.setTimestamp(Timestamp.from(Instant.now()));
         return saveNotification(notification);
     }
 
