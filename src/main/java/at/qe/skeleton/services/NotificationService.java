@@ -1,9 +1,16 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.Cluster;
+import at.qe.skeleton.model.Net;
+import at.qe.skeleton.model.Notification;
+import at.qe.skeleton.repositories.NotificationRepository;
+import org.aspectj.weaver.ast.Not;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.Validator;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
@@ -14,10 +21,37 @@ import java.util.List;
 public class NotificationService {
 
     private final RestTemplate restTemplate;
+    private final NotificationRepository notificationRepository;
 
     @Autowired
-    public NotificationService(RestTemplate restTemplate) {
+    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, Validator validator) {
         this.restTemplate = restTemplate;
+        this.notificationRepository = notificationRepository;
+    }
+
+    public List<Notification> getNotificationsByRecipientId(Long userId) {
+        return notificationRepository.findAllByRecipientId(userId);
+    }
+
+    public Notification getNotificationById(Long id) {
+        return notificationRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Notification with id " + id + " not found"));
+    }
+
+    public Notification toggleNotificationReadById(Long id) {
+        Notification notification = getNotificationById(id);
+        notification.setRead(!notification.isRead());
+        return saveNotification(notification);
+    }
+
+    public Notification saveNotification(Notification notification) {
+        validateNotification(notification);
+        return notificationRepository.save(notification);
+    }
+
+    public void deleteNotification(Long id) {
+        Notification notification = getNotificationById(id);
+        notificationRepository.delete(notification);
     }
 
     /**
@@ -88,5 +122,30 @@ public class NotificationService {
                     String targetUrl = "http://" + raspberry.getAddress() + "/update-cluster";
                     callRaspberry(HttpMethod.GET, targetUrl, null);
                 });
+    }
+
+    /**
+     * Validate a notification
+     *
+     * @param notification the notification to validate
+     */
+    private void validateNotification(Notification notification) {
+        validateCondition(notification != null, "Notification is null");
+        validateCondition(notification.getRecipient() != null, "Recipient is null");
+        validateCondition(notification.getActuator() != null, "Actuator is null");
+        validateCondition(notification.getTimestamp() != null, "Timestamp is null");
+        validateCondition(notification.getContent() != null, "Content is null");
+    }
+
+    /**
+     * Validate a condition
+     *
+     * @param condition the condition to validate
+     * @param message   the error message to throw if the condition is not met
+     */
+    private void validateCondition(boolean condition, String message) {
+        if (!condition) {
+            throw new InvalidEntityException(message);
+        }
     }
 }

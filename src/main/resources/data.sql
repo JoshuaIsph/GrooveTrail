@@ -161,3 +161,6 @@ INSERT INTO net_user_roles (net_id, user_id)
 VALUES (1,2),
        (2,2)
 ON CONFLICT DO NOTHING;
+
+INSERT INTO notification (content, timestamp, actuator_id, recipient_id, read)
+VALUES ('This is my message.', CURRENT_TIMESTAMP, 2, 1, false);
