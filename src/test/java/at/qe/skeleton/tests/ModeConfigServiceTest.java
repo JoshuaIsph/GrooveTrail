@@ -45,7 +45,7 @@ public class ModeConfigServiceTest {
     private final String START_TIME = "10:00";
     private final String END_TIME = "12:00";
 
-    private ModeConfig testConfig;
+    private Net testNet;
     @Autowired
     private PlaylistRepository playlistRepository;
 
@@ -88,12 +88,12 @@ public class ModeConfigServiceTest {
         config.setNightStartTime(nightStartTime);
         config.setNightEndTime(nightEndTime);
         config.setAssignedTimedPlaybacks(timed);
-        return modeConfigService.saveModeConfig(config);
+        return config;
     }
 
     TimedPlayback createTimedPlayback(String name, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timedPlayback = new TimedPlayback();
-        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
+        timedPlayback.setNet(testNet);
         timedPlayback.setName(name);
         timedPlayback.setStartTime(startTime);
         timedPlayback.setEndTime(endTime);
@@ -103,16 +103,17 @@ public class ModeConfigServiceTest {
 
     @BeforeEach
     void setup() {
-        netRepository.findAll().forEach(net -> netRepository.delete(net));
+        netRepository.findAll().forEach(netRepository::delete);
         timedPlaybackRepository.findAll().forEach(timeframe -> timedPlaybackRepository.delete(timeframe));
 
-        testConfig = createModeConfig(false, false, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        ModeConfig testConfig = createModeConfig(false, false, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        testNet = createNet("Test Net", testConfig);
     }
 
     @Test
     void testGetModeConfig() {
-        ModeConfig result = modeConfigService.getModeConfig(testConfig.getId());
-        assertEquals(result.getId(), testConfig.getId());
+        ModeConfig result = modeConfigService.getModeConfig(testNet.getModeConfig().getId());
+        assertEquals(result.getId(), testNet.getModeConfig().getId());
     }
 
     @Test
@@ -123,14 +124,14 @@ public class ModeConfigServiceTest {
 
     @Test
     void testSaveModeConfig() {
-        ModeConfig saved = modeConfigService.saveModeConfig(testConfig);
-        assertEquals(saved.getId(), testConfig.getId());
-        assertEquals(saved.isNightMode(), testConfig.isNightMode());
-        assertEquals(saved.isEco(), testConfig.isEco());
-        assertEquals(saved.getEcoTimeout(), testConfig.getEcoTimeout());
-        assertEquals(saved.getNightStartTime(), testConfig.getNightStartTime());
-        assertEquals(saved.getNightEndTime(), testConfig.getNightEndTime());
-        assertEquals(saved.getAssignedTimedPlaybacks().size(), testConfig.getAssignedTimedPlaybacks().size());
+        ModeConfig saved = modeConfigService.saveModeConfig(testNet.getModeConfig());
+        assertEquals(saved.getId(), testNet.getModeConfig().getId());
+        assertEquals(saved.isNightMode(), testNet.getModeConfig().isNightMode());
+        assertEquals(saved.isEco(), testNet.getModeConfig().isEco());
+        assertEquals(saved.getEcoTimeout(), testNet.getModeConfig().getEcoTimeout());
+        assertEquals(saved.getNightStartTime(), testNet.getModeConfig().getNightStartTime());
+        assertEquals(saved.getNightEndTime(), testNet.getModeConfig().getNightEndTime());
+        assertEquals(saved.getAssignedTimedPlaybacks().size(), testNet.getModeConfig().getAssignedTimedPlaybacks().size());
     }
 
     @Test
@@ -144,9 +145,10 @@ public class ModeConfigServiceTest {
     }
 
     @Test
+    @Transactional
     void testUpdateModeConfig() {
         ModeConfig newConfig = createModeConfig(true, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        ModeConfig updated = modeConfigService.updateModeConfig(testConfig, newConfig);
+        ModeConfig updated = modeConfigService.updateModeConfig(testNet.getModeConfig(), newConfig);
 
         assertEquals(updated.isNightMode(), newConfig.isNightMode());
         assertEquals(updated.isEco(), newConfig.isEco());
@@ -160,18 +162,19 @@ public class ModeConfigServiceTest {
     @Transactional
     void testAssignTimedPlaybacksToModeConfig() {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
-        assertEquals(1, testConfig.getAssignedTimedPlaybacks().size());
-        assertEquals(testConfig.getAssignedTimedPlaybacks().getFirst().getId(), timed.getId());
+        modeConfigService.assignTimedPlayback(testNet.getModeConfig().getId(), timed);
+        assertEquals(1, testNet.getModeConfig().getAssignedTimedPlaybacks().size());
+        assertEquals(testNet.getModeConfig().getAssignedTimedPlaybacks().getFirst().getId(), timed.getId());
     }
 
     @Test
     @Transactional
     void testAssignAlreadyAssignedTimedPlaybacksToModeConfig() {
+
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
+        modeConfigService.assignTimedPlayback(testNet.getModeConfig().getId(), timed);
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.assignTimedPlayback(testConfig.getId(), timed),
+                () -> modeConfigService.assignTimedPlayback(testNet.getModeConfig().getId(), timed),
         "Trying to assign a timed playback to a mode config that already has one assigned should throw exception");
     }
 
@@ -179,9 +182,9 @@ public class ModeConfigServiceTest {
     @Transactional
     void testUnassignTimedPlaybackFromModeConfig() {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
-        modeConfigService.unassignTimedPlayback(testConfig.getId(), timed);
-        assertEquals(0, testConfig.getAssignedTimedPlaybacks().size());
+        modeConfigService.assignTimedPlayback(testNet.getModeConfig().getId(), timed);
+        modeConfigService.unassignTimedPlayback(testNet.getModeConfig().getId(), timed);
+        assertEquals(0, testNet.getModeConfig().getAssignedTimedPlaybacks().size());
     }
 
     @Test
@@ -189,7 +192,7 @@ public class ModeConfigServiceTest {
     void testUnassignNonAssignedTimedPlaybackFromModeConfig() {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.unassignTimedPlayback(testConfig.getId(), timed),
+                () -> modeConfigService.unassignTimedPlayback(testNet.getModeConfig().getId(), timed),
         "Trying to unassign a timed playback from a mode config that is not assigned should throw exception");
     }
 }

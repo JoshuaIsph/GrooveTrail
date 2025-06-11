@@ -53,6 +53,9 @@ public class NotificationService {
     }
 
     public void sendNotifications(String content, Collection<Userx> recipients) {
+        if (recipients == null || recipients.isEmpty()) {
+            return;
+        }
         for (Userx recipient : recipients) {
             Notification notification = buildNotification(content, recipient);
             if (!notification.getRecipient().getId().equals(userxService.getAuthenticatedUser().getId())) {
