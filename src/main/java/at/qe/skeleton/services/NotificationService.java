@@ -18,6 +18,7 @@ import org.springframework.web.client.RestTemplate;
 
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 @Service
@@ -51,7 +52,7 @@ public class NotificationService {
         return saveNotification(notification);
     }
 
-    public void sendNotifications(String content, List<Userx> recipients) {
+    public void sendNotifications(String content, Collection<Userx> recipients) {
         for (Userx recipient : recipients) {
             Notification notification = buildNotification(content, recipient);
             if (!notification.getRecipient().getId().equals(userxService.getAuthenticatedUser().getId())) {

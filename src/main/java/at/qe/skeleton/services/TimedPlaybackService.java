@@ -68,6 +68,16 @@ public class TimedPlaybackService {
      */
     public TimedPlayback saveTimedPlayback(TimedPlayback timedPlayback) {
         validateTimedPlayback(timedPlayback);
+        if (timedPlayback.getId() == null) {
+            notificationService.sendNotifications(
+                    "created new timed playback " + timedPlayback.getName() + " in net " + timedPlayback.getNet().getName(),
+                    timedPlayback.getNet().getMembers()
+            );
+        } else {
+            notificationService.sendNotifications(
+                    "updated timed playback " + timedPlayback.getName() + " in net " + timedPlayback.getNet().getName(),
+                    timedPlayback.getNet().getMembers());
+        }
         return timedPlaybackRepository.save(timedPlayback);
     }
 
@@ -79,16 +89,15 @@ public class TimedPlaybackService {
      * @return the saved timedPlayback
      */
     public TimedPlayback updateTimedPlayback(Long id, TimedPlayback newTimedPlayback) {
-        TimedPlayback current = timedPlaybackRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback not found with id: " + id));
+        TimedPlayback current = getTimedPlayback(id);
         current.setNet(newTimedPlayback.getNet());
         current.setName(newTimedPlayback.getName());
         current.setStartTime(newTimedPlayback.getStartTime());
         current.setEndTime(newTimedPlayback.getEndTime());
         current.setPlaylist(newTimedPlayback.getPlaylist());
+        TimedPlayback saved = saveTimedPlayback(current);
         notificationService.notifyCluster(netService.getClustersByNet(current.getNet().getId()));
-        validateTimedPlayback(current);
-        return timedPlaybackRepository.save(current);
+        return saved;
     }
 
     /**
@@ -100,6 +109,9 @@ public class TimedPlaybackService {
         TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
         notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
+        notificationService.sendNotifications(
+                "deleted timed playback " + timedPlayback.getName(),
+                timedPlayback.getNet().getMembers());
         timedPlaybackRepository.delete(timedPlayback);
     }
 

@@ -107,6 +107,12 @@ INSERT INTO net (name, default_playlist_id, mode_config_id, is_playing)
 VALUES ('Home Net', 1,1, false),
        ('University', 1, 2, false);
 
+INSERT INTO net_user_roles (net_id, user_id)
+VALUES (1, 3),
+       (1, 3),
+       (1, 4)
+ON CONFLICT DO NOTHING;
+
 INSERT INTO timed_playback (name, start_time, end_time, playlist_id, net_id)
 VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1, 1),
        ('Predefined Timed Playback', '12:00:00', '13:00:00', 1, 1),

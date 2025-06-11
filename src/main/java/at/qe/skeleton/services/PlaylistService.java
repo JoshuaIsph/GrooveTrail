@@ -1,9 +1,6 @@
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.exceptions.AccessDeniedException;
-import at.qe.skeleton.exceptions.EntityNotFoundException;
-import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.exceptions.UnauthorizedAccessException;
+import at.qe.skeleton.exceptions.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
@@ -11,6 +8,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 @Service
@@ -66,10 +64,10 @@ public class PlaylistService {
      * @param id the id of the playlist
      * @return all users for public playlist and owner otherwise
      */
-    public List<Userx> getUsersWithAccessToPlaylist(Long id) {
+    public Collection<Userx> getUsersWithAccessToPlaylist(Long id) {
         Playlist playlist = getPlaylist(id);
         if (playlist.getState() == State.PUBLIC) {
-            return (List<Userx>) userxService.getAllUsers();
+            return userxService.getAllUsers();
         } else {
             return List.of(playlist.getOwner());
         }
@@ -138,8 +136,7 @@ public class PlaylistService {
      */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist addSongToPlaylist(Long playlistId, Long songId) {
-        Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + playlistId + " not found"));
+        Playlist playlist = getPlaylist(playlistId);
 
         checkOwner(playlist);
 
@@ -172,8 +169,7 @@ public class PlaylistService {
      */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist removeSongFromPlaylist(Long playlistId, Long songId) {
-        Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + playlistId + " not found"));
+        Playlist playlist = getPlaylist(playlistId);
 
         checkOwner(playlist);
         Song song = songRepository.findById(songId)
