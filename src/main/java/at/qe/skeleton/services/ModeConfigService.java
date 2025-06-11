@@ -2,16 +2,12 @@ package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.model.ModeConfig;
-import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.ModeConfigRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 @Service
@@ -45,6 +41,29 @@ public class ModeConfigService {
     public List<ModeConfig> getAllConfigs() {
         return modeConfigRepository.findAll();
     }
+
+    public String getOwningEntityName(ModeConfig modeConfig) {
+        return modeConfigRepository.findRoomByModeConfig(modeConfig).map(Room::getName)
+                .or(() -> modeConfigRepository.findClusterByModeConfig(modeConfig).map(Cluster::getName))
+                .or(() -> modeConfigRepository.findNetByModeConfig(modeConfig).map(Net::getName))
+                .orElseThrow(() -> new EntityNotFoundException("No owning entity found for modeConfig with ID " + modeConfig.getId()));
+    }
+
+    public Net getOwningEntityNet(ModeConfig modeConfig) {
+        return modeConfigRepository.findRoomByModeConfig(modeConfig).map(room -> room.getBuilding().getNet())
+                .or(() -> modeConfigRepository.findClusterByModeConfig(modeConfig).map(Cluster::getNet))
+                .or(() -> modeConfigRepository.findNetByModeConfig(modeConfig))
+                .orElseThrow(() -> new EntityNotFoundException("No owning entity found for modeConfig with ID " + modeConfig.getId()));
+    }
+
+    public Object getOwningEntity(ModeConfig config) {
+        return modeConfigRepository.findRoomByModeConfig(config).map(r -> (Object) r)
+                .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(c -> (Object) c))
+                .or(() -> modeConfigRepository.findNetByModeConfig(config).map(n -> (Object) n))
+                .orElse(null);
+    }
+
+
 
     /**
      * Get all TimedPlaybacks that are assigned to any ModeConfig in the system
@@ -181,6 +200,10 @@ public class ModeConfigService {
         existing.setAssignedTimedPlaybacks(new ArrayList<>(updated.getAssignedTimedPlaybacks()));
         validateModeConfig(existing);
 
+        notificationService.sendNotifications(
+                "updated mode configuration of " + getOwningEntityName(existing),
+                getOwningEntityNet(existing).getMembers());
+
         return existing;
     }
 
@@ -200,6 +223,9 @@ public class ModeConfigService {
         assignedTimedPlaybacks.add(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
+        notificationService.sendNotifications(
+                "assigned timed playback " + timedPlayback.getName() + " to " + getOwningEntityName(existing),
+                getOwningEntityNet(existing).getMembers());
         saveModeConfig(existing);
     }
 
@@ -219,6 +245,9 @@ public class ModeConfigService {
         assignedTimedPlaybacks.remove(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
+        notificationService.sendNotifications(
+                "unassigned timed playback " + timedPlayback.getName() + " from " + getOwningEntityName(existing),
+                getOwningEntityNet(existing).getMembers());
         saveModeConfig(existing);
     }
 

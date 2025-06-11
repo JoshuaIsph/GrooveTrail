@@ -90,6 +90,9 @@ public class ClusterService {
 	@Transactional
 	public Cluster saveCluster(Cluster cluster) {
 		validateCluster(cluster);
+		notificationService.sendNotifications(
+				"created cluster " + cluster.getName() + " in net " + cluster.getNet().getName(),
+				cluster.getNet().getMembers());
 		return clusterRepository.save(cluster);
 	}
 
@@ -132,6 +135,10 @@ public class ClusterService {
 			notificationService.notifyCluster(List.of(existingCluster));
 		}
 
+		notificationService.sendNotifications(
+				"updated cluster " + existingCluster.getName() + " in net " + existingCluster.getNet().getName(),
+				existingCluster.getNet().getMembers());
+
 		return clusterRepository.save(existingCluster);
 	}
 
@@ -150,6 +157,9 @@ public class ClusterService {
 		Cluster cluster = getCluster(clusterId);
 		ModeConfig modeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
 		cluster.setModeConfig(modeConfig);
+		notificationService.sendNotifications(
+				"updated mode configurations of cluster " + cluster.getName() + "in net " + cluster.getNet().getName(),
+				cluster.getNet().getMembers());
 		return clusterRepository.save(cluster);
 	}
 
@@ -226,6 +236,9 @@ public class ClusterService {
 						"Cluster with ID " + id + " not found"));
 
 		clusterRepository.delete(cluster);
+		notificationService.sendNotifications(
+				"deleted cluster " + cluster.getName() + " from net " + cluster.getNet().getName(),
+				cluster.getNet().getMembers());
 	}
 
 	/**
