@@ -11,7 +11,6 @@ public class NotificationMapper implements DTOMapper<Notification, NotificationD
                 notification.getId(),
                 notification.getContent(),
                 notification.getTimestamp(),
-                notification.getActuator().getUsername(),
                 notification.isRead()
         );
     }

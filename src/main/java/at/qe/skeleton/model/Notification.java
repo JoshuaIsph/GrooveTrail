@@ -19,9 +19,6 @@ public class Notification implements Comparable<Notification>, Persistable<Long>
     private Timestamp timestamp;
 
     @ManyToOne(optional = false)
-    private Userx actuator;
-
-    @ManyToOne(optional = false)
     private Userx recipient;
 
     @Column(nullable = false)
@@ -50,14 +47,6 @@ public class Notification implements Comparable<Notification>, Persistable<Long>
 
     public void setTimestamp(Timestamp timestamp) {
         this.timestamp = timestamp;
-    }
-
-    public Userx getActuator() {
-        return actuator;
-    }
-
-    public void setActuator(Userx actuator) {
-        this.actuator = actuator;
     }
 
     public Userx getRecipient() {
@@ -98,6 +87,6 @@ public class Notification implements Comparable<Notification>, Persistable<Long>
 
     @Override
     public int hashCode() {
-        return java.util.Objects.hash(id, content, timestamp, actuator, recipient, read);
+        return java.util.Objects.hash(id, content, timestamp, recipient, read);
     }
 }

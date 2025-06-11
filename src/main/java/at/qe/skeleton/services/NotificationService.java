@@ -51,16 +51,24 @@ public class NotificationService {
         return saveNotification(notification);
     }
 
-    public void sendNotification(Notification notification) {
-        sseService.send(notification);
+    public void sendNotifications(String content, List<Userx> recipients) {
+        for (Userx recipient : recipients) {
+            Notification notification = buildNotification(content, recipient);
+            if (!notification.getRecipient().getId().equals(userxService.getAuthenticatedUser().getId())) {
+                boolean success = sseService.send(notification);
+                if (success) {
+                    // if sent successfully to the frontend, the notification is already read through the popup
+                    toggleNotificationReadById(notification.getId());
+                }
+            }
+        }
     }
 
     public Notification buildNotification(String content, Userx recipient) {
-        Userx current = userxService.getAuthenticatedUser();
+        Userx actuator = userxService.getAuthenticatedUser();
         Notification notification = new Notification();
-        notification.setActuator(current);
         notification.setRecipient(recipient);
-        notification.setContent(content);
+        notification.setContent(actuator.getUsername() + " " + content);
         notification.setTimestamp(Timestamp.from(Instant.now()));
         return saveNotification(notification);
     }
@@ -153,7 +161,6 @@ public class NotificationService {
     private void validateNotification(Notification notification) {
         validateCondition(notification != null, "Notification is null");
         validateCondition(notification.getRecipient() != null, "Recipient is null");
-        validateCondition(notification.getActuator() != null, "Actuator is null");
         validateCondition(notification.getTimestamp() != null, "Timestamp is null");
         validateCondition(notification.getContent() != null, "Content is null");
     }

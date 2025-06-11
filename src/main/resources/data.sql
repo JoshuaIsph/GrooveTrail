@@ -162,5 +162,5 @@ VALUES (1,2),
        (2,2)
 ON CONFLICT DO NOTHING;
 
-INSERT INTO notification (content, timestamp, actuator_id, recipient_id, read)
-VALUES ('This is my message.', CURRENT_TIMESTAMP, 2, 1, false);
+INSERT INTO notification (content, timestamp, recipient_id, read)
+VALUES ('This is my message.', CURRENT_TIMESTAMP, 1, false);

@@ -6,6 +6,5 @@ public record NotificationDTO(
         Long id,
         String content,
         Timestamp timestamp,
-        String actuator,
         boolean read
 ){}

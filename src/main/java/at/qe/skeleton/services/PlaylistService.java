@@ -14,21 +14,20 @@ import java.util.ArrayList;
 import java.util.List;
 
 @Service
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 public class PlaylistService {
     private final UserxService userxService;
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
-    private final RaspberryService raspberryService;
     private final NotificationService notificationService;
     private final ClusterService clusterService;
 
     public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository,
-            SongRepository songRepository, RaspberryService raspberryService, NotificationService notificationService,
+            SongRepository songRepository, NotificationService notificationService,
             ClusterService clusterService) {
         this.userxService = userxService;
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
-        this.raspberryService = raspberryService;
         this.notificationService = notificationService;
         this.clusterService = clusterService;
     }
@@ -59,6 +58,21 @@ public class PlaylistService {
                 .filter(p -> p.getState() == State.PUBLIC ||
                         (p.getOwner() != null && p.getOwner().getId().equals(currentUser.getId())))
                 .toList();
+    }
+
+    /**
+     * Get all users with access to a specific playlist
+     *
+     * @param id the id of the playlist
+     * @return all users for public playlist and owner otherwise
+     */
+    public List<Userx> getUsersWithAccessToPlaylist(Long id) {
+        Playlist playlist = getPlaylist(id);
+        if (playlist.getState() == State.PUBLIC) {
+            return (List<Userx>) userxService.getAllUsers();
+        } else {
+            return List.of(playlist.getOwner());
+        }
     }
 
     /**
@@ -105,8 +119,14 @@ public class PlaylistService {
         existing.setDescription(updated.getDescription());
         existing.setState(updated.getState());
         existing.setSongs(new ArrayList<>(updated.getSongs()));
+        Playlist saved = playlistRepository.save(existing);
 
-        return playlistRepository.save(existing);
+        notificationService.sendNotifications(
+                "updated playlist " + saved.getName(),
+                getUsersWithAccessToPlaylist(saved.getId())
+        );
+
+        return saved;
     }
 
     /**
@@ -135,6 +155,9 @@ public class PlaylistService {
 
         notificationService.notifyPlaylistChange(playlistId, "/addSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
+        notificationService.sendNotifications(
+                "added song " + song.getName() + " to playlist " + playlist.getName(),
+                getUsersWithAccessToPlaylist(playlistId));
 
         return playlistRepository.save(playlist);
     }
@@ -167,6 +190,9 @@ public class PlaylistService {
 
         notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
+        notificationService.sendNotifications(
+                "removed song " + song.getName() + " from playlist " + playlist.getName(),
+                getUsersWithAccessToPlaylist(playlistId));
 
         return playlistRepository.save(playlist);
     }
@@ -184,8 +210,9 @@ public class PlaylistService {
         checkOwner(playlist);
         notificationService.notifyPlaylistChange(id, "/delete",
                 clusterService.getClustersByPlaylistId(playlist.getId()));
-        Userx recipient = userxService.getAuthenticatedUser();
-        notificationService.sendNotification(notificationService.buildNotification("Test SSE", recipient));
+        notificationService.sendNotifications(
+                "deleted playlist " + playlist.getName(),
+                getUsersWithAccessToPlaylist(id));
         playlistRepository.delete(playlist);
     }
 
