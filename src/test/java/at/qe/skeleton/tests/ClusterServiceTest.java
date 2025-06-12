@@ -77,11 +77,6 @@ public class ClusterServiceTest {
         @BeforeEach
         public void setupData() {
                 // Clear repositories
-                netRepository.findAll().forEach(net -> netRepository.delete(net));
-                raspberryRepository.findAll().forEach(raspberry -> raspberryRepository.delete(raspberry));
-                clusterRepository.findAll().forEach(cluster -> clusterRepository.delete(cluster));
-                playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
-                timedPlaybackRepository.findAll().forEach(tp -> timedPlaybackRepository.delete(tp));
 
                 String username = "admin";
                 Optional<Userx> userOptional = userxRepository.findFirstByUsername(username);

@@ -23,6 +23,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Transactional
 @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
 public class NetServiceTest {
 
@@ -72,8 +73,6 @@ public class NetServiceTest {
 
     @BeforeEach
     void setup() {
-        netRepository.findAll().forEach(net -> netRepository.delete(net));
-
         testNet = createNet("Test Net", new ModeConfig());
         this.testNetId = testNet.getId();
         Net otherNet = createNet("Other Net", new ModeConfig());
@@ -82,6 +81,7 @@ public class NetServiceTest {
     }
 
     @Test
+    @Transactional
     public void testSaveNet() {
         Net net = createNet(NAME, new ModeConfig());
 
@@ -105,6 +105,7 @@ public class NetServiceTest {
     }
 
     @Test
+    @Transactional
     public void testSaveNetNoModeConfig() {
          assertThrows(InvalidEntityException.class, () -> createNet(NAME, null),
                 "Expected exception for null modeConfig");
@@ -143,7 +144,7 @@ public class NetServiceTest {
 
     @Test
     void testGetAllNetsAsSystemAdmin() {
-        assertEquals(2, netService.getAllNets().size());
+        assertEquals(3, netService.getAllNets().size());
         assertEquals(testNet.getId(), netService.getAllNets().contains(testNet) ? testNetId : null);
         assertEquals(testNet.getName(), netService.getAllNets().contains(testNet) ? testNet.getName() : null);
     }
@@ -151,7 +152,7 @@ public class NetServiceTest {
     @Test
     void testGetAllNetsAsMember() {
         authenticateAs("user1", "NET_ADMIN");
-        assertEquals(1, netService.getAllNets().size());
+        assertEquals(2, netService.getAllNets().size());
         assertEquals(testNet.getId(), netService.getAllNets().contains(testNet) ? testNetId : null);
         assertEquals(testNet.getName(), netService.getAllNets().contains(testNet) ? testNet.getName() : null);
     }

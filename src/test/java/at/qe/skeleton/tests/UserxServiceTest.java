@@ -91,7 +91,7 @@ public class UserxServiceTest {
   @Test
   @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
   public void testDeleteUser() {
-    Long deleteUserId = 2000L;
+    Long deleteUserId = 3000L;
     Optional<Userx> adminUser = userService.loadUser(1000L);
     Assertions.assertFalse(adminUser.isEmpty(),
         "Admin user could not be loaded from test data source");
