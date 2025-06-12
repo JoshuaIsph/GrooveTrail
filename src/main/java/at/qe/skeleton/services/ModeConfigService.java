@@ -42,6 +42,12 @@ public class ModeConfigService {
         return modeConfigRepository.findAll();
     }
 
+    /**
+     * Get the name of the owning entity
+     *
+     * @param modeConfig the modeconfig to get the owner's name of
+     * @return the name of the owner of the modeconfig
+     */
     public String getOwningEntityName(ModeConfig modeConfig) {
         return modeConfigRepository.findRoomByModeConfig(modeConfig).map(Room::getName)
                 .or(() -> modeConfigRepository.findClusterByModeConfig(modeConfig).map(Cluster::getName))
@@ -49,6 +55,12 @@ public class ModeConfigService {
                 .orElseThrow(() -> new EntityNotFoundException("No owning entity found for modeConfig with ID " + modeConfig.getId()));
     }
 
+    /**
+     * Get the net of the owning entity
+     *
+     * @param modeConfig the modeconfig to get the net of
+     * @return the net of the owner of the modeconfig
+     */
     public Net getOwningEntityNet(ModeConfig modeConfig) {
         return modeConfigRepository.findRoomByModeConfig(modeConfig).map(room -> room.getBuilding().getNet())
                 .or(() -> modeConfigRepository.findClusterByModeConfig(modeConfig).map(Cluster::getNet))
@@ -56,6 +68,11 @@ public class ModeConfigService {
                 .orElseThrow(() -> new EntityNotFoundException("No owning entity found for modeConfig with ID " + modeConfig.getId()));
     }
 
+    /**
+     * Get the type of the owning entity
+     * @param config the modeconfig to get the type of the owner
+     * @return the type of the owner
+     */
     public RefetchEntityType getOwningEntityType(ModeConfig config) {
         return modeConfigRepository.findRoomByModeConfig(config).map(r -> RefetchEntityType.ROOM)
                 .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(c -> RefetchEntityType.CLUSTER))
@@ -63,6 +80,11 @@ public class ModeConfigService {
                 .orElse(null);
     }
 
+    /**
+     * Get the id of the owner
+     * @param config the modeconfig to get the owner's id
+     * @return the id of the owner
+     */
     public Long getOwningEntityId(ModeConfig config) {
         return modeConfigRepository.findRoomByModeConfig(config).map(Room::getId)
                 .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(Cluster::getId))
@@ -106,6 +128,11 @@ public class ModeConfigService {
         return modeConfigRepository.save(modeConfig);
     }
 
+    /**
+     * Get the effective modeconfig for the room (for the raspberry)
+     * @param config the config to get the effective modeconfig for
+     * @return the effective modeconfig with fallback
+     */
     public ModeConfig getEffectiveConfig(ModeConfig config) {
         ModeConfig resolved = new ModeConfig();
 
@@ -121,10 +148,24 @@ public class ModeConfigService {
         return resolved;
     }
 
+    /**
+     * Get the modeconfig field or fallback in hierarchy with null as default value
+     * @param config the current config
+     * @param getter the getter method
+     * @return the actual field
+     * @param <T> the field
+     */
     private <T> T getOrFallback(ModeConfig config, Function<ModeConfig, T> getter) {
         return getOrFallback(config, getter, null);
     }
 
+    /**
+     * Get the modeconfig field or fallback in hierarchy
+     * @param config the current config
+     * @param getter the getter method
+     * @return the actual field
+     * @param <T> the field
+     */
     private <T> T getOrFallback(ModeConfig config, Function<ModeConfig, T> getter, T defaultValue) {
         ModeConfig current = config;
         while (current != null) {
@@ -137,6 +178,11 @@ public class ModeConfigService {
         return defaultValue;
     }
 
+    /**
+     * Get all merged timedPlaybacks of the ModeConfig (including higher in the hierarchy)
+     * @param config the modeconfig to start from
+     * @return the list of all merged timedPlaybacks
+     */
     private List<TimedPlayback> getMergedTimedPlaybacks(ModeConfig config) {
         Set<Long> seenIds = new HashSet<>();
         List<TimedPlayback> merged = new ArrayList<>();

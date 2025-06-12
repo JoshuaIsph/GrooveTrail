@@ -3,7 +3,6 @@ package at.qe.skeleton.services;
 import at.qe.skeleton.mappers.NotificationMapper;
 import at.qe.skeleton.model.Notification;
 import at.qe.skeleton.model.Userx;
-import jakarta.annotation.PreDestroy;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
@@ -93,15 +92,5 @@ public class SseService {
         }
         return false;
     }
-
-    @PreDestroy
-    public void onShutdown() {
-        for (SseEmitter emitter : emitters.values()) {
-            emitter.complete();
-        }
-        emitters.clear();
-        logger.info("Closed all SSE emitters during shutdown");
-    }
-
 }
 

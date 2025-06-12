@@ -35,21 +35,44 @@ public class NotificationService {
         this.userxService = userxService;
     }
 
+    /**
+     * Get the notifications by recipient id
+     * @param userId the id of the recipient
+     * @return a list of notifications to the recipient
+     */
     public List<Notification> getNotificationsByRecipientId(Long userId) {
         return notificationRepository.findAllByRecipientId(userId);
     }
 
+    /**
+     * Get a notification by id
+     * @param id the notification id
+     * @return the notification
+     */
     public Notification getNotificationById(Long id) {
         return notificationRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("Notification with id " + id + " not found"));
     }
 
+    /**
+     * Toggle the read boolean of a notification by id
+     * @param id the id of the notification
+     * @return the updated notification
+     */
     public Notification toggleNotificationReadById(Long id) {
         Notification notification = getNotificationById(id);
         notification.setRead(!notification.isRead());
         return saveNotification(notification);
     }
 
+    /**
+     * send notifications to multiple recipients via sse
+     * @param content the actual message content
+     * @param recipients the recipients to send the notification to
+     * @param refetchEntityType the entity type for the frontend to know what to refetch
+     * @param refetchEntityId the entity id for the frontend to know which entity to refetch
+     * @param refetchActionType the action
+     */
     public void sendNotifications(
             String content,
             Collection<Userx> recipients,
@@ -72,6 +95,14 @@ public class NotificationService {
         }
     }
 
+    /**
+     * build a new notification
+     * @param content the actual message content
+     * @param recipient the recipient to receive the notification
+     * @param refetchEntityType the entity type for the frontend to know what to refetch
+     * @param refetchEntityId the entity id for the frontend to know which entity to refetch
+     * @param refetchActionType the action
+     */
     public Notification buildNotification(String content, Userx recipient, RefetchEntityType refetchEntityType, Long refetchEntityId, RefetchActionType refetchActionType) {
         Userx actuator = userxService.getAuthenticatedUser();
         Notification notification = new Notification();
@@ -84,11 +115,21 @@ public class NotificationService {
         return saveNotification(notification);
     }
 
+    /**
+     * Save a new notification
+     *
+     * @param notification the notification to save
+     * @return the saved notification
+     */
     public Notification saveNotification(Notification notification) {
         validateNotification(notification);
         return notificationRepository.save(notification);
     }
 
+    /**
+     * Delete a notification
+     * @param id the id of the notification to delete
+     */
     public void deleteNotification(Long id) {
         Notification notification = getNotificationById(id);
         notificationRepository.delete(notification);

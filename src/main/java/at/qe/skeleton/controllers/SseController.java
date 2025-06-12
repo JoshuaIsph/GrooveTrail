@@ -3,6 +3,7 @@ package at.qe.skeleton.controllers;
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.SseService;
 import at.qe.skeleton.services.UserxService;
+import io.swagger.v3.oas.annotations.Operation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
@@ -23,6 +24,7 @@ public class SseController {
         this.userxService = userxService;
     }
 
+    @Operation(summary = "Subscribe to a notification stream", description = "Subscribe to a notification stream.")
     @GetMapping(produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe() {
         Userx current = userxService.getAuthenticatedUser();
