@@ -75,7 +75,17 @@ public class RoomService {
      */
     public Room saveRoom(Room room) {
         validateRoom(room);
-        return roomRepository.save(room);
+        Room saved = roomRepository.save(room);
+        if (room.getId() == null) {
+            notificationService.sendNotifications(
+                    "created room " + saved.getName() + " in building " + saved.getBuilding().getName(),
+                    saved.getBuilding().getNet().getMembers(),
+                    RefetchEntityType.ROOM,
+                    saved.getId(),
+                    RefetchActionType.CREATE
+            );
+        }
+        return saved;
     }
 
     /**
@@ -101,7 +111,16 @@ public class RoomService {
             }
         }
 
-        return saveRoom(existing);
+
+        Room saved = saveRoom(existing);
+        notificationService.sendNotifications(
+                "updated room " + saved.getName() + " in building " + saved.getBuilding().getName(),
+                saved.getBuilding().getNet().getMembers(),
+                RefetchEntityType.ROOM,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+        return saved;
     }
 
     /**
@@ -117,6 +136,13 @@ public class RoomService {
         ModeConfig updated = modeConfigService.toggleNightMode(modeConfig);
         room.setModeConfig(updated);
         saveRoom(room);
+        notificationService.sendNotifications(
+                "updated room " + room.getName() + " in building " + room.getBuilding().getName(),
+                room.getBuilding().getNet().getMembers(),
+                RefetchEntityType.ROOM,
+                room.getId(),
+                RefetchActionType.UPDATE
+        );
         return room;
     }
 
@@ -131,6 +157,13 @@ public class RoomService {
         if (room.getSensorStation() != null) {
             notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
         }
+        notificationService.sendNotifications(
+                "deleted room " + room.getName() + " in building " + room.getBuilding().getName(),
+                room.getBuilding().getNet().getMembers(),
+                RefetchEntityType.ROOM,
+                room.getId(),
+                RefetchActionType.DELETE
+        );
         roomRepository.delete(room);
     }
 

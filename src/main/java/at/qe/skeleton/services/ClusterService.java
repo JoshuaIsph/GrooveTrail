@@ -91,12 +91,16 @@ public class ClusterService {
 	@Transactional
 	public Cluster saveCluster(Cluster cluster) {
 		validateCluster(cluster);
+		Cluster saved = clusterRepository.save(cluster);
+
 		notificationService.sendNotifications(
-				"created cluster " + cluster.getName() + " in net " + cluster.getNet().getName(),
-				cluster.getNet().getMembers(),
+				"created cluster " + saved.getName() + " in net " + saved.getNet().getName(),
+				saved.getNet().getMembers(),
 				RefetchEntityType.NET,
-				cluster.getNet().getId());
-		return clusterRepository.save(cluster);
+				saved.getNet().getId(),
+				RefetchActionType.CREATE);
+
+		return saved;
 	}
 
 	/**
@@ -142,7 +146,8 @@ public class ClusterService {
 				"updated cluster " + existingCluster.getName() + " in net " + existingCluster.getNet().getName(),
 				existingCluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
-				existingCluster.getId());
+				existingCluster.getId(),
+				RefetchActionType.UPDATE);
 
 		return clusterRepository.save(existingCluster);
 	}
@@ -166,7 +171,8 @@ public class ClusterService {
 				"updated mode configurations of cluster " + cluster.getName() + "in net " + cluster.getNet().getName(),
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
-				cluster.getId());
+				cluster.getId(),
+				RefetchActionType.UPDATE);
 		return clusterRepository.save(cluster);
 	}
 
@@ -247,7 +253,8 @@ public class ClusterService {
 				"deleted cluster " + cluster.getName() + " from net " + cluster.getNet().getName(),
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
-				cluster.getId());
+				cluster.getId(),
+				RefetchActionType.DELETE);
 	}
 
 	/**

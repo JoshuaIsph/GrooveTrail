@@ -1,9 +1,11 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.RefetchActionType;
 import at.qe.skeleton.model.RefetchEntityType;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
+import io.micrometer.core.annotation.Timed;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -69,20 +71,23 @@ public class TimedPlaybackService {
      */
     public TimedPlayback saveTimedPlayback(TimedPlayback timedPlayback) {
         validateTimedPlayback(timedPlayback);
+        TimedPlayback saved = timedPlaybackRepository.save(timedPlayback);
         if (timedPlayback.getId() == null) {
             notificationService.sendNotifications(
-                    "created new timed playback " + timedPlayback.getName() + " in net " + timedPlayback.getNet().getName(),
-                    timedPlayback.getNet().getMembers(),
+                    "created new timed playback " + saved.getName() + " in net " + saved.getNet().getName(),
+                    saved.getNet().getMembers(),
                     RefetchEntityType.TIMED_PLAYBACK,
-                    timedPlayback.getId());
+                    saved.getId(),
+                    RefetchActionType.CREATE);
         } else {
             notificationService.sendNotifications(
-                    "updated timed playback " + timedPlayback.getName() + " in net " + timedPlayback.getNet().getName(),
-                    timedPlayback.getNet().getMembers(),
+                    "updated timed playback " + saved.getName() + " in net " + saved.getNet().getName(),
+                    saved.getNet().getMembers(),
                     RefetchEntityType.TIMED_PLAYBACK,
-                    timedPlayback.getId());
+                    saved.getId(),
+                    RefetchActionType.UPDATE);
         }
-        return timedPlaybackRepository.save(timedPlayback);
+        return saved;
     }
 
     /**
@@ -117,7 +122,8 @@ public class TimedPlaybackService {
                 "deleted timed playback " + timedPlayback.getName(),
                 timedPlayback.getNet().getMembers(),
                 RefetchEntityType.TIMED_PLAYBACK,
-                timedPlayback.getId());
+                timedPlayback.getId(),
+                RefetchActionType.DELETE);
         timedPlaybackRepository.delete(timedPlayback);
     }
 

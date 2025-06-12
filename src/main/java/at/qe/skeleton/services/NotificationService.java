@@ -2,10 +2,7 @@ package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.model.Cluster;
-import at.qe.skeleton.model.Notification;
-import at.qe.skeleton.model.RefetchEntityType;
-import at.qe.skeleton.model.Userx;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NotificationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
@@ -53,12 +50,18 @@ public class NotificationService {
         return saveNotification(notification);
     }
 
-    public void sendNotifications(String content, Collection<Userx> recipients, RefetchEntityType refetchEntityType, Long refetchEntityId) {
+    public void sendNotifications(
+            String content,
+            Collection<Userx> recipients,
+            RefetchEntityType refetchEntityType,
+            Long refetchEntityId,
+            RefetchActionType refetchActionType
+    ) {
         if (recipients == null || recipients.isEmpty()) {
             return;
         }
         for (Userx recipient : recipients) {
-            Notification notification = buildNotification(content, recipient, refetchEntityType, refetchEntityId);
+            Notification notification = buildNotification(content, recipient, refetchEntityType, refetchEntityId, refetchActionType);
             if (!notification.getRecipient().getId().equals(userxService.getAuthenticatedUser().getId())) {
                 boolean success = sseService.send(notification);
                 if (success) {
@@ -69,7 +72,7 @@ public class NotificationService {
         }
     }
 
-    public Notification buildNotification(String content, Userx recipient, RefetchEntityType refetchEntityType, Long refetchEntityId) {
+    public Notification buildNotification(String content, Userx recipient, RefetchEntityType refetchEntityType, Long refetchEntityId, RefetchActionType refetchActionType) {
         Userx actuator = userxService.getAuthenticatedUser();
         Notification notification = new Notification();
         notification.setRecipient(recipient);
@@ -77,6 +80,7 @@ public class NotificationService {
         notification.setTimestamp(Timestamp.from(Instant.now()));
         notification.setRefetchEntityType(refetchEntityType);
         notification.setRefetchEntityId(refetchEntityId);
+        notification.setRefetchActionType(refetchActionType);
         return saveNotification(notification);
     }
 

@@ -211,7 +211,8 @@ public class ModeConfigService {
                 "updated mode configuration of " + getOwningEntityName(existing),
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
-                existing.getId());
+                existing.getId(),
+                RefetchActionType.UPDATE);
 
         return existing;
     }
@@ -236,7 +237,8 @@ public class ModeConfigService {
                 "assigned timed playback " + timedPlayback.getName() + " to " + getOwningEntityName(existing),
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
-                getOwningEntityId(existing));
+                getOwningEntityId(existing),
+                RefetchActionType.UPDATE);
         saveModeConfig(existing);
     }
 
@@ -260,7 +262,8 @@ public class ModeConfigService {
                 "unassigned timed playback " + timedPlayback.getName() + " from " + getOwningEntityName(existing),
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
-                getOwningEntityId(existing));
+                getOwningEntityId(existing),
+                RefetchActionType.UPDATE);
         saveModeConfig(existing);
     }
 

@@ -30,6 +30,9 @@ public class Notification implements Comparable<Notification>, Persistable<Long>
     @Column(nullable = true)
     private Long refetchEntityId;
 
+    @Column(nullable = true)
+    private RefetchActionType refetchActionType;
+
     @Override
     public Long getId() {
         return id;
@@ -85,6 +88,14 @@ public class Notification implements Comparable<Notification>, Persistable<Long>
 
     public void setRefetchEntityId(Long refetchEntityId) {
         this.refetchEntityId = refetchEntityId;
+    }
+
+    public RefetchActionType getRefetchActionType() {
+        return refetchActionType;
+    }
+
+    public void setRefetchActionType(RefetchActionType refetchActionType) {
+        this.refetchActionType = refetchActionType;
     }
 
     @Override

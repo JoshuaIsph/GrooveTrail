@@ -123,7 +123,8 @@ public class PlaylistService {
                 "updated playlist " + saved.getName(),
                 getUsersWithAccessToPlaylist(saved.getId()),
                 RefetchEntityType.PLAYLIST,
-                saved.getId());
+                saved.getId(),
+                RefetchActionType.UPDATE);
 
         return saved;
     }
@@ -157,7 +158,8 @@ public class PlaylistService {
                 "added song " + song.getName() + " to playlist " + playlist.getName(),
                 getUsersWithAccessToPlaylist(playlistId),
                 RefetchEntityType.PLAYLIST,
-                playlistId);
+                playlistId,
+                RefetchActionType.UPDATE);
 
         return playlistRepository.save(playlist);
     }
@@ -193,7 +195,8 @@ public class PlaylistService {
                 "removed song " + song.getName() + " from playlist " + playlist.getName(),
                 getUsersWithAccessToPlaylist(playlistId),
                 RefetchEntityType.PLAYLIST,
-                playlistId);
+                playlistId,
+                RefetchActionType.UPDATE);
 
         return playlistRepository.save(playlist);
     }
@@ -215,7 +218,8 @@ public class PlaylistService {
                 "deleted playlist " + playlist.getName(),
                 getUsersWithAccessToPlaylist(id),
                 RefetchEntityType.PLAYLIST,
-                id);
+                id,
+                RefetchActionType.DELETE);
         playlistRepository.delete(playlist);
     }
 

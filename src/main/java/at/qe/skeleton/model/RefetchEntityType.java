@@ -4,6 +4,7 @@ public enum RefetchEntityType {
     NET,
     CLUSTER,
     ROOM,
+    BUILDING,
     TIMED_PLAYBACK,
     PLAYLIST
 }
