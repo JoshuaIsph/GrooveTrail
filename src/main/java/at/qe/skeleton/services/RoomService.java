@@ -73,6 +73,7 @@ public class RoomService {
      * @param room the room to save
      * @return the saved room
      */
+    @PreAuthorize("hasAnyAuthority('NET_ADMIN', 'SYSTEM_ADMIN')")
     public Room saveRoom(Room room) {
         validateRoom(room);
         Room saved = roomRepository.save(room);
@@ -129,7 +130,7 @@ public class RoomService {
      * @param id the room id to toggle the nightmode of
      * @return the updated room
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAuthority('NET_ADMIN')")
     public Room toggleNightmode(Long id) {
         Room room = getRoom(id);
         ModeConfig modeConfig = room.getModeConfig();

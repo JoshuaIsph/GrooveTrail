@@ -1,6 +1,7 @@
 package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.RoomDTO;
+import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.Room;
 import at.qe.skeleton.services.BuildingService;
 import at.qe.skeleton.services.SensorStationService;
@@ -45,7 +46,9 @@ public class RoomMapper implements DTOMapper<Room, RoomDTO> {
         room.setId(roomDto.id());
         room.setName(roomDto.name());
         room.setDescription(roomDto.description());
-        room.setBuilding(buildingService.getBuilding(roomDto.buildingId()));
+        if (roomDto.buildingId() != null) {
+            room.setBuilding(buildingService.getBuilding(roomDto.buildingId()));
+        }
         room.setModeConfig(modeConfigMapper.mapFrom(roomDto.modeConfig()));
         if (roomDto.sensorStationId() != null) {
             room.setSensorStation(sensorStationService.getSensorStation(roomDto.sensorStationId()));
