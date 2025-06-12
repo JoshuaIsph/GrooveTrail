@@ -74,14 +74,14 @@ public class TimedPlaybackService {
         TimedPlayback saved = timedPlaybackRepository.save(timedPlayback);
         if (timedPlayback.getId() == null) {
             notificationService.sendNotifications(
-                    "created new timed playback " + saved.getName() + " in net " + saved.getNet().getName(),
+                    "created new timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                     saved.getNet().getMembers(),
                     RefetchEntityType.TIMED_PLAYBACK,
                     saved.getId(),
                     RefetchActionType.CREATE);
         } else {
             notificationService.sendNotifications(
-                    "updated timed playback " + saved.getName() + " in net " + saved.getNet().getName(),
+                    "updated timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                     saved.getNet().getMembers(),
                     RefetchEntityType.TIMED_PLAYBACK,
                     saved.getId(),
@@ -119,7 +119,7 @@ public class TimedPlaybackService {
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
         notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
         notificationService.sendNotifications(
-                "deleted timed playback " + timedPlayback.getName(),
+                "deleted timed playback \"" + timedPlayback.getName() + "\"",
                 timedPlayback.getNet().getMembers(),
                 RefetchEntityType.TIMED_PLAYBACK,
                 timedPlayback.getId(),

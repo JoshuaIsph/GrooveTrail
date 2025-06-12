@@ -120,7 +120,7 @@ public class PlaylistService {
         Playlist saved = playlistRepository.save(existing);
 
         notificationService.sendNotifications(
-                "updated playlist " + saved.getName(),
+                "updated playlist \"" + saved.getName() + "\"",
                 getUsersWithAccessToPlaylist(saved.getId()),
                 RefetchEntityType.PLAYLIST,
                 saved.getId(),
@@ -155,7 +155,7 @@ public class PlaylistService {
         notificationService.notifyPlaylistChange(playlistId, "/addSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
         notificationService.sendNotifications(
-                "added song " + song.getName() + " to playlist " + playlist.getName(),
+                "added song \"" + song.getName() + "\" to playlist \"" + playlist.getName() + "\"",
                 getUsersWithAccessToPlaylist(playlistId),
                 RefetchEntityType.PLAYLIST,
                 playlistId,
@@ -192,7 +192,7 @@ public class PlaylistService {
         notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
         notificationService.sendNotifications(
-                "removed song " + song.getName() + " from playlist " + playlist.getName(),
+                "removed song \"" + song.getName() + "\" from playlist \"" + playlist.getName() + "\"",
                 getUsersWithAccessToPlaylist(playlistId),
                 RefetchEntityType.PLAYLIST,
                 playlistId,
@@ -215,7 +215,7 @@ public class PlaylistService {
         notificationService.notifyPlaylistChange(id, "/delete",
                 clusterService.getClustersByPlaylistId(playlist.getId()));
         notificationService.sendNotifications(
-                "deleted playlist " + playlist.getName(),
+                "deleted playlist \"" + playlist.getName() + "\"",
                 getUsersWithAccessToPlaylist(id),
                 RefetchEntityType.PLAYLIST,
                 id,

@@ -80,7 +80,7 @@ public class BuildingService {
         Building saved = buildingRepository.save(building);
         if (building.getId() == null) {
             notificationService.sendNotifications(
-                    "created building " + saved.getName() + " in net " + saved.getNet().getName(),
+                    "created building \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                     building.getNet().getMembers(),
                     RefetchEntityType.BUILDING,
                     saved.getId(),
@@ -108,7 +108,7 @@ public class BuildingService {
         Building saved = buildingRepository.save(current);
 
         notificationService.sendNotifications(
-                "updated building " + saved.getName() + " in net " + saved.getNet().getName(),
+                "updated building \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                 saved.getNet().getMembers(),
                 RefetchEntityType.BUILDING,
                 saved.getId(),
@@ -134,7 +134,7 @@ public class BuildingService {
         Building saved = buildingRepository.save(building);
 
         notificationService.sendNotifications(
-                "added room " + room.getName() + " to building " + building.getName() + " in net " + building.getNet().getName(),
+                "added room \"" + room.getName() + "\" to building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
                 building.getNet().getMembers(),
                 RefetchEntityType.BUILDING,
                 building.getId(),
@@ -164,7 +164,7 @@ public class BuildingService {
         roomRepository.delete(room);
         Building saved =  buildingRepository.save(building);
         notificationService.sendNotifications(
-                "removed room " + room.getName() + " to building " + building.getName() + " in net " + building.getNet().getName(),
+                "removed room \"" + room.getName() + "\" to building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
                 building.getNet().getMembers(),
                 RefetchEntityType.BUILDING,
                 building.getId(),
@@ -183,7 +183,7 @@ public class BuildingService {
     public void deleteBuilding(Long id) {
         Building building = getBuilding(id);
         notificationService.sendNotifications(
-                "deleted building " + building.getName() + " in net " + building.getNet().getName(),
+                "deleted building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
                 building.getNet().getMembers(),
                 RefetchEntityType.BUILDING,
                 building.getId(),

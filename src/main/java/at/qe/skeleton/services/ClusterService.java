@@ -94,7 +94,7 @@ public class ClusterService {
 		Cluster saved = clusterRepository.save(cluster);
 
 		notificationService.sendNotifications(
-				"created cluster " + saved.getName() + " in net " + saved.getNet().getName(),
+				"created cluster \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
 				saved.getNet().getMembers(),
 				RefetchEntityType.NET,
 				saved.getNet().getId(),
@@ -143,7 +143,7 @@ public class ClusterService {
 		}
 
 		notificationService.sendNotifications(
-				"updated cluster " + existingCluster.getName() + " in net " + existingCluster.getNet().getName(),
+				"updated cluster \"" + existingCluster.getName() + "\" in net \"" + existingCluster.getNet().getName() + "\"",
 				existingCluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
 				existingCluster.getId(),
@@ -168,7 +168,7 @@ public class ClusterService {
 		ModeConfig modeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
 		cluster.setModeConfig(modeConfig);
 		notificationService.sendNotifications(
-				"updated mode configurations of cluster " + cluster.getName() + "in net " + cluster.getNet().getName(),
+				"updated mode configurations of cluster \"" + cluster.getName() + "\" in net \"" + cluster.getNet().getName() + "\"",
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
 				cluster.getId(),
@@ -250,7 +250,7 @@ public class ClusterService {
 
 		clusterRepository.delete(cluster);
 		notificationService.sendNotifications(
-				"deleted cluster " + cluster.getName() + " from net " + cluster.getNet().getName(),
+				"deleted cluster \"" + cluster.getName() + "\" from net \"" + cluster.getNet().getName() + "\"",
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
 				cluster.getId(),

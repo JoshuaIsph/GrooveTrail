@@ -78,7 +78,7 @@ public class RoomService {
         Room saved = roomRepository.save(room);
         if (room.getId() == null) {
             notificationService.sendNotifications(
-                    "created room " + saved.getName() + " in building " + saved.getBuilding().getName(),
+                    "created room \"" + saved.getName() + "\" in building \"" + saved.getBuilding().getName() + "\"",
                     saved.getBuilding().getNet().getMembers(),
                     RefetchEntityType.ROOM,
                     saved.getId(),
@@ -114,7 +114,7 @@ public class RoomService {
 
         Room saved = saveRoom(existing);
         notificationService.sendNotifications(
-                "updated room " + saved.getName() + " in building " + saved.getBuilding().getName(),
+                "updated room \"" + saved.getName() + "\" in building \"" + saved.getBuilding().getName() + "\"",
                 saved.getBuilding().getNet().getMembers(),
                 RefetchEntityType.ROOM,
                 saved.getId(),
@@ -137,7 +137,7 @@ public class RoomService {
         room.setModeConfig(updated);
         saveRoom(room);
         notificationService.sendNotifications(
-                "updated room " + room.getName() + " in building " + room.getBuilding().getName(),
+                "updated room \"" + room.getName() + "\" in building \"" + room.getBuilding().getName() + "\"",
                 room.getBuilding().getNet().getMembers(),
                 RefetchEntityType.ROOM,
                 room.getId(),
@@ -158,7 +158,7 @@ public class RoomService {
             notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
         }
         notificationService.sendNotifications(
-                "deleted room " + room.getName() + " in building " + room.getBuilding().getName(),
+                "deleted room \"" + room.getName() + "\" in building \"" + room.getBuilding().getName() + "\"",
                 room.getBuilding().getNet().getMembers(),
                 RefetchEntityType.ROOM,
                 room.getId(),

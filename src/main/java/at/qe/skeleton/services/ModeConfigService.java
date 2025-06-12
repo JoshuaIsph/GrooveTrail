@@ -208,7 +208,7 @@ public class ModeConfigService {
         validateModeConfig(existing);
 
         notificationService.sendNotifications(
-                "updated mode configuration of " + getOwningEntityName(existing),
+                "updated mode configuration of \"" + getOwningEntityName(existing) + "\"",
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
                 existing.getId(),
@@ -234,7 +234,7 @@ public class ModeConfigService {
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
         notificationService.sendNotifications(
-                "assigned timed playback " + timedPlayback.getName() + " to " + getOwningEntityName(existing),
+                "assigned timed playback \"" + timedPlayback.getName() + "\" to \"" + getOwningEntityName(existing) + "\"",
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
                 getOwningEntityId(existing),
@@ -259,7 +259,7 @@ public class ModeConfigService {
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
         notificationService.sendNotifications(
-                "unassigned timed playback " + timedPlayback.getName() + " from " + getOwningEntityName(existing),
+                "unassigned timed playback \"" + timedPlayback.getName() + "\" from \"" + getOwningEntityName(existing) + "\"",
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
                 getOwningEntityId(existing),
