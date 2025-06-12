@@ -91,6 +91,9 @@ public class ModeConfigServiceTest {
     void setup() {
 
         testConfig = createModeConfig(false, false, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        Net net = netService.getNet(1L);
+        net.setModeConfig(testConfig);
+        netRepository.save(net);
     }
 
     @Test
@@ -128,6 +131,7 @@ public class ModeConfigServiceTest {
     }
 
     @Test
+    @Transactional
     void testUpdateModeConfig() {
         ModeConfig newConfig = createModeConfig(true, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
         ModeConfig updated = modeConfigService.updateModeConfig(testConfig, newConfig);
