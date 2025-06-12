@@ -9,6 +9,7 @@ import {
 } from '@/generated-skeleton-api';
 import { PenLine, Plus, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { SensorStationDeleteDialog } from './SensorStationDeleteDialog';
 import { SensorStationDialog } from './SensorStationDialog';
 
@@ -50,6 +51,7 @@ export function SensorStationsSection({ contextNetId, raspberryId, roomId }: TSe
 				setLoading(false);
 				return;
 			}
+			toast.error('No Raspberry or Room ID provided');
 		} catch (e) {
 			console.error(e);
 		} finally {
@@ -63,28 +65,49 @@ export function SensorStationsSection({ contextNetId, raspberryId, roomId }: TSe
 
 	const handleAdd = async (dto: SensorStationCreateDTO) => {
 		setLoading(true);
-		await api.createSensorStation({ sensorStationCreateDTO: dto });
-		await fetch();
-		setShowAdd(false);
-		setLoading(false);
+		try {
+			await api.createSensorStation({ sensorStationCreateDTO: dto });
+			await fetch();
+			toast.success('Sensor station added successfully');
+		} catch (error) {
+			console.error('Error adding sensor station:', error);
+			toast.error('Error adding sensor station');
+		} finally {
+			setShowAdd(false);
+			setLoading(false);
+		}
 	};
 
 	const handleUpdate = async (dto: SensorStationDTO) => {
 		if (!dto.id) return;
 		setLoading(true);
-		await api.updateSensorStation({ id: dto.id, sensorStationDTO: dto });
-		await fetch();
-		setShowEdit(false);
-		setLoading(false);
+		try {
+			await api.updateSensorStation({ id: dto.id, sensorStationDTO: dto });
+			await fetch();
+			toast.success('Sensor station updated successfully');
+		} catch (error) {
+			console.error('Error updating sensor station:', error);
+			toast.error('Error updating sensor station');
+		} finally {
+			setShowEdit(false);
+			setLoading(false);
+		}
 	};
 
 	const handleDelete = async () => {
 		if (!selected?.id) return;
 		setLoading(true);
-		await api.deleteSensorStation({ id: selected.id });
-		await fetch();
-		setShowDelete(false);
-		setLoading(false);
+		try {
+			await api.deleteSensorStation({ id: selected.id });
+			await fetch();
+			toast.success('Sensor station deleted successfully');
+		} catch (error) {
+			console.error('Error deleting sensor station:', error);
+			toast.error('Error deleting sensor station');
+		} finally {
+			setShowDelete(false);
+			setLoading(false);
+		}
 	};
 
 	if (loading) {

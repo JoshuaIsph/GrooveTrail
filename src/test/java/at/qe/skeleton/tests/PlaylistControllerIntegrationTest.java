@@ -86,9 +86,6 @@ public class PlaylistControllerIntegrationTest {
     @BeforeEach
     @WithMockUser(username = "user1", authorities = {"NET_USER"})
     void setup() {
-        playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
-        songRepository.findAll().forEach(song -> songRepository.delete(song));
-
         Playlist privatePlaylist = createPlaylist(NAME, DESCRIPTION, STATE);
         testPlaylistId = privatePlaylist.getId();
         Playlist publicPlaylist = createPlaylist(NAME, DESCRIPTION, State.PUBLIC);
@@ -106,8 +103,8 @@ public class PlaylistControllerIntegrationTest {
     void testGetAllPlaylists() throws Exception {
         mockMvc.perform(get(BASE_URL))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(testPlaylistId))
-                .andExpect(jsonPath("$[0].name").value(NAME));
+                .andExpect(jsonPath("$[0].id").value(1L))
+                .andExpect(jsonPath("$[0].name").value("Piano Pieces"));
     }
 
     @Test

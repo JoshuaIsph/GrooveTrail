@@ -10,9 +10,10 @@ type TNetEditProps = {
 	net?: NetDTO;
 	createAction?: (newNet: NetCreateDTO) => Promise<void>;
 	editAction?: (net: NetDTO) => Promise<void>;
+	isLoading?: boolean;
 };
 
-export function NetUDDialog({ isOpen, onClose, net, createAction, editAction }: TNetEditProps) {
+export function NetUDDialog({ isOpen, onClose, net, createAction, editAction, isLoading = false }: TNetEditProps) {
 	const [isEditMode] = useState(!!net);
 
 	const [name, setName] = useState(net?.name ?? '');
@@ -68,10 +69,10 @@ export function NetUDDialog({ isOpen, onClose, net, createAction, editAction }: 
 							onClick={() => {
 								void createAction({ name, defaultPlaylistId } as NetCreateDTO);
 							}}
-							disabled={!isFormValid}
+							disabled={!isFormValid || isLoading}
 						>
 							<Check />
-							Create
+							{isLoading ? 'Creating...' : 'Create'}
 						</Button>
 					)}
 					{editAction && (
@@ -83,10 +84,10 @@ export function NetUDDialog({ isOpen, onClose, net, createAction, editAction }: 
 									defaultPlaylist: defaultPlaylistId ? defaultPlaylist : null,
 								} as NetDTO);
 							}}
-							disabled={!isFormValid}
+							disabled={!isFormValid || isLoading}
 						>
 							<Check />
-							Save
+							{isLoading ? 'Saving...' : 'Save'}
 						</Button>
 					)}
 				</DialogFooter>

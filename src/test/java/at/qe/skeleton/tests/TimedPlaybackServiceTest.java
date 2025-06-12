@@ -25,6 +25,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Transactional
 @WithMockUser(username = "user1", authorities = { "NET_ADMIN" })
 public class TimedPlaybackServiceTest {
 
@@ -60,14 +61,6 @@ public class TimedPlaybackServiceTest {
     @Autowired
     private NetRepository netRepository;
 
-    Playlist createPlaylist(String name, String description, State state) {
-        Playlist playlist = new Playlist();
-        playlist.setName(name);
-        playlist.setDescription(description);
-        playlist.setState(state);
-        return playlistService.savePlaylist(playlist);
-    }
-
     Net createNet(String name, ModeConfig modeConfig) {
         authenticateAs("admin", "SYSTEM_ADMIN");
         Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
@@ -76,7 +69,7 @@ public class TimedPlaybackServiceTest {
         net.setName(name);
         net.setModeConfig(modeConfig);
         net.setMembers(new HashSet<>(Set.of(user1, user2)));
-        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        net.setDefaultPlaylist(playlistService.getPlaylist(1L));
         Net saved = netService.saveNet(net);
         authenticateAs("user1", "NET_USER");
         return saved;
@@ -103,12 +96,6 @@ public class TimedPlaybackServiceTest {
 
     @BeforeEach
     void setup() {
-        timedPlaybackRepository.findAll().forEach(timedPlayback -> timedPlaybackRepository.delete(timedPlayback));
-        netRepository.findAll().forEach(net -> netRepository.delete(net));
-        playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
-
-
-
         // Get test user
         testUser = userxRepository.findFirstByUsername("admin")
                 .orElseThrow(() -> new RuntimeException("Test user not found"));

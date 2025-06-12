@@ -120,7 +120,7 @@ export const BuildingDialog: React.FC<TBuildingDialogProps> = ({
 						disabled={isLoading || !isFormValid}
 					>
 						<Check />
-						{isNewBuilding ? 'Create' : 'Save'}
+						{isNewBuilding ? (isLoading ? 'Creating...' : 'Create') : isLoading ? 'Saving...' : 'Save'}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

@@ -9,9 +9,16 @@ import {
 } from '@/generated-skeleton-api';
 import { PenLine, Plus, ScanEye, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
 import { RaspberryDeleteDialog } from './RaspberryDeleteDialog';
 import { RaspberryDialog } from './RaspberryDialog';
+
+type TModalState =
+	| { type: 'add' }
+	| { type: 'edit'; data: RaspberryDTO }
+	| { type: 'delete'; data: RaspberryDTO }
+	| null;
 
 type TRaspberriesSectionProps = { clusterId: number; contextNetId: number };
 
@@ -19,10 +26,7 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 	const clusterApi = useMemo(() => new ClusterControllerApi(), []);
 	const raspApi = useMemo(() => new RaspberryControllerApi(), []);
 	const [raspberries, setRaspberries] = useState<RaspberryDTO[]>([]);
-	const [showAdd, setShowAdd] = useState(false);
-	const [showEdit, setShowEdit] = useState(false);
-	const [showDelete, setShowDelete] = useState(false);
-	const [selected, setSelected] = useState<RaspberryDTO | null>(null);
+	const [modalState, setModalState] = useState<TModalState>(null);
 	const [isLoading, setIsLoading] = useState(false);
 	const [expandedId, setExpandedId] = useState<number | null>(null);
 
@@ -33,6 +37,7 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 			setRaspberries(res.data);
 		} catch (e) {
 			console.error(e);
+			toast.error('Error loading raspberries');
 		} finally {
 			setIsLoading(false);
 		}
@@ -50,11 +55,13 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 				raspberryCreateDTO: data,
 			});
 			setRaspberries((prev) => [...prev, res.data]);
-			setShowAdd(false);
+			toast.success('Raspberry added successfully');
 		} catch (e) {
 			console.error(e);
+			toast.error('Error adding raspberry');
 		} finally {
 			setIsLoading(false);
+			setModalState(null);
 		}
 	};
 
@@ -67,24 +74,30 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 				raspberryDTO: data,
 			});
 			setRaspberries((prev) => prev.map((r) => (r.id === res.data.id ? res.data : r)));
-			setShowEdit(false);
+			toast.success('Raspberry updated successfully');
 		} catch (e) {
 			console.error(e);
+			toast.error('Error updating raspberry');
 		} finally {
+			setModalState(null);
 			setIsLoading(false);
 		}
 	};
 
 	const handleDelete = async () => {
-		if (!selected?.id) return;
+		if (modalState?.type !== 'delete' || !modalState.data.id) return;
+
+		const id = modalState.data.id;
 		setIsLoading(true);
 		try {
-			await raspApi.deleteRaspberry({ id: selected.id });
-			setRaspberries((prev) => prev.filter((r) => r.id !== selected.id));
-			setShowDelete(false);
+			await raspApi.deleteRaspberry({ id });
+			setRaspberries((prev) => prev.filter((r) => r.id !== id));
+			toast.success('Raspberry deleted successfully');
 		} catch (e) {
 			console.error(e);
+			toast.error('Error deleting raspberry');
 		} finally {
+			setModalState(null);
 			setIsLoading(false);
 		}
 	};
@@ -104,7 +117,7 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 					className="max-md:w-full"
 					type="button"
 					size="sm"
-					onClick={() => setShowAdd(true)}
+					onClick={() => setModalState({ type: 'add' })}
 				>
 					<Plus /> Add Raspberry
 				</Button>
@@ -145,20 +158,14 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 											<Button
 												size="sm"
 												variant="outline"
-												onClick={() => {
-													setSelected(r);
-													setShowEdit(true);
-												}}
+												onClick={() => setModalState({ type: 'edit', data: r })}
 											>
 												<PenLine />
 											</Button>
 											<Button
 												size="sm"
 												variant="destructive"
-												onClick={() => {
-													setSelected(r);
-													setShowDelete(true);
-												}}
+												onClick={() => setModalState({ type: 'delete', data: r })}
 											>
 												<Trash2 />
 											</Button>
@@ -183,33 +190,25 @@ export function RaspberriesSection({ clusterId, contextNetId }: TRaspberriesSect
 			)}
 
 			<RaspberryDialog
-				isOpen={showAdd}
-				raspberry={null}
-				isNew
-				onClose={() => setShowAdd(false)}
+				isOpen={modalState?.type === 'add' || modalState?.type === 'edit'}
+				raspberry={modalState?.type === 'edit' ? modalState.data : null}
+				isNew={modalState?.type === 'add'}
+				onClose={() => setModalState(null)}
 				onSubmit={async (dto) => {
-					await handleAdd(dto as RaspberryCreateDTO);
-				}}
-				isLoading={isLoading}
-			/>
-
-			<RaspberryDialog
-				isOpen={showEdit}
-				raspberry={selected}
-				isNew={false}
-				onClose={() => setShowEdit(false)}
-				onSubmit={async (dto) => {
-					await handleUpdate(dto as RaspberryDTO);
+					if (modalState?.type === 'add') {
+						await handleAdd(dto as RaspberryCreateDTO);
+					} else if (modalState?.type === 'edit') {
+						await handleUpdate(dto as RaspberryDTO);
+					}
 				}}
 				isLoading={isLoading}
 			/>
 
 			<RaspberryDeleteDialog
-				isOpen={showDelete}
-				raspberry={selected}
-				onClose={() => setShowDelete(false)}
+				isOpen={modalState?.type === 'delete'}
+				raspberry={modalState?.type === 'delete' ? modalState.data : null}
+				onClose={() => setModalState(null)}
 				deleteAction={handleDelete}
-				isLoading={isLoading}
 			/>
 		</>
 	);

@@ -4,10 +4,7 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.BuildingRepository;
 import at.qe.skeleton.repositories.RoomRepository;
-import at.qe.skeleton.services.BuildingService;
-import at.qe.skeleton.services.NetService;
-import at.qe.skeleton.services.PlaylistService;
-import at.qe.skeleton.services.UserxService;
+import at.qe.skeleton.services.*;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,6 +20,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Transactional
 @WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
 public class BuildingServiceTest {
 
@@ -50,14 +48,8 @@ public class BuildingServiceTest {
 
     private Building testBuilding;
     private Long testBuildingId;
-
-    Playlist createPlaylist(String name, String description, State state) {
-        Playlist playlist = new Playlist();
-        playlist.setName(name);
-        playlist.setDescription(description);
-        playlist.setState(state);
-        return playlistService.savePlaylist(playlist);
-    }
+    @Autowired
+    private RoomService roomService;
 
     Net createNet(String name, ModeConfig modeConfig) {
         Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
@@ -66,7 +58,7 @@ public class BuildingServiceTest {
         net.setName(name);
         net.setModeConfig(modeConfig);
         net.setMembers(new HashSet<>(Set.of(user1, user2)));
-        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
+        net.setDefaultPlaylist(playlistService.getPlaylist(1L));
         return netService.saveNet(net);
     }
 
@@ -77,15 +69,6 @@ public class BuildingServiceTest {
         building.setDescription(description);
         building.setAddress(address);
         return buildingService.saveBuilding(building);
-    }
-
-    Room createRoom() {
-        Room room = new Room();
-        room.setBuilding(testBuilding);
-        room.setName("Test Room");
-        room.setDescription("Test Room Description");
-        room.setModeConfig(new ModeConfig());
-        return roomRepository.save(room);
     }
 
     private void authenticateAs(String username, String... authorities) {
@@ -101,8 +84,6 @@ public class BuildingServiceTest {
 
     @BeforeEach
     void setup() {
-        buildingRepository.findAll().forEach(playlist -> buildingRepository.delete(playlist));
-        roomRepository.findAll().forEach(song -> roomRepository.delete(song));
 
         testBuilding = createBuilding(NAME, DESCRIPTION, ADDRESS);
         testBuildingId = testBuilding.getId();
@@ -141,7 +122,7 @@ public class BuildingServiceTest {
     @Test
     void testGetAllBuildings() {
         List<Building> buildings = buildingService.getAllBuildings();
-        assertEquals(1, buildings.size());
+        assertEquals(4, buildings.size());
     }
 
     @Test
@@ -157,7 +138,7 @@ public class BuildingServiceTest {
     @Test
     @Transactional
     void testAddRoomToBuilding() {
-        Room room = createRoom();
+        Room room = roomService.getRoom(1L);
         Building updated = buildingService.addNewRoomToBuilding(testBuilding.getId(), room);
 
         assertNotNull(updated.getRooms());
@@ -167,7 +148,7 @@ public class BuildingServiceTest {
 
     @Test
     void testAddRoomToBuildingNoAdminThrows() {
-        Room room = createRoom();
+        Room room = roomService.getRoom(1L);
         authenticateAs("user1", "NET_USER");
         assertThrows(AuthorizationDeniedException.class, () -> buildingService.addNewRoomToBuilding(testBuilding.getId(), room));
     }
@@ -175,7 +156,7 @@ public class BuildingServiceTest {
     @Test
     @Transactional
     void testRemoveRoomFromBuilding() {
-        Room room = createRoom();
+        Room room = roomService.getRoom(1L);
         buildingService.addNewRoomToBuilding(testBuilding.getId(), room);
         Building withRoom = buildingService.getBuilding(testBuildingId);
 
@@ -190,7 +171,7 @@ public class BuildingServiceTest {
     @Test
     @Transactional
     void testRemoveRoomFromBuildingNoAdminThrows() {
-        Room room = createRoom();
+        Room room = roomService.getRoom(1L);
         buildingService.addNewRoomToBuilding(testBuilding.getId(), room);
         authenticateAs("user1", "NET_USER");
         assertThrows(AuthorizationDeniedException.class, () -> buildingService.removeRoomFromBuilding(testBuilding.getId(), room.getId()));

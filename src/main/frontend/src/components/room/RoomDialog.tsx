@@ -138,7 +138,7 @@ export const RoomDialog: React.FC<TRoomDialogProps> = ({
 						disabled={isLoading || !isFormValid}
 					>
 						<Check />
-						{isNewRoom ? 'Create' : 'Save'}
+						{isNewRoom ? (isLoading ? 'Creating...' : 'Create') : isLoading ? 'Saving...' : 'Save'}
 					</Button>
 				</DialogFooter>
 			</DialogContent>

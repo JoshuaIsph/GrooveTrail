@@ -16,6 +16,7 @@ export * from './radio-group';
 export * from './scroll-area';
 export * from './select';
 export * from './separator';
+export * from './sonner';
 export * from './switch';
 export * from './table';
 export * from './tabs';

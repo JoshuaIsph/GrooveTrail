@@ -7,6 +7,7 @@ import threading
 import requests
 from datetime import datetime
 import os
+from datetime import timezone
 
 app = Flask(__name__)
 
@@ -30,23 +31,25 @@ scheduled_timers = {}  # Maps "timed_<id>" or "night_<id>" to {"start": Timer, "
 from datetime import timezone
 from datetime import timedelta
 
+
 def get_playback_by_id(playback_id):
-    conn = psycopg2.connect(DB_URL)
-    cursor = conn.cursor()
-    cursor.execute("""
-        SELECT start_time, end_time, playlist_id
-        FROM timedplaybacks
-        WHERE id = %s
-    """, (playback_id,))
-    row = cursor.fetchone()
-    cursor.close()
-    conn.close()
-    if row:
-        start_time, end_time, playlist_id = row
-        # Convert naive datetimes to UTC-aware
-        start_time = start_time.replace(tzinfo=timezone.utc)
-        end_time = end_time.replace(tzinfo=timezone.utc)
-        return (start_time, end_time, playlist_id)
+    from datetime import timezone
+    print(f"DB_URL: {DB_URL}")
+    print(f"Looking for playback_id: {playback_id} (type: {type(playback_id)})")
+    with psycopg2.connect(DB_URL) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute("""
+                SELECT start_time, end_time, playlist_id
+                FROM timedplaybacks
+                WHERE id = %s
+            """, (playback_id,))
+            row = cursor.fetchone()
+            print(f"Query result: {row}")
+            if row:
+                start_time, end_time, playlist_id = row
+                start_time = start_time.replace(tzinfo=timezone.utc)
+                end_time = end_time.replace(tzinfo=timezone.utc)
+                return (start_time, end_time, playlist_id)
     return None
 
 def get_nightmode_by_id(nightmode_id):
@@ -140,7 +143,6 @@ def schedule_endpoint(playback_id):
     if key in scheduled_timers:
         print(f"Playback {playback_id} is already scheduled.")
         return jsonify({"status": "already scheduled", "playback_id": playback_id}), 409
-
     row = get_playback_by_id(playback_id)
     if not row:
         return jsonify({"error": "Playback not found"}), 404

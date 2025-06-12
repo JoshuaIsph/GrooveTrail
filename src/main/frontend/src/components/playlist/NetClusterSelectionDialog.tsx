@@ -24,6 +24,7 @@ type TNetClusterSelectionDialogProps = {
 	nets: NetDTO[];
 	clusters: ClusterDTO[];
 	onSelect: (sel: TSelection) => void;
+	isLoading?: boolean;
 };
 
 export function NetClusterSelectionDialog({
@@ -33,6 +34,7 @@ export function NetClusterSelectionDialog({
 	nets,
 	clusters,
 	onSelect,
+	isLoading = false,
 }: TNetClusterSelectionDialogProps) {
 	const [selectedValue, setSelectedValue] = useState<string>('');
 
@@ -45,7 +47,6 @@ export function NetClusterSelectionDialog({
 		const [type, idStr] = selectedValue.split(':');
 		const id = Number(idStr);
 		onSelect({ type: type as 'net' | 'cluster', id });
-		onClose();
 	};
 
 	return (
@@ -117,9 +118,9 @@ export function NetClusterSelectionDialog({
 					</DialogClose>
 					<Button
 						onClick={handleConfirm}
-						disabled={!selectedValue}
+						disabled={!selectedValue || isLoading}
 					>
-						Start Playback
+						{isLoading ? 'Starting ' : 'Start '}Playback
 					</Button>
 				</DialogFooter>
 			</DialogContent>

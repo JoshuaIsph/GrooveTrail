@@ -20,6 +20,7 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
 import java.util.Arrays;
@@ -32,6 +33,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@Transactional
 @WithMockUser(username = "user1", authorities = { "NET_ADMIN" })
 public class TimedPlaybackControllerIntegrationTest {
 
@@ -77,28 +79,12 @@ public class TimedPlaybackControllerIntegrationTest {
         return playlistService.savePlaylist(playlist);
     }
 
-    Net createNet(String name, ModeConfig modeConfig) {
-        authenticateAs("admin", "SYSTEM_ADMIN");
-        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
-        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
-        Net net = new Net();
-        net.setName(name);
-        net.setModeConfig(modeConfig);
-        net.setIsPlaying(true);
-        net.setMembers(new HashSet<>(Set.of(user1, user2)));
-        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
-        Net saved = netService.saveNet(net);
-        authenticateAs("user1", "NET_USER");
-        return saved;
-    }
-
     @BeforeEach
     @WithMockUser(username = "user1", authorities = { "NET_USER" })
     void setup() {
-        timeframeRepository.findAll().forEach(timedPlayback -> timeframeRepository.delete(timedPlayback));
 
         TimedPlayback timedPlayback = new TimedPlayback();
-        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
+        timedPlayback.setNet(netService.getNet(1L));
         timedPlayback.setName(NAME);
         timedPlayback.setStartTime(LocalTime.parse(START_TIME));
         timedPlayback.setEndTime(LocalTime.parse(END_TIME));

@@ -25,6 +25,7 @@ import java.util.Optional;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Transactional
 @WithMockUser(username = "user1", authorities = {"NET_USER", "SYSTEM_ADMIN"})
 public class PlaylistServiceTest {
 
@@ -78,14 +79,12 @@ public class PlaylistServiceTest {
 
     @BeforeEach
     void setup() {
-        playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
-        songRepository.findAll().forEach(song -> songRepository.delete(song));
-
         playlistPublic = createPlaylist(NAME_PUBLIC, DESCRIPTION_PUBLIC, STATE_PUBLIC);
         song = createSong("Test song", "Test song artist", "/test/path", 100);
     }
 
     @Test
+    @Transactional
     public void testSavePlaylist() {
         Playlist playlist = createPlaylist(NAME_PUBLIC, DESCRIPTION_PUBLIC, STATE_PUBLIC);
         Playlist saved = playlistService.savePlaylist(playlist);
@@ -174,7 +173,7 @@ public class PlaylistServiceTest {
         authenticateAs("user2", "NET_USER");
         Playlist privatePlaylistUser2 = createPlaylist("User2 Playlist", "User2 Playlist Description", State.PRIVATE);
         List<Playlist> playlists = playlistService.getAllPlaylists();
-        assertEquals(2, playlists.size());
+        assertEquals(3, playlists.size());
         assertTrue(playlists.contains(playlistPublic));
         assertTrue(playlists.contains(privatePlaylistUser2));
         assertFalse(playlists.contains(privatePlaylistUser1));
