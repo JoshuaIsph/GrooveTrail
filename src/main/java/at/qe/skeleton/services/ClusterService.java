@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Ref;
 import java.util.*;
 
 @Service
@@ -92,7 +93,9 @@ public class ClusterService {
 		validateCluster(cluster);
 		notificationService.sendNotifications(
 				"created cluster " + cluster.getName() + " in net " + cluster.getNet().getName(),
-				cluster.getNet().getMembers());
+				cluster.getNet().getMembers(),
+				RefetchEntityType.NET,
+				cluster.getNet().getId());
 		return clusterRepository.save(cluster);
 	}
 
@@ -137,7 +140,9 @@ public class ClusterService {
 
 		notificationService.sendNotifications(
 				"updated cluster " + existingCluster.getName() + " in net " + existingCluster.getNet().getName(),
-				existingCluster.getNet().getMembers());
+				existingCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				existingCluster.getId());
 
 		return clusterRepository.save(existingCluster);
 	}
@@ -159,7 +164,9 @@ public class ClusterService {
 		cluster.setModeConfig(modeConfig);
 		notificationService.sendNotifications(
 				"updated mode configurations of cluster " + cluster.getName() + "in net " + cluster.getNet().getName(),
-				cluster.getNet().getMembers());
+				cluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				cluster.getId());
 		return clusterRepository.save(cluster);
 	}
 
@@ -238,7 +245,9 @@ public class ClusterService {
 		clusterRepository.delete(cluster);
 		notificationService.sendNotifications(
 				"deleted cluster " + cluster.getName() + " from net " + cluster.getNet().getName(),
-				cluster.getNet().getMembers());
+				cluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				cluster.getId());
 	}
 
 	/**

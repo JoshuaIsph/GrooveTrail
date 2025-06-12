@@ -1,6 +1,7 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.RefetchEntityType;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -71,12 +72,15 @@ public class TimedPlaybackService {
         if (timedPlayback.getId() == null) {
             notificationService.sendNotifications(
                     "created new timed playback " + timedPlayback.getName() + " in net " + timedPlayback.getNet().getName(),
-                    timedPlayback.getNet().getMembers()
-            );
+                    timedPlayback.getNet().getMembers(),
+                    RefetchEntityType.TIMED_PLAYBACK,
+                    timedPlayback.getId());
         } else {
             notificationService.sendNotifications(
                     "updated timed playback " + timedPlayback.getName() + " in net " + timedPlayback.getNet().getName(),
-                    timedPlayback.getNet().getMembers());
+                    timedPlayback.getNet().getMembers(),
+                    RefetchEntityType.TIMED_PLAYBACK,
+                    timedPlayback.getId());
         }
         return timedPlaybackRepository.save(timedPlayback);
     }
@@ -111,7 +115,9 @@ public class TimedPlaybackService {
         notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
         notificationService.sendNotifications(
                 "deleted timed playback " + timedPlayback.getName(),
-                timedPlayback.getNet().getMembers());
+                timedPlayback.getNet().getMembers(),
+                RefetchEntityType.TIMED_PLAYBACK,
+                timedPlayback.getId());
         timedPlaybackRepository.delete(timedPlayback);
     }
 

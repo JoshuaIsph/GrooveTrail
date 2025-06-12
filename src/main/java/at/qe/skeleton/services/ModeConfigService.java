@@ -56,10 +56,17 @@ public class ModeConfigService {
                 .orElseThrow(() -> new EntityNotFoundException("No owning entity found for modeConfig with ID " + modeConfig.getId()));
     }
 
-    public Object getOwningEntity(ModeConfig config) {
-        return modeConfigRepository.findRoomByModeConfig(config).map(r -> (Object) r)
-                .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(c -> (Object) c))
-                .or(() -> modeConfigRepository.findNetByModeConfig(config).map(n -> (Object) n))
+    public RefetchEntityType getOwningEntityType(ModeConfig config) {
+        return modeConfigRepository.findRoomByModeConfig(config).map(r -> RefetchEntityType.ROOM)
+                .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(c -> RefetchEntityType.CLUSTER))
+                .or(() -> modeConfigRepository.findNetByModeConfig(config).map(n -> RefetchEntityType.NET))
+                .orElse(null);
+    }
+
+    public Long getOwningEntityId(ModeConfig config) {
+        return modeConfigRepository.findRoomByModeConfig(config).map(Room::getId)
+                .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(Cluster::getId))
+                .or(() -> modeConfigRepository.findNetByModeConfig(config).map(Net::getId))
                 .orElse(null);
     }
 
@@ -202,7 +209,9 @@ public class ModeConfigService {
 
         notificationService.sendNotifications(
                 "updated mode configuration of " + getOwningEntityName(existing),
-                getOwningEntityNet(existing).getMembers());
+                getOwningEntityNet(existing).getMembers(),
+                getOwningEntityType(existing),
+                existing.getId());
 
         return existing;
     }
@@ -225,7 +234,9 @@ public class ModeConfigService {
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
         notificationService.sendNotifications(
                 "assigned timed playback " + timedPlayback.getName() + " to " + getOwningEntityName(existing),
-                getOwningEntityNet(existing).getMembers());
+                getOwningEntityNet(existing).getMembers(),
+                getOwningEntityType(existing),
+                getOwningEntityId(existing));
         saveModeConfig(existing);
     }
 
@@ -247,7 +258,9 @@ public class ModeConfigService {
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
         notificationService.sendNotifications(
                 "unassigned timed playback " + timedPlayback.getName() + " from " + getOwningEntityName(existing),
-                getOwningEntityNet(existing).getMembers());
+                getOwningEntityNet(existing).getMembers(),
+                getOwningEntityType(existing),
+                getOwningEntityId(existing));
         saveModeConfig(existing);
     }
 

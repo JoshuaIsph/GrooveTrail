@@ -121,8 +121,9 @@ public class PlaylistService {
 
         notificationService.sendNotifications(
                 "updated playlist " + saved.getName(),
-                getUsersWithAccessToPlaylist(saved.getId())
-        );
+                getUsersWithAccessToPlaylist(saved.getId()),
+                RefetchEntityType.PLAYLIST,
+                saved.getId());
 
         return saved;
     }
@@ -154,7 +155,9 @@ public class PlaylistService {
                 clusterService.getClustersByPlaylistId(playlistId));
         notificationService.sendNotifications(
                 "added song " + song.getName() + " to playlist " + playlist.getName(),
-                getUsersWithAccessToPlaylist(playlistId));
+                getUsersWithAccessToPlaylist(playlistId),
+                RefetchEntityType.PLAYLIST,
+                playlistId);
 
         return playlistRepository.save(playlist);
     }
@@ -188,7 +191,9 @@ public class PlaylistService {
                 clusterService.getClustersByPlaylistId(playlistId));
         notificationService.sendNotifications(
                 "removed song " + song.getName() + " from playlist " + playlist.getName(),
-                getUsersWithAccessToPlaylist(playlistId));
+                getUsersWithAccessToPlaylist(playlistId),
+                RefetchEntityType.PLAYLIST,
+                playlistId);
 
         return playlistRepository.save(playlist);
     }
@@ -208,7 +213,9 @@ public class PlaylistService {
                 clusterService.getClustersByPlaylistId(playlist.getId()));
         notificationService.sendNotifications(
                 "deleted playlist " + playlist.getName(),
-                getUsersWithAccessToPlaylist(id));
+                getUsersWithAccessToPlaylist(id),
+                RefetchEntityType.PLAYLIST,
+                id);
         playlistRepository.delete(playlist);
     }
 
