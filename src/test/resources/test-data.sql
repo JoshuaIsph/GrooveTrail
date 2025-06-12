@@ -32,3 +32,45 @@ VALUES ((SELECT ID FROM USERX WHERE USERNAME = 'elvis'), 'NET_USER');
 
 INSERT INTO USERX_USERX_ROLE (USERX_ID, ROLES) 
 VALUES ((SELECT ID FROM USERX WHERE USERNAME = 'elvis'), 'NET_USER');
+
+INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
+VALUES  (300, '22:00:00', '08:00:00', false, null),
+        (300, '22:00:00', '08:00:00', true, null),
+        (300, '22:00:00', '08:00:00', false, null),
+        (300, '22:00:00', '08:00:00', true, null),
+        (300, '22:00:00', '08:00:00', false, null);
+
+
+INSERT INTO playlist (description, name, state, userx_id)
+SELECT 'a compilation of familiar piano pieces', 'Piano Pieces', 'PUBLIC', id
+FROM userx
+WHERE username = 'admin'
+  AND NOT EXISTS (SELECT 1 FROM playlist WHERE name = 'Piano Pieces');
+
+INSERT INTO net (name, default_playlist_id, mode_config_id, is_playing)
+VALUES ('Home Net', 1,1, false);
+
+INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id, is_playing)
+VALUES ('First Floor', 1, 1, 3, false);
+
+INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS, net_id)
+VALUES ('My House', 'Building for Testing Purposes','Musterstraße 1, 6020 Innsbruck', 1),
+       ('Architecture Building', 'Building at Campus', 'Technik 123, 6020 Innsbruck', 1),
+       ('Mensa', 'Building at Campus', 'Technik 456, 6020 Innsbruck', 1);
+
+INSERT INTO room (building_id, name, description , mode_config_id)
+VALUES
+    (1,'Test Room Name','Test Room Description',2),
+    (1,'Living Room','The room where the living is done.',3),
+    (1, 'Hallway', 'This is where you get from one room to another.', 4),
+    (1, 'Mensa', 'The room where people eat.', 5);
+
+INSERT INTO raspberry (address, cluster_id)
+VALUES ('192.168.8.20', 1);
+
+INSERT INTO sensor_station (mac_address, raspberry_id, room_id)
+VALUES  ('33:ff:a3:12:f4:a1', 1, 1);
+
+INSERT INTO net_user_roles (net_id, user_id)
+VALUES (1,1000),
+       (1, 2000);

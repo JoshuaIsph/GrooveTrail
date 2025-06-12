@@ -66,20 +66,6 @@ public class ModeConfigServiceTest {
                 new UsernamePasswordAuthenticationToken(username, "password", auths));
     }
 
-    Net createNet(String name, ModeConfig modeConfig) {
-        authenticateAs("admin", "SYSTEM_ADMIN");
-        Userx user1 = userxService.getUserByUsername("user1"); // roles NET_ADMIN, NET_USER
-        Userx user2 = userxService.getUserByUsername("user2"); // roles NET_USER
-        Net net = new Net();
-        net.setName(name);
-        net.setModeConfig(modeConfig);
-        net.setMembers(new HashSet<>(Set.of(user1, user2)));
-        net.setDefaultPlaylist(createPlaylist("Default Playlist", "Default Playlist Description", State.PUBLIC));
-        Net saved = netService.saveNet(net);
-        authenticateAs("user1", "NET_USER");
-        return saved;
-    }
-
     ModeConfig createModeConfig(boolean eco, boolean night, int timeout, List<TimedPlayback> timed, LocalTime nightStartTime, LocalTime nightEndTime) {
         ModeConfig config = new ModeConfig();
         config.setEco(eco);
@@ -93,7 +79,7 @@ public class ModeConfigServiceTest {
 
     TimedPlayback createTimedPlayback(String name, LocalTime startTime, LocalTime endTime) {
         TimedPlayback timedPlayback = new TimedPlayback();
-        timedPlayback.setNet(createNet("Test Net", new ModeConfig()));
+        timedPlayback.setNet(netService.getNet(1L));
         timedPlayback.setName(name);
         timedPlayback.setStartTime(startTime);
         timedPlayback.setEndTime(endTime);
@@ -103,8 +89,6 @@ public class ModeConfigServiceTest {
 
     @BeforeEach
     void setup() {
-        netRepository.findAll().forEach(net -> netRepository.delete(net));
-        timedPlaybackRepository.findAll().forEach(timeframe -> timedPlaybackRepository.delete(timeframe));
 
         testConfig = createModeConfig(false, false, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
     }

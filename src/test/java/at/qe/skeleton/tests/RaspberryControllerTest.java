@@ -2,6 +2,7 @@ package at.qe.skeleton.tests;
 
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.*;
+import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
@@ -11,6 +12,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.ArrayList;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -18,6 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @AutoConfigureMockMvc
+@Transactional
 @WithMockUser(username = "user1", authorities = {"NET_ADMIN"})
 public class RaspberryControllerTest {
 
@@ -57,6 +62,8 @@ public class RaspberryControllerTest {
     private static final String NAME_SONG = "Test Song";
     @Autowired
     private NetRepository netRepository;
+    @Autowired
+    private NetService netService;
 
     Playlist createPlaylist(String name, String description) {
         Playlist playlist = new Playlist();
@@ -68,20 +75,10 @@ public class RaspberryControllerTest {
 
     @BeforeEach
     void setup() {
-        playlistRepository.findAll().forEach(playlist -> playlistRepository.delete(playlist));
-        songRepository.findAll().forEach(song -> songRepository.delete(song));
-
-        Net net = new Net();
-        net.setName("Test Net");
-        net.setModeConfig(new ModeConfig());
-        net.setIsPlaying(true);
-        net.setDefaultPlaylist(createPlaylist(NAME_PL_DEFAULT, DESC_PL_DEFAULT));
-        net = netRepository.save(net);
-
-        Playlist defaultPlaylist = createPlaylist(NAME_PL_DEFAULT, DESC_PL_DEFAULT);
-        defaultPlaylistId = defaultPlaylist.getId();
-        Playlist currentPlaylist = createPlaylist(NAME_PL_CURRENT, DESC_PL_CURRENT);
-        currentPlaylistId = currentPlaylist.getId();
+        Playlist defaultPlaylist = playlistService.getPlaylist(1L);
+        Playlist currentPlaylist = playlistService.getPlaylist(1L);
+        Net net = netService.getNet(1L);
+        currentPlaylistId = 1L;
 
         Cluster cluster = new Cluster();
         cluster.setName("Test Cluster");
@@ -94,6 +91,7 @@ public class RaspberryControllerTest {
         Raspberry raspberry = new Raspberry();
         raspberry.setCluster(cluster);
         raspberry.setAddress("127.0.0.1");
+        raspberry.setSensorStations(new ArrayList<>());
         raspberry = raspberryRepository.save(raspberry);
         raspberryId = raspberry.getId();
     }
@@ -103,7 +101,7 @@ public class RaspberryControllerTest {
         mockMvc.perform(get(BASE_URL + "/" + raspberryId + "/sync"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.clusterId").value(clusterId))
-                .andExpect(jsonPath("$.defaultPlaylist.id").value(defaultPlaylistId))
+                .andExpect(jsonPath("$.defaultPlaylist.id").value(1L))
                 .andExpect(jsonPath("$.currentPlaylist.id").value(currentPlaylistId));
     }
 }
