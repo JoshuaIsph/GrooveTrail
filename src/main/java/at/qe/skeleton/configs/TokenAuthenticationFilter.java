@@ -72,10 +72,21 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
      * @return the JWT token if present
      */
     private Optional<String> getJwtFromRequest(HttpServletRequest request) {
+        // Check Authorization header as before
         String fullTokenHeader = request.getHeader(jwtConfig.getTokenHeader());
         if (fullTokenHeader != null && fullTokenHeader.startsWith(jwtConfig.getTokenPrefix())) {
-            return Optional.of(fullTokenHeader.replace(jwtConfig.getTokenPrefix(), ""));
+            return Optional.of(fullTokenHeader.replace(jwtConfig.getTokenPrefix(), "").trim());
         }
+
+        // Additionally check for cookie named "jwt" for SSE
+        if (request.getCookies() != null) {
+            for (var cookie : request.getCookies()) {
+                if ("jwt".equals(cookie.getName())) {
+                    return Optional.of(cookie.getValue());
+                }
+            }
+        }
+
         return Optional.empty();
     }
 

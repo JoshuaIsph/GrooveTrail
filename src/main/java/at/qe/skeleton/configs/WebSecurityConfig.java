@@ -123,6 +123,14 @@ public class WebSecurityConfig {
 
     UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
     source.registerCorsConfiguration("/**", config);
+
+    CorsConfiguration sseConfig = new CorsConfiguration();
+    sseConfig.setAllowedOrigins(List.of("http://localhost:3000"));
+    sseConfig.setAllowedMethods(List.of("GET"));
+    sseConfig.setAllowCredentials(true);
+    sseConfig.setAllowedHeaders(List.of("*"));
+    source.registerCorsConfiguration("/api/stream", sseConfig);
+
     return source;
   }
 
