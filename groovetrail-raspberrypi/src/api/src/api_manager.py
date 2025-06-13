@@ -672,12 +672,7 @@ def delete_playlist(playlist_id: int):
     """
     Deletes a playlist and removes all songs that are not associated with any other playlist.
     Also deletes the MP3 files of orphaned songs from the file system.
-
-    Args:
-        playlist_id (int): The ID of the playlist to delete.
-
-    Returns:
-        dict: A message indicating the result of the deletion.
+    Prevents deletion if the playlist is used in any TimedPlayback.
     """
     print(f"Deleting playlist {playlist_id} ....")
     conn = cur = None
@@ -689,10 +684,16 @@ def delete_playlist(playlist_id: int):
         if is_default_playlist(cur, playlist_id):
             raise HTTPException(status_code=400, detail="Default playlist cannot be deleted.")
 
+        # Prevent deletion if used in timedplaybacks
+        cur.execute("SELECT 1 FROM timedplaybacks WHERE playlist_id = %s LIMIT 1;", (playlist_id,))
+        if cur.fetchone():
+            raise HTTPException(
+                status_code=400,
+                detail="Playlist cannot be deleted because it is used in a timed playback."
+            )
+
         orphaned_songs = find_orphaned_songs(cur, playlist_id)
-        print(f"Found {len(orphaned_songs)} orphaned songs for playlist {playlist_id}.")
         remove_playlist_from_db(cur, playlist_id)
-        print(f"Playlist {playlist_id} removed from database.")
         conn.commit()
 
         delete_orphaned_files(orphaned_songs)
@@ -713,7 +714,6 @@ def delete_playlist(playlist_id: int):
             cur.close()
         if conn:
             conn.close()
-
 
 def is_default_playlist(cur, playlist_id: int) -> bool:
     """
