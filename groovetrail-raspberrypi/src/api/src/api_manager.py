@@ -1646,9 +1646,14 @@ def save_cluster_data_to_database(conn, data):
                         print(f"Failed to schedule playback {tp_id}: {e}")
 
                 # Remove old TimedPlaybacks not in the incoming data
-                cur.execute("""
-                     SELECT id FROM timedplaybacks WHERE room_id = %s AND id NOT IN %s;
-                 """, (room_id, tuple(timed_playback_ids)))
+                if timed_playback_ids:
+                    cur.execute("""
+                        SELECT id FROM timedplaybacks WHERE room_id = %s AND id NOT IN %s;
+                    """, (room_id, tuple(timed_playback_ids)))
+                else:
+                    cur.execute("""
+                        SELECT id FROM timedplaybacks WHERE room_id = %s;
+                    """, (room_id,))
                 old_timed_playbacks = [row[0] for row in cur.fetchall()]
                 for old_tp_id in old_timed_playbacks:
                     try:

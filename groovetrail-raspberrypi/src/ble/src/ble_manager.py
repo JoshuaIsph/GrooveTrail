@@ -146,8 +146,19 @@ def generate_uuids(room_id):
 async def stop_after_timeout(duration_sec, room_id):
     try:
         await asyncio.sleep(duration_sec)
-        requests.post(f"{API_MANAGER_URL}/stop", timeout=10)
-        print(f"[{room_id}] Playback gestoppt nach {duration_sec} Sekunden Inaktivität.")
+        
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute("SELECT status FROM ecomodes WHERE room_id = %s", (room_id,))
+        result = cur.fetchone()
+
+        cur.close()
+        conn.close()
+
+        if result and result[0] is True:
+            requests.post(f"{API_MANAGER_URL}/stop", timeout=10)
+            print(f"[{room_id}] Playback gestoppt nach {duration_sec} Sekunden Inaktivität.")
     except Exception as e:
         print(f"[{room_id}] Fehler beim Stoppen nach Timeout: {e}")
     finally:
