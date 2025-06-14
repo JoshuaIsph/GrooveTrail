@@ -83,9 +83,10 @@ public class NotificationService {
         if (recipients == null || recipients.isEmpty()) {
             return;
         }
+        Userx actuator = userxService.getAuthenticatedUser();
         for (Userx recipient : recipients) {
-            Notification notification = buildNotification(content, recipient, refetchEntityType, refetchEntityId, refetchActionType);
-            if (!notification.getRecipient().getId().equals(userxService.getAuthenticatedUser().getId())) {
+            Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
+            if (!notification.getRecipient().getId().equals(actuator.getId())) {
                 boolean success = sseService.send(notification);
                 if (success) {
                     // if sent successfully to the frontend, the notification is already read through the popup
@@ -103,8 +104,7 @@ public class NotificationService {
      * @param refetchEntityId the entity id for the frontend to know which entity to refetch
      * @param refetchActionType the action
      */
-    public Notification buildNotification(String content, Userx recipient, RefetchEntityType refetchEntityType, Long refetchEntityId, RefetchActionType refetchActionType) {
-        Userx actuator = userxService.getAuthenticatedUser();
+    public Notification buildNotification(String content, Userx actuator, Userx recipient, RefetchEntityType refetchEntityType, Long refetchEntityId, RefetchActionType refetchActionType) {
         Notification notification = new Notification();
         notification.setRecipient(recipient);
         notification.setContent(actuator.getUsername() + " " + content);

@@ -253,12 +253,15 @@ public class ModeConfigService {
         existing.setAssignedTimedPlaybacks(new ArrayList<>(updated.getAssignedTimedPlaybacks()));
         validateModeConfig(existing);
 
+        /*
         notificationService.sendNotifications(
                 "updated mode configuration of \"" + getOwningEntityName(existing) + "\"",
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
                 existing.getId(),
                 RefetchActionType.UPDATE);
+
+         */
 
         return existing;
     }
