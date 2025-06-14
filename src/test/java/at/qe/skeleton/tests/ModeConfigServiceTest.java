@@ -22,6 +22,7 @@ import java.util.*;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@Transactional
 @WithMockUser(username = "user1", authorities = { "NET_ADMIN" })
 public class ModeConfigServiceTest {
 

@@ -19,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@Transactional
 @WithMockUser(username = "admin", authorities = {"NET_ADMIN"})
 class RoomControllerIntegrationTest {
 
