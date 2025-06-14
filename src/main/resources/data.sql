@@ -169,4 +169,7 @@ VALUES (1,2),
 ON CONFLICT DO NOTHING;
 
 INSERT INTO notification (content, timestamp, recipient_id, read)
-VALUES ('This is my message.', CURRENT_TIMESTAMP, 1, false);
+VALUES ('This is my message.', CURRENT_TIMESTAMP, 2, false),
+       ('This is another message.', CURRENT_TIMESTAMP, 2, false),
+       ('This is yet another message.', CURRENT_TIMESTAMP, 3, false),
+       ('This is the last message.', CURRENT_TIMESTAMP, 4, false);

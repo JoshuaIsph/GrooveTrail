@@ -37,11 +37,12 @@ public class NotificationService {
 
     /**
      * Get the notifications by recipient id
-     * @param userId the id of the recipient
+     *
      * @return a list of notifications to the recipient
      */
-    public List<Notification> getNotificationsByRecipientId(Long userId) {
-        return notificationRepository.findAllByRecipientId(userId);
+    public List<Notification> getNotificationsOfAuthenticatedUser() {
+        Userx current = userxService.getAuthenticatedUser();
+        return notificationRepository.findAllByRecipientId(current.getId());
     }
 
     /**

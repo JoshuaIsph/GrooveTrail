@@ -28,13 +28,12 @@ public class NotificationController {
         this.notificationMapper = notificationMapper;
     }
 
-    @Operation(summary = "Get notifications by user id", description = "Get all notifications that are meant for a specific recipient.")
-    @ApiResponse(responseCode = "200", description = "Recipients notifications returned.")
-    @ApiResponse(responseCode = "404", description = "User does not exist.")
-    @GetMapping("/by-userId/{userId}")
-    public ResponseEntity<List<NotificationDTO>> getNotificationsByRecipientId(@PathVariable Long userId) {
+    @Operation(summary = "Get notifications of the authenticated user", description = "Get notifications of the authenticated user.")
+    @ApiResponse(responseCode = "200", description = "Users notifications returned.")
+    @GetMapping("")
+    public ResponseEntity<List<NotificationDTO>> getNotifications() {
         logger.info("GET all notifications by recipient id");
-        List<NotificationDTO> response = notificationService.getNotificationsByRecipientId(userId).stream()
+        List<NotificationDTO> response = notificationService.getNotificationsOfAuthenticatedUser().stream()
                 .map(notificationMapper::mapTo)
                 .toList();
         logger.debug("Found {} notifications", response.size());
