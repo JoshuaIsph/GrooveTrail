@@ -1,4 +1,5 @@
 import { PlaylistControllerApi, PlaylistCreateDTO, PlaylistDTO } from '@/generated-skeleton-api';
+import { registerRefetchHandler } from '@/utilities';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -37,6 +38,15 @@ export function PlaylistPage() {
 
 	useEffect(() => {
 		void reloadPlaylists();
+	}, [reloadPlaylists]);
+
+	useEffect(() => {
+		const unregisterPlaylist = registerRefetchHandler('PLAYLIST', (_id, action) => {
+			console.debug('[SSE] PLAYLIST event received, action:', action);
+			void reloadPlaylists();
+		});
+
+		return unregisterPlaylist;
 	}, [reloadPlaylists]);
 
 	const createAction = async (newPlaylist: PlaylistCreateDTO) => {

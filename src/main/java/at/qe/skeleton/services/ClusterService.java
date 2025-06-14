@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.sql.Ref;
 import java.util.*;
 
 @Service
@@ -90,7 +91,16 @@ public class ClusterService {
 	@Transactional
 	public Cluster saveCluster(Cluster cluster) {
 		validateCluster(cluster);
-		return clusterRepository.save(cluster);
+		Cluster saved = clusterRepository.save(cluster);
+
+		notificationService.sendNotifications(
+				"created cluster \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
+				saved.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				saved.getId(),
+				RefetchActionType.CREATE);
+
+		return saved;
 	}
 
 	/**
@@ -132,6 +142,13 @@ public class ClusterService {
 			notificationService.notifyCluster(List.of(existingCluster));
 		}
 
+		notificationService.sendNotifications(
+				"updated cluster \"" + existingCluster.getName() + "\" in net \"" + existingCluster.getNet().getName() + "\"",
+				existingCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				existingCluster.getId(),
+				RefetchActionType.UPDATE);
+
 		return clusterRepository.save(existingCluster);
 	}
 
@@ -150,6 +167,12 @@ public class ClusterService {
 		Cluster cluster = getCluster(clusterId);
 		ModeConfig modeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
 		cluster.setModeConfig(modeConfig);
+		notificationService.sendNotifications(
+				"updated mode configurations of cluster \"" + cluster.getName() + "\" in net \"" + cluster.getNet().getName() + "\"",
+				cluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				cluster.getId(),
+				RefetchActionType.UPDATE);
 		return clusterRepository.save(cluster);
 	}
 
@@ -226,6 +249,12 @@ public class ClusterService {
 						"Cluster with ID " + id + " not found"));
 
 		clusterRepository.delete(cluster);
+		notificationService.sendNotifications(
+				"deleted cluster \"" + cluster.getName() + "\" from net \"" + cluster.getNet().getName() + "\"",
+				cluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				cluster.getId(),
+				RefetchActionType.DELETE);
 	}
 
 	/**

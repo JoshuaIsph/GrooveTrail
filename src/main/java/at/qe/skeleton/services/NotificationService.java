@@ -1,23 +1,139 @@
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.model.Cluster;
+import at.qe.skeleton.exceptions.EntityNotFoundException;
+import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.model.*;
+import at.qe.skeleton.repositories.NotificationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.validation.Validator;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestTemplate;
 
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 
 @Service
 public class NotificationService {
 
     private final RestTemplate restTemplate;
+    private final NotificationRepository notificationRepository;
+    private final SseService sseService;
+    private final UserxService userxService;
 
     @Autowired
-    public NotificationService(RestTemplate restTemplate) {
+    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, SseService sseService, UserxService userxService) {
         this.restTemplate = restTemplate;
+        this.notificationRepository = notificationRepository;
+        this.sseService = sseService;
+        this.userxService = userxService;
+    }
+
+    /**
+     * Get the notifications by recipient id
+     *
+     * @return a list of notifications to the recipient
+     */
+    public List<Notification> getNotificationsOfAuthenticatedUser() {
+        Userx current = userxService.getAuthenticatedUser();
+        return notificationRepository.findAllByRecipientId(current.getId());
+    }
+
+    /**
+     * Get a notification by id
+     * @param id the notification id
+     * @return the notification
+     */
+    public Notification getNotificationById(Long id) {
+        return notificationRepository.findById(id)
+                .orElseThrow(() -> new EntityNotFoundException("Notification with id " + id + " not found"));
+    }
+
+    /**
+     * Toggle the read boolean of a notification by id
+     * @param id the id of the notification
+     * @return the updated notification
+     */
+    public Notification toggleNotificationReadById(Long id) {
+        Notification notification = getNotificationById(id);
+        notification.setRead(!notification.isRead());
+        return saveNotification(notification);
+    }
+
+    /**
+     * send notifications to multiple recipients via sse
+     * @param content the actual message content
+     * @param recipients the recipients to send the notification to
+     * @param refetchEntityType the entity type for the frontend to know what to refetch
+     * @param refetchEntityId the entity id for the frontend to know which entity to refetch
+     * @param refetchActionType the action
+     */
+    public void sendNotifications(
+            String content,
+            Collection<Userx> recipients,
+            RefetchEntityType refetchEntityType,
+            Long refetchEntityId,
+            RefetchActionType refetchActionType
+    ) {
+        if (recipients == null || recipients.isEmpty()) {
+            return;
+        }
+        Userx actuator = userxService.getAuthenticatedUser();
+        for (Userx recipient : recipients) {
+            Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
+            if (!notification.getRecipient().getId().equals(actuator.getId())) {
+                boolean success = sseService.send(notification);
+                if (success) {
+                    // if sent successfully to the frontend, the notification is already read through the popup
+                    toggleNotificationReadById(notification.getId());
+                }
+            }
+        }
+    }
+
+    /**
+     * build a new notification
+     * @param content the actual message content
+     * @param recipient the recipient to receive the notification
+     * @param refetchEntityType the entity type for the frontend to know what to refetch
+     * @param refetchEntityId the entity id for the frontend to know which entity to refetch
+     * @param refetchActionType the action
+     */
+    public Notification buildNotification(String content, Userx actuator, Userx recipient, RefetchEntityType refetchEntityType, Long refetchEntityId, RefetchActionType refetchActionType) {
+        Notification notification = new Notification();
+        notification.setRecipient(recipient);
+        notification.setContent(actuator.getUsername() + " " + content);
+        notification.setTimestamp(Timestamp.from(Instant.now()));
+        notification.setRefetchEntityType(refetchEntityType);
+        notification.setRefetchEntityId(refetchEntityId);
+        notification.setRefetchActionType(refetchActionType);
+        return saveNotification(notification);
+    }
+
+    /**
+     * Save a new notification
+     *
+     * @param notification the notification to save
+     * @return the saved notification
+     */
+    public Notification saveNotification(Notification notification) {
+        validateNotification(notification);
+        return notificationRepository.save(notification);
+    }
+
+    /**
+     * Delete a notification
+     * @param id the id of the notification to delete
+     */
+    public void deleteNotification(Long id) {
+        Notification notification = getNotificationById(id);
+        notificationRepository.delete(notification);
     }
 
     /**
@@ -94,5 +210,29 @@ public class NotificationService {
                     String targetUrl = "http://" + raspberry.getAddress() + ":8000/update-cluster";
                     callRaspberry(HttpMethod.POST, targetUrl, null);
                 });
+    }
+
+    /**
+     * Validate a notification
+     *
+     * @param notification the notification to validate
+     */
+    private void validateNotification(Notification notification) {
+        validateCondition(notification != null, "Notification is null");
+        validateCondition(notification.getRecipient() != null, "Recipient is null");
+        validateCondition(notification.getTimestamp() != null, "Timestamp is null");
+        validateCondition(notification.getContent() != null, "Content is null");
+    }
+
+    /**
+     * Validate a condition
+     *
+     * @param condition the condition to validate
+     * @param message   the error message to throw if the condition is not met
+     */
+    private void validateCondition(boolean condition, String message) {
+        if (!condition) {
+            throw new InvalidEntityException(message);
+        }
     }
 }

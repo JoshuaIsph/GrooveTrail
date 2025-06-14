@@ -1,9 +1,6 @@
 package at.qe.skeleton.services;
 
-import at.qe.skeleton.exceptions.AccessDeniedException;
-import at.qe.skeleton.exceptions.EntityNotFoundException;
-import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.exceptions.UnauthorizedAccessException;
+import at.qe.skeleton.exceptions.*;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.SongRepository;
@@ -11,24 +8,24 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 @Service
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 public class PlaylistService {
     private final UserxService userxService;
     private final PlaylistRepository playlistRepository;
     private final SongRepository songRepository;
-    private final RaspberryService raspberryService;
     private final NotificationService notificationService;
     private final ClusterService clusterService;
 
     public PlaylistService(UserxService userxService, PlaylistRepository playlistRepository,
-            SongRepository songRepository, RaspberryService raspberryService, NotificationService notificationService,
+            SongRepository songRepository, NotificationService notificationService,
             ClusterService clusterService) {
         this.userxService = userxService;
         this.playlistRepository = playlistRepository;
         this.songRepository = songRepository;
-        this.raspberryService = raspberryService;
         this.notificationService = notificationService;
         this.clusterService = clusterService;
     }
@@ -59,6 +56,21 @@ public class PlaylistService {
                 .filter(p -> p.getState() == State.PUBLIC ||
                         (p.getOwner() != null && p.getOwner().getId().equals(currentUser.getId())))
                 .toList();
+    }
+
+    /**
+     * Get all users with access to a specific playlist
+     *
+     * @param id the id of the playlist
+     * @return all users for public playlist and owner otherwise
+     */
+    public Collection<Userx> getUsersWithAccessToPlaylist(Long id) {
+        Playlist playlist = getPlaylist(id);
+        if (playlist.getState() == State.PUBLIC) {
+            return userxService.getAllUsers();
+        } else {
+            return List.of(playlist.getOwner());
+        }
     }
 
     /**
@@ -105,8 +117,16 @@ public class PlaylistService {
         existing.setDescription(updated.getDescription());
         existing.setState(updated.getState());
         existing.setSongs(new ArrayList<>(updated.getSongs()));
+        Playlist saved = playlistRepository.save(existing);
 
-        return playlistRepository.save(existing);
+        notificationService.sendNotifications(
+                "updated playlist \"" + saved.getName() + "\"",
+                getUsersWithAccessToPlaylist(saved.getId()),
+                RefetchEntityType.PLAYLIST,
+                saved.getId(),
+                RefetchActionType.UPDATE);
+
+        return saved;
     }
 
     /**
@@ -118,8 +138,7 @@ public class PlaylistService {
      */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist addSongToPlaylist(Long playlistId, Long songId) {
-        Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + playlistId + " not found"));
+        Playlist playlist = getPlaylist(playlistId);
 
         checkOwner(playlist);
 
@@ -135,6 +154,12 @@ public class PlaylistService {
 
         notificationService.notifyPlaylistChange(playlistId, "/addSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
+        notificationService.sendNotifications(
+                "added song \"" + song.getName() + "\" to playlist \"" + playlist.getName() + "\"",
+                getUsersWithAccessToPlaylist(playlistId),
+                RefetchEntityType.PLAYLIST,
+                playlistId,
+                RefetchActionType.UPDATE);
 
         return playlistRepository.save(playlist);
     }
@@ -149,8 +174,7 @@ public class PlaylistService {
      */
     @PreAuthorize("hasAnyAuthority('NET_USER', 'NET_ADMIN', 'SYSTEM_ADMIN')")
     public Playlist removeSongFromPlaylist(Long playlistId, Long songId) {
-        Playlist playlist = playlistRepository.findById(playlistId)
-                .orElseThrow(() -> new EntityNotFoundException("Target playlist with ID " + playlistId + " not found"));
+        Playlist playlist = getPlaylist(playlistId);
 
         checkOwner(playlist);
         Song song = songRepository.findById(songId)
@@ -167,6 +191,12 @@ public class PlaylistService {
 
         notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
+        notificationService.sendNotifications(
+                "removed song \"" + song.getName() + "\" from playlist \"" + playlist.getName() + "\"",
+                getUsersWithAccessToPlaylist(playlistId),
+                RefetchEntityType.PLAYLIST,
+                playlistId,
+                RefetchActionType.UPDATE);
 
         return playlistRepository.save(playlist);
     }
@@ -184,6 +214,12 @@ public class PlaylistService {
         checkOwner(playlist);
         notificationService.notifyPlaylistChange(id, "/delete",
                 clusterService.getClustersByPlaylistId(playlist.getId()));
+        notificationService.sendNotifications(
+                "deleted playlist \"" + playlist.getName() + "\"",
+                getUsersWithAccessToPlaylist(id),
+                RefetchEntityType.PLAYLIST,
+                id,
+                RefetchActionType.DELETE);
         playlistRepository.delete(playlist);
     }
 

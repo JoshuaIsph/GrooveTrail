@@ -1,8 +1,11 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.RefetchActionType;
+import at.qe.skeleton.model.RefetchEntityType;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
+import io.micrometer.core.annotation.Timed;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -68,7 +71,23 @@ public class TimedPlaybackService {
      */
     public TimedPlayback saveTimedPlayback(TimedPlayback timedPlayback) {
         validateTimedPlayback(timedPlayback);
-        return timedPlaybackRepository.save(timedPlayback);
+        TimedPlayback saved = timedPlaybackRepository.save(timedPlayback);
+        if (timedPlayback.getId() == null) {
+            notificationService.sendNotifications(
+                    "created new timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
+                    saved.getNet().getMembers(),
+                    RefetchEntityType.TIMED_PLAYBACK,
+                    saved.getId(),
+                    RefetchActionType.CREATE);
+        } else {
+            notificationService.sendNotifications(
+                    "updated timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
+                    saved.getNet().getMembers(),
+                    RefetchEntityType.TIMED_PLAYBACK,
+                    saved.getId(),
+                    RefetchActionType.UPDATE);
+        }
+        return saved;
     }
 
     /**
@@ -79,16 +98,15 @@ public class TimedPlaybackService {
      * @return the saved timedPlayback
      */
     public TimedPlayback updateTimedPlayback(Long id, TimedPlayback newTimedPlayback) {
-        TimedPlayback current = timedPlaybackRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback not found with id: " + id));
+        TimedPlayback current = getTimedPlayback(id);
         current.setNet(newTimedPlayback.getNet());
         current.setName(newTimedPlayback.getName());
         current.setStartTime(newTimedPlayback.getStartTime());
         current.setEndTime(newTimedPlayback.getEndTime());
         current.setPlaylist(newTimedPlayback.getPlaylist());
+        TimedPlayback saved = saveTimedPlayback(current);
         notificationService.notifyCluster(netService.getClustersByNet(current.getNet().getId()));
-        validateTimedPlayback(current);
-        return timedPlaybackRepository.save(current);
+        return saved;
     }
 
     /**
@@ -100,6 +118,12 @@ public class TimedPlaybackService {
         TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
         notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
+        notificationService.sendNotifications(
+                "deleted timed playback \"" + timedPlayback.getName() + "\"",
+                timedPlayback.getNet().getMembers(),
+                RefetchEntityType.TIMED_PLAYBACK,
+                timedPlayback.getId(),
+                RefetchActionType.DELETE);
         timedPlaybackRepository.delete(timedPlayback);
     }
 
