@@ -1,5 +1,5 @@
 {
-  "openapi": "3.0.1",
+  "openapi": "3.1.0",
   "info": {
     "title": "SWE Skeleton API",
     "description": "This is the API documentation for the SWE Skeleton project.",
@@ -2228,8 +2228,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2238,8 +2238,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2650,12 +2650,12 @@
             "in": "query",
             "required": true,
             "schema": {
-              "uniqueItems": true,
               "type": "array",
               "items": {
                 "type": "integer",
                 "format": "int64"
-              }
+              },
+              "uniqueItems": true
             }
           }
         ],
@@ -2680,8 +2680,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2690,8 +2690,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2753,8 +2753,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2763,8 +2763,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3049,6 +3049,49 @@
         }
       }
     },
+    "/api/notifications/{id}/toggle": {
+      "patch": {
+        "tags": [
+          "Notification Controller"
+        ],
+        "summary": "Toggle notification read state by id",
+        "description": "Toggle notification read state by id.",
+        "operationId": "toggleNotificationReadById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No notification found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/admin/{id}": {
       "get": {
         "tags": [
@@ -3302,6 +3345,28 @@
                   "items": {
                     "$ref": "#/components/schemas/TimedPlaybackDTO"
                   }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/stream": {
+      "get": {
+        "tags": [
+          "sse-controller"
+        ],
+        "summary": "Subscribe to a notification stream",
+        "description": "Subscribe to a notification stream.",
+        "operationId": "subscribe",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/SseEmitter"
                 }
               }
             }
@@ -3611,6 +3676,101 @@
         }
       }
     },
+    "/api/notifications": {
+      "get": {
+        "tags": [
+          "Notification Controller"
+        ],
+        "summary": "Get notifications of the authenticated user",
+        "description": "Get notifications of the authenticated user.",
+        "operationId": "getNotifications",
+        "responses": {
+          "200": {
+            "description": "Users notifications returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/NotificationDTO"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/notifications/{id}": {
+      "get": {
+        "tags": [
+          "Notification Controller"
+        ],
+        "summary": "Get notifications by id",
+        "description": "Get notification by ID.",
+        "operationId": "getNotificationById",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Notification returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Notification does not exist.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationDTO"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Notification Controller"
+        ],
+        "summary": "Delete a notification",
+        "description": "Delete a notification by ID.",
+        "operationId": "deleteNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Notification deleted."
+          },
+          "404": {
+            "description": "No notification found."
+          }
+        }
+      }
+    },
     "/api/nets/{id}/members": {
       "get": {
         "tags": [
@@ -3792,27 +3952,6 @@
   },
   "components": {
     "schemas": {
-      "LocalTime": {
-        "type": "object",
-        "properties": {
-          "hour": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "minute": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "second": {
-            "type": "integer",
-            "format": "int32"
-          },
-          "nano": {
-            "type": "integer",
-            "format": "int32"
-          }
-        }
-      },
       "TimedPlaybackDTO": {
         "type": "object",
         "properties": {
@@ -3828,10 +3967,10 @@
             "type": "string"
           },
           "startTime": {
-            "$ref": "#/components/schemas/LocalTime"
+            "type": "string"
           },
           "endTime": {
-            "$ref": "#/components/schemas/LocalTime"
+            "type": "string"
           },
           "playlistId": {
             "type": "integer",
@@ -3873,10 +4012,10 @@
             "type": "boolean"
           },
           "nightStartTime": {
-            "$ref": "#/components/schemas/LocalTime"
+            "type": "string"
           },
           "nightEndTime": {
-            "$ref": "#/components/schemas/LocalTime"
+            "type": "string"
           },
           "assignedTimedPlaybacks": {
             "type": "array",
@@ -4041,12 +4180,12 @@
             "$ref": "#/components/schemas/PlaylistDTO"
           },
           "raspberryIds": {
-            "uniqueItems": true,
             "type": "array",
             "items": {
               "type": "integer",
               "format": "int64"
-            }
+            },
+            "uniqueItems": true
           },
           "modeConfig": {
             "$ref": "#/components/schemas/ModeConfigDTO"
@@ -4114,10 +4253,10 @@
             "format": "int64"
           },
           "startTime": {
-            "$ref": "#/components/schemas/LocalTime"
+            "type": "string"
           },
           "endTime": {
-            "$ref": "#/components/schemas/LocalTime"
+            "type": "string"
           },
           "playlistId": {
             "type": "integer",
@@ -4161,20 +4300,21 @@
         }
       },
       "NetCreateDTO": {
-        "required": [
-          "defaultPlaylistId",
-          "name"
-        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "defaultPlaylistId": {
             "type": "integer",
             "format": "int64"
           }
-        }
+        },
+        "required": [
+          "defaultPlaylistId",
+          "name"
+        ]
       },
       "NetWithMembersDTO": {
         "type": "object",
@@ -4196,6 +4336,7 @@
       },
       "UserxDTO": {
         "type": "object",
+        "description": "The User to update.",
         "properties": {
           "id": {
             "type": "integer",
@@ -4239,10 +4380,10 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UserxRole"
-            }
+            },
+            "uniqueItems": true
           }
-        },
-        "description": "The User to update."
+        }
       },
       "UserxRole": {
         "type": "string",
@@ -4254,15 +4395,11 @@
         ]
       },
       "ClusterCreateDTO": {
-        "required": [
-          "name",
-          "netId",
-          "playlistId"
-        ],
         "type": "object",
         "properties": {
           "name": {
-            "type": "string"
+            "type": "string",
+            "minLength": 1
           },
           "netId": {
             "type": "integer",
@@ -4272,7 +4409,12 @@
             "type": "integer",
             "format": "int64"
           }
-        }
+        },
+        "required": [
+          "name",
+          "netId",
+          "playlistId"
+        ]
       },
       "RaspberryCreateDTO": {
         "type": "object",
@@ -4339,7 +4481,59 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/UserxRole"
-            }
+            },
+            "uniqueItems": true
+          }
+        }
+      },
+      "NotificationDTO": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "content": {
+            "type": "string"
+          },
+          "refetchEntityType": {
+            "type": "string",
+            "enum": [
+              "NET",
+              "CLUSTER",
+              "ROOM",
+              "BUILDING",
+              "TIMED_PLAYBACK",
+              "PLAYLIST"
+            ]
+          },
+          "refetchEntityId": {
+            "type": "integer",
+            "format": "int64"
+          },
+          "refetchActionType": {
+            "type": "string",
+            "enum": [
+              "CREATE",
+              "UPDATE",
+              "DELETE"
+            ]
+          },
+          "timestamp": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "read": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SseEmitter": {
+        "type": "object",
+        "properties": {
+          "timeout": {
+            "type": "integer",
+            "format": "int64"
           }
         }
       },
