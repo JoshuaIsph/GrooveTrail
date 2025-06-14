@@ -3,7 +3,7 @@
  * Architecture" offered by Innsbruck University.
  */
 //import 'primereact/resources/themes/lara-light-cyan/theme.css';
-import { PrivateRoute, RoleProtectedRoute } from '@/components';
+import { NotificationListener, PrivateRoute, RoleProtectedRoute } from '@/components';
 import { UserProvider } from '@/Contexts';
 import { UserxRole } from '@/generated-skeleton-api';
 import { AdminRoute, DashboardRoute, LoginsRoute, LogoutsRoute, ManageUsersRoute } from '@/routes';
@@ -19,6 +19,7 @@ const App: React.FC = () => {
 				richColors
 				closeButton
 			/>
+			<NotificationListener />
 			<Suspense fallback={<div>Loading...</div>}>
 				<BrowserRouter>
 					<Routes>

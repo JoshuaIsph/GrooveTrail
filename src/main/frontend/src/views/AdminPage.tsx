@@ -30,7 +30,7 @@ export function AdminPage() {
 						element={<NetDetailsPage />}
 					/>
 
-					{currentUser.roles?.includes(UserxRole.SYSTEM_ADMIN) && (
+					{currentUser.roles?.has(UserxRole.SYSTEM_ADMIN) && (
 						<Route
 							path="users"
 							element={<UserTable />}

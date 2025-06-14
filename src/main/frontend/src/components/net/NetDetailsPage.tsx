@@ -31,7 +31,7 @@ import {
 	type NetDTO,
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
-import { formatDuration } from '@/utilities';
+import { formatDuration, registerRefetchHandler } from '@/utilities';
 import { ArrowLeft, Building, Clock, Cpu, PenLine, Settings, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
@@ -110,6 +110,54 @@ export function NetDetailsPage() {
 		},
 		[netControllerApi]
 	);
+
+	const refetchNetAndMembers = useCallback(async () => {
+		if (!id) return;
+
+		try {
+			const res = await netControllerApi.getNetById({ id: Number(id) });
+			setNet(res.data);
+
+			await fetchMembers(Number(id));
+		} catch (err) {
+			console.error('Failed to refetch net + members from SSE', err);
+		}
+	}, [id, netControllerApi, fetchMembers]);
+
+	useEffect(() => {
+		if (!id) return;
+
+		const unregisterBuilding = registerRefetchHandler('BUILDING', () => {
+			void fetchBuildings();
+		});
+
+		const unregisterCluster = registerRefetchHandler('CLUSTER', () => {
+			void fetchClusters(Number(id));
+		});
+
+		const unregisterTP = registerRefetchHandler('TIMED_PLAYBACK', () => {
+			void fetchTimedPlaybacks();
+		});
+
+		const unregisterNet = registerRefetchHandler('NET', (refetchId, action) => {
+			if (Number(id) !== refetchId) return;
+
+			if (action === 'DELETE') {
+				console.info('[SSE] Net was deleted — redirecting to home');
+				void navigate('/admin');
+				return;
+			}
+
+			void refetchNetAndMembers();
+		});
+
+		return () => {
+			unregisterBuilding();
+			unregisterCluster();
+			unregisterTP();
+			unregisterNet();
+		};
+	}, [id, navigate, fetchBuildings, fetchClusters, fetchTimedPlaybacks, refetchNetAndMembers]);
 
 	useEffect(() => {
 		const fetchNet = async () => {

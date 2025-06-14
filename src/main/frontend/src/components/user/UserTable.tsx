@@ -16,7 +16,6 @@ import {
 	UserList,
 } from '@/components';
 import { AdminControllerApi, UserxCreateDTO, UserxDTO, UserxRole } from '@/generated-skeleton-api';
-import { createUserxRoleArrayFromStrings } from '@/utilities';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import { ChevronDown, Plus } from 'lucide-react';
 import { toast } from 'sonner';
@@ -153,7 +152,7 @@ export const UserTable = () => {
 			email: '',
 			phone: '',
 			enabled: true,
-			roles: [],
+			roles: new Set<UserxRole>(),
 			password: '',
 		};
 		setSelectedUser(newUser);
@@ -184,10 +183,8 @@ export const UserTable = () => {
 
 	const handleRolesChange = (event: { value: string[] }) => {
 		if (!selectedUser) return;
-
-		const roles = createUserxRoleArrayFromStrings(event.value);
-
-		setSelectedUser({ ...selectedUser, roles: roles });
+		const roles = new Set<UserxRole>(event.value as UserxRole[]);
+		setSelectedUser({ ...selectedUser, roles });
 	};
 
 	const [selectedRoles, setSelectedRoles] = useState<string[]>(allRoles);
@@ -197,7 +194,9 @@ export const UserTable = () => {
 		if (selectedRoles.length === 0) {
 			setFilteredUsers([]);
 		} else {
-			setFilteredUsers(users.filter((user) => user?.roles?.some((role) => selectedRoles.includes(role))));
+			setFilteredUsers(
+				users.filter((user) => user.roles && [...user.roles].some((role) => selectedRoles.includes(role)))
+			);
 		}
 	}, [selectedRoles, users]);
 

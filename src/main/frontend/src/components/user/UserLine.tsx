@@ -29,7 +29,7 @@ export function UserLine({ isMe, user, onEditUser, onDeleteUser }: TUserLineProp
 			</div>
 
 			<div className="flex flex-wrap gap-1">
-				{user?.roles?.map((role) => (
+				{[...(user?.roles ?? [])].map((role) => (
 					<Badge
 						key={role}
 						variant="secondary"

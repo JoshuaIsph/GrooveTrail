@@ -134,29 +134,38 @@ export const UserForm: React.FC<TUserFormProps> = ({
 			<div className="flex-auto">
 				<Label className="mb-2 block font-bold">Roles</Label>
 				<div className="space-y-2">
-					{Object.values(UserxRole).map((role) => (
-						<div
-							key={role}
-							className="flex items-center gap-2"
-						>
-							<Checkbox
-								disabled={user.username === currentUser.username && role === UserxRole.SYSTEM_ADMIN}
-								id={`role-${role}`}
-								checked={user.roles?.includes(role) ?? false}
-								onCheckedChange={() => {
-									const roles = user.roles ?? [];
-									const updatedRoles = roles.includes(role) ? roles.filter((r) => r !== role) : [...roles, role];
-									onRolesChange({ value: updatedRoles });
-								}}
-							/>
-							<Label
-								htmlFor={`role-${role}`}
-								className="text-sm"
+					{Object.values(UserxRole).map((role) => {
+						const roleSet = user.roles ?? new Set<UserxRole>();
+						const hasRole = roleSet.has(role);
+
+						return (
+							<div
+								key={role}
+								className="flex items-center gap-2"
 							>
-								{rolesToPrettyName[role] ?? role}
-							</Label>
-						</div>
-					))}
+								<Checkbox
+									disabled={user.username === currentUser.username && role === UserxRole.SYSTEM_ADMIN}
+									id={`role-${role}`}
+									checked={hasRole}
+									onCheckedChange={() => {
+										const updatedRoles = new Set(roleSet);
+										if (hasRole) {
+											updatedRoles.delete(role);
+										} else {
+											updatedRoles.add(role);
+										}
+										onRolesChange({ value: Array.from(updatedRoles) });
+									}}
+								/>
+								<Label
+									htmlFor={`role-${role}`}
+									className="text-sm"
+								>
+									{rolesToPrettyName[role] ?? role}
+								</Label>
+							</div>
+						);
+					})}
 				</div>
 			</div>
 

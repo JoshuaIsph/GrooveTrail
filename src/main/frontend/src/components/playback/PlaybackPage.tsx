@@ -29,6 +29,7 @@ import {
 	type NetDTO,
 	type PlaylistDTO,
 } from '@/generated-skeleton-api';
+import { registerRefetchHandler } from '@/utilities';
 import { Cpu, Network, PauseCircle, PlayCircle, SkipForward } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -77,6 +78,35 @@ export function PlaybackPage() {
 				console.error('Error loading playlists', e);
 				toast.error('Error loading playlists');
 			});
+	}, [loadAll, playlistApi]);
+
+	useEffect(() => {
+		const unregisterNet = registerRefetchHandler('NET', () => {
+			console.debug('[SSE] NET update – refetching nets');
+			void loadAll();
+		});
+
+		const unregisterCluster = registerRefetchHandler('CLUSTER', () => {
+			console.debug('[SSE] CLUSTER update – refetching clusters');
+			void loadAll();
+		});
+
+		const unregisterPlaylist = registerRefetchHandler('PLAYLIST', () => {
+			console.debug('[SSE] PLAYLIST update – refetching playlists');
+			void playlistApi
+				.getAllPlaylists()
+				.then((r) => setPlaylists(r.data))
+				.catch((e) => {
+					console.error('SSE: Failed to reload playlists', e);
+					toast.error('Error reloading playlists');
+				});
+		});
+
+		return () => {
+			unregisterNet();
+			unregisterCluster();
+			unregisterPlaylist();
+		};
 	}, [loadAll, playlistApi]);
 
 	if (loading) {

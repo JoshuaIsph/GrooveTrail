@@ -1,4 +1,5 @@
 import { Header, PlaybackPage, PlaylistPage } from '@/components';
+import { NotificationsPage } from '@/components/notifications/NotificationsPage';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUser } from '@/Contexts';
 
@@ -22,7 +23,7 @@ export function DashboardPage() {
 					<TabsList className="mb-8 grid w-full grid-cols-2 md:grid-cols-3">
 						<TabsTrigger value="playlists">Playlists</TabsTrigger>
 						<TabsTrigger value="playback">Playback</TabsTrigger>
-						<TabsTrigger value="test">Test</TabsTrigger>
+						<TabsTrigger value="notifications">Notifications</TabsTrigger>
 					</TabsList>
 
 					<TabsContent value="playlists">
@@ -32,7 +33,9 @@ export function DashboardPage() {
 					<TabsContent value="playback">
 						<PlaybackPage />
 					</TabsContent>
-					<TabsContent value="test"></TabsContent>
+					<TabsContent value="notifications">
+						<NotificationsPage />
+					</TabsContent>
 				</Tabs>
 			</main>
 		</div>
