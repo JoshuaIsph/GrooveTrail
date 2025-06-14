@@ -96,8 +96,8 @@ public class ClusterService {
 		notificationService.sendNotifications(
 				"created cluster \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
 				saved.getNet().getMembers(),
-				RefetchEntityType.NET,
-				saved.getNet().getId(),
+				RefetchEntityType.CLUSTER,
+				saved.getId(),
 				RefetchActionType.CREATE);
 
 		return saved;
