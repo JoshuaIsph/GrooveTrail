@@ -2,6 +2,7 @@ import os
 import psycopg2
 import requests
 from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import JSONResponse
 from typing import List
 from fastapi.responses import PlainTextResponse
 import time  # Import the time module for sleep function
@@ -541,6 +542,33 @@ def get_current_playlist_id():
         print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
 
     return current_playlist_id_cache
+
+@app.get("/current-song-name")
+def get_current_song_name():
+    """
+    Holt den aktuellen Songtitel vom Playback-Service.
+    """
+    try:
+        response = requests.get(f"{PLAYBACK_SERVICE_URL}/current-song-name", timeout=5)
+        response.raise_for_status()
+        data = response.json()
+
+        song_name = data.get("current_song_name")
+
+        if song_name:
+            print(f"Aktueller Songtitel: {song_name}")
+        else:
+            print("Antwort enthält keinen gültigen Songnamen.")
+
+        return JSONResponse(content={"current_song_name": song_name})
+
+    except requests.RequestException as e:
+        print(f"Fehler beim Abrufen des aktuellen Songtitels: {e}")
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Fehler beim Abrufen des aktuellen Songtitels"}
+        )
+
 
 
 # --------------------------------

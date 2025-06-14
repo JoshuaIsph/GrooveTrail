@@ -5,6 +5,8 @@ import time
 import requests
 from flask import Flask, jsonify, request
 import psycopg2
+from mutagen.mp3 import MP3
+from mutagen.id3 import ID3, TIT2
 
 # Constants
 SUPPORTED_FORMATS = (".mp3", ".wav")
@@ -54,6 +56,7 @@ class PlaylistManager:
         self.playlist = []
         self.current_index = 0
         self.current_playlist_id = None  # <- Add this line
+        self.current_song_name = None
         self.playback_thread = None
         self.current_process = None
         self.stop_event = threading.Event()
@@ -131,7 +134,17 @@ class PlaylistManager:
             return False
 
         mp3_file = self.playlist[index]
-        song_title = os.path.splitext(os.path.basename(mp3_file))[0]
+
+        # Metadaten auslesen
+        try:
+            audio = MP3(mp3_file, ID3=ID3)
+            song_title = audio.get("TIT2", os.path.splitext(os.path.basename(mp3_file))[0]).text[0]
+        except Exception as e:
+            print(f"[!] Failed to read metadata: {e}")
+            song_title = os.path.splitext(os.path.basename(mp3_file))[0]  # fallback
+
+        self.current_song_name = song_title
+
         print(f"[+] Now playing ({index + 1}/{len(self.playlist)}): {song_title}")
 
         # Send song title via BLE
@@ -301,6 +314,14 @@ def current_playlist_id():
     Returns the ID of the currently playing playlist, or None if nothing is playing.
     """
     return jsonify({"current_playlist_id": playlist_manager.current_playlist_id}), 200
+
+@app.route("/current-song-name", methods=["GET"])
+def current_song_name():
+    """
+    Returns the ID of the currently playing song, or None if nothing is playing.
+    """
+    return jsonify({"current_song_name": playlist_manager.current_song_name}), 200
+
 
 if __name__ == "__main__":
     print("Playback service running...")
