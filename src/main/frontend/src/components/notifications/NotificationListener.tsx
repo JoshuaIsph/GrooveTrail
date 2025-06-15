@@ -10,9 +10,8 @@ export const NotificationListener = () => {
 	const { isAuthenticated } = useUser();
 
 	useEffect(() => {
-		console.log(isAuthenticated);
 		if (!isAuthenticated) {
-			console.log('[SSE] Not authenticated, skipping SSE connection');
+			console.warn('[SSE] Not authenticated, skipping SSE connection');
 			return;
 		}
 
