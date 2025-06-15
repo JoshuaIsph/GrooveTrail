@@ -36,22 +36,24 @@ export const UserForm: React.FC<TUserFormProps> = ({
 
 	return (
 		<div className="flex flex-col gap-4">
-			<div className="flex-auto space-y-1">
-				<Label
-					htmlFor="username"
-					className="block font-bold"
-				>
-					Username
-				</Label>
-				<Input
-					id="username"
-					name="username"
-					value={user.username}
-					onChange={onInputChange}
-					required={true}
-					placeholder="Username"
-				/>
-			</div>
+			{isNewUser && (
+				<div className="flex-auto space-y-1">
+					<Label
+						htmlFor="username"
+						className="block font-bold"
+					>
+						Username
+					</Label>
+					<Input
+						id="username"
+						name="username"
+						value={user.username}
+						onChange={onInputChange}
+						required={true}
+						placeholder="Username"
+					/>
+				</div>
+			)}
 			<div className="flex-auto space-y-1">
 				<Label
 					htmlFor="firstName"
