@@ -134,7 +134,7 @@ export function TimedPlaybackDialog({
 						<Input
 							id="tp-start"
 							type="time"
-							value={formatLocalTime(form.startTime as LocalTime)}
+							value={typeof form.startTime === 'string' ? form.startTime : formatLocalTime(form.startTime)}
 							onChange={handleChange('startTime')}
 						/>
 					</div>
@@ -143,7 +143,7 @@ export function TimedPlaybackDialog({
 						<Input
 							id="tp-end"
 							type="time"
-							value={formatLocalTime(form.endTime as LocalTime)}
+							value={typeof form.endTime === 'string' ? form.endTime : formatLocalTime(form.endTime)}
 							onChange={handleChange('endTime')}
 						/>
 					</div>

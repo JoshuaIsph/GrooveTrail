@@ -8,6 +8,7 @@ import {
 	type BuildingDTO,
 	type RoomDTO,
 } from '@/generated-skeleton-api';
+import { registerRefetchHandler } from '@/utilities';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -49,6 +50,17 @@ export const RoomsSection: React.FC<TRoomsSectionProps> = ({ building, netId }) 
 	useEffect(() => {
 		void fetchRooms();
 	}, [fetchRooms]);
+
+	useEffect(() => {
+		if (!building.id) return;
+
+		const unregisterRooms = registerRefetchHandler('ROOM', () => {
+			void fetchRooms();
+		});
+		return () => {
+			unregisterRooms();
+		};
+	}, [fetchRooms, building.id]);
 
 	const handleAddRoom = async (room: RoomCreateDTO) => {
 		if (!building.id) return;

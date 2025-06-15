@@ -54,8 +54,11 @@ type TCustomJwtPayload = JwtPayload & {
 export function UserProvider({ children }: Readonly<{ children: React.ReactNode }>) {
 	// States the UserProvider manages
 	// Docs: https://react.dev/reference/react/useState
+
+	const getCurrentBearerFromLocalStorage = () => localStorage.getItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
+
 	const [error, setError] = useState<Error | null>(null);
-	const [isAuthenticated, setIsAuthenticated] = useState(false);
+	const [isAuthenticated, setIsAuthenticated] = useState(getCurrentBearerFromLocalStorage() !== null);
 	/**
 	 * Logout the current user by removing the bearer token from the state and local storage. Note
 	 * that this does not actually invalidate the token on the server side. It only removes the
@@ -66,10 +69,6 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 		document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=None';
 		closeNotificationStream();
 		setIsAuthenticated(false);
-	};
-
-	const getCurrentBearerFromLocalStorage = () => {
-		return localStorage.getItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
 	};
 
 	/**
