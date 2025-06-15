@@ -135,7 +135,7 @@ export const UserForm: React.FC<TUserFormProps> = ({
 				<Label className="mb-2 block font-bold">Roles</Label>
 				<div className="space-y-2">
 					{Object.values(UserxRole).map((role) => {
-						const roleSet = user.roles ?? new Set<UserxRole>();
+						const roleSet = new Set(user.roles ?? []);
 						const hasRole = roleSet.has(role);
 
 						return (

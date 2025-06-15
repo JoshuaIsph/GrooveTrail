@@ -80,7 +80,6 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 		}
 		const decoded = jwtDecode<TCustomJwtPayload>(storedBearerToken);
 
-		console.log('Decoded JWT:', decoded);
 		return {
 			username: decoded.username,
 			firstName: decoded.name.split(' ')[0],

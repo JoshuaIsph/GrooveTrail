@@ -70,7 +70,14 @@ export const UserTable = () => {
 	const createUser = async () => {
 		if (!selectedUser) return;
 
-		const userToCreate = selectedUser as UserxCreateDTO;
+		// TS expects `roles` to be a Set<UserxRole>, but Sets are not JSON-serializable.
+		// We convert it to an array for the API call, which causes a type mismatch.
+		// The `as unknown as UserxCreateDTO` cast bypasses this safely for the purpose of sending a valid payload.
+		// Same in the updte.
+		const userToCreate = {
+			...selectedUser,
+			roles: Array.from(selectedUser.roles ?? []),
+		} as unknown as UserxCreateDTO;
 
 		if (userToCreate.password === undefined) {
 			return;
@@ -92,7 +99,10 @@ export const UserTable = () => {
 	const updateUser = async () => {
 		if (!selectedUser) return;
 
-		const userToUpdate = selectedUser as UserxDTO;
+		const userToUpdate = {
+			...selectedUser,
+			roles: Array.from(selectedUser.roles ?? []),
+		} as unknown as UserxDTO;
 
 		if (userToUpdate.id === undefined) return;
 
@@ -172,6 +182,7 @@ export const UserTable = () => {
 		if (!selectedUser) return;
 
 		const { name, value } = event.target;
+		console.log(`Input changed: ${name} = ${value}`);
 
 		setSelectedUser({ ...selectedUser, [name]: value });
 	};
@@ -183,6 +194,7 @@ export const UserTable = () => {
 
 	const handleRolesChange = (event: { value: string[] }) => {
 		if (!selectedUser) return;
+		console.log(`Roles changed: ${event.value.join(', ')}`);
 		const roles = new Set<UserxRole>(event.value as UserxRole[]);
 		setSelectedUser({ ...selectedUser, roles });
 	};
