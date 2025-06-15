@@ -6,6 +6,7 @@ import {
 	NotificationDTORefetchEntityTypeEnum,
 } from '@/generated-skeleton-api';
 import { onSSEEvent } from '@/utilities';
+import Fuse from 'fuse.js';
 import { Eye, EyeOff, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -63,16 +64,27 @@ export function NotificationsPage() {
 		}
 	};
 
-	const filteredNotifications = notifications.filter((n) => {
-		const matchesSearch = n.content?.toLowerCase().includes(searchTerm.toLowerCase()) ?? false;
-		const matchesRead =
-			// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
-			readFilter === 'all' || (readFilter === 'read' && n.read) || (readFilter === 'unread' && !n.read);
-		const matchesAction = actionFilter === 'ALL' || n.refetchActionType === actionFilter;
-		const matchesEntity = entityFilter === 'ALL' || n.refetchEntityType === entityFilter;
+	const filteredNotifications = useMemo(() => {
+		let results = notifications;
 
-		return matchesSearch && matchesRead && matchesAction && matchesEntity;
-	});
+		if (searchTerm.trim()) {
+			const fuse = new Fuse(notifications, {
+				keys: ['content', 'refetchActionType', 'refetchEntityType'],
+				threshold: 0.4,
+			});
+			results = fuse.search(searchTerm).map((res) => res.item);
+		}
+
+		return results.filter((n) => {
+			const matchesRead =
+				// eslint-disable-next-line @typescript-eslint/prefer-nullish-coalescing
+				readFilter === 'all' || (readFilter === 'read' && n.read) || (readFilter === 'unread' && !n.read);
+			const matchesAction = actionFilter === 'ALL' || n.refetchActionType === actionFilter;
+			const matchesEntity = entityFilter === 'ALL' || n.refetchEntityType === entityFilter;
+
+			return matchesRead && matchesAction && matchesEntity;
+		});
+	}, [notifications, searchTerm, readFilter, actionFilter, entityFilter]);
 
 	return (
 		<div className="space-y-4">
