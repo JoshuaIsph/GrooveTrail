@@ -12,6 +12,7 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.Optional;
@@ -99,6 +100,7 @@ public class UserxService implements UserDetailsService {
    *
    * @return the authenticated user or null
    */
+  @Transactional(readOnly = true)
   public Userx getAuthenticatedUser() {
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     return userRepository.findFirstByUsername(auth.getName()).orElse(null);

@@ -7,6 +7,8 @@ import io.swagger.v3.oas.annotations.Operation;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -27,10 +29,17 @@ public class SseController {
     @Operation(summary = "Subscribe to a notification stream", description = "Subscribe to a notification stream.")
     @GetMapping(produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public SseEmitter subscribe() {
-        Userx current = userxService.getAuthenticatedUser();
-        SseEmitter emitter = sseService.subscribe();
-        logger.info("SSE subscription from user with ID: {}", current.getId());
-        return emitter;
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        String username = auth.getName();
+        try {
+            SseEmitter emitter = sseService.subscribe(username);
+            logger.info("SSE subscription from user: {}", username);
+            return emitter;
+        } catch (Exception e) {
+            logger.error("Error while subscribing user: {}", username, e);
+            return null;
+        }
     }
+
 
 }
