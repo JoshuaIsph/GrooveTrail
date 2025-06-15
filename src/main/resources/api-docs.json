@@ -1146,6 +1146,19 @@
         }
       }
     },
+    "/authentication/logout": {
+      "post": {
+        "tags": [
+          "authentication-controller"
+        ],
+        "operationId": "unauthenticateUser",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
     "/authentication/login": {
       "post": {
         "tags": [
@@ -2228,8 +2241,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2238,8 +2251,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2680,8 +2693,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2690,8 +2703,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2753,8 +2766,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2763,8 +2776,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3952,6 +3965,36 @@
   },
   "components": {
     "schemas": {
+      "LocalTime": {
+        "type": "object",
+        "description": "Structured time with hour, minute, second, and nanosecond components.",
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Hour (0-23)",
+            "example": 14
+          },
+          "minute": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Minute (0-59)",
+            "example": 30
+          },
+          "second": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Second (0-59)",
+            "example": 0
+          },
+          "nano": {
+            "type": "integer",
+            "format": "int32",
+            "description": "Nanoseconds (0-999_999_999)",
+            "example": 0
+          }
+        }
+      },
       "TimedPlaybackDTO": {
         "type": "object",
         "properties": {
@@ -3967,10 +4010,10 @@
             "type": "string"
           },
           "startTime": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalTime"
           },
           "endTime": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalTime"
           },
           "playlistId": {
             "type": "integer",
@@ -4012,10 +4055,10 @@
             "type": "boolean"
           },
           "nightStartTime": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalTime"
           },
           "nightEndTime": {
-            "type": "string"
+            "$ref": "#/components/schemas/LocalTime"
           },
           "assignedTimedPlaybacks": {
             "type": "array",
