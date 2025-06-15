@@ -1,7 +1,9 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.dtos.sse.PlaybackStateDTO;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.mappers.NotificationMapper;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NotificationRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -26,13 +28,15 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final SseService sseService;
     private final UserxService userxService;
+    private final NotificationMapper notificationMapper;
 
     @Autowired
-    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, SseService sseService, UserxService userxService) {
+    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, SseService sseService, UserxService userxService, NotificationMapper notificationMapper) {
         this.restTemplate = restTemplate;
         this.notificationRepository = notificationRepository;
         this.sseService = sseService;
         this.userxService = userxService;
+        this.notificationMapper = notificationMapper;
     }
 
     /**
@@ -66,6 +70,26 @@ public class NotificationService {
         return saveNotification(notification);
     }
 
+    public void sendPlaybackState(
+            PlaybackActionType playbackActionType,
+            PlayType playType,
+            Long targetId,
+            Collection<Userx> recipients
+    ) {
+        if (recipients == null || recipients.isEmpty()) {
+            return;
+        }
+        Userx actuator = userxService.getAuthenticatedUser();
+        for (Userx recipient : recipients) {
+            if (!recipient.getId().equals(actuator.getId())) {
+                sseService.send(
+                        recipient.getUsername(),
+                        SSEMessageType.PLAYBACK_STATE.toString(),
+                        new PlaybackStateDTO(playbackActionType, playType, targetId));
+            }
+        }
+    }
+
     /**
      * send notifications to multiple recipients via sse
      * @param content the actual message content
@@ -74,7 +98,7 @@ public class NotificationService {
      * @param refetchEntityId the entity id for the frontend to know which entity to refetch
      * @param refetchActionType the action
      */
-    public void sendNotifications(
+    public void sendNotification(
             String content,
             Collection<Userx> recipients,
             RefetchEntityType refetchEntityType,
@@ -87,8 +111,8 @@ public class NotificationService {
         Userx actuator = userxService.getAuthenticatedUser();
         for (Userx recipient : recipients) {
             Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
-            if (!notification.getRecipient().getId().equals(actuator.getId())) {
-                boolean success = sseService.send(notification);
+            if (!recipient.getId().equals(actuator.getId())) {
+                boolean success = sseService.send(recipient.getUsername(), SSEMessageType.NOTIFICATION.toString(), notificationMapper.mapTo(notification));
                 if (success) {
                     // if sent successfully to the frontend, the notification is already read through the popup
                     toggleNotificationReadById(notification.getId());

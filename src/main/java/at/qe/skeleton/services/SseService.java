@@ -1,10 +1,10 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.dtos.sse.SSEMessageDTO;
 import at.qe.skeleton.mappers.NotificationMapper;
-import at.qe.skeleton.model.Notification;
-import at.qe.skeleton.model.Userx;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
 import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
@@ -34,7 +34,6 @@ public class SseService {
     public SseEmitter subscribe(String username) {
         if (emitters.containsKey(username)) {
             logger.info("User {} is already subscribed to SSE.", username);
-            SseEmitter emitter = emitters.get(username);
             return emitters.get(username);
         }
 
@@ -87,26 +86,23 @@ public class SseService {
     /**
      * Send notification via SSE to the frontend
      *
-     * @param notification the notification to send
+     * @param message the message to send
      * @return if sending succeeded
      */
-    public boolean send(Notification notification) {
-        String username = notification.getRecipient().getUsername();
+    public boolean send(String username, String type, Object data) {
         SseEmitter emitter = emitters.get(username);
 
-        logger.debug("Trying to send notification to user ID: {}", username);
-        logger.debug("Current SSE emitter keys: {}", emitters.keySet());
-
+        logger.debug("Trying to send notification with type {} to user: {} --- available: {}", type, username, emitters.keySet());
 
         if (emitter != null) {
             try {
                 emitter.send(SseEmitter.event()
-                        .name("notification")
-                        .data(notificationMapper.mapTo(notification)));
-                logger.info("Sent notification to user ID: {}", username);
+                        .name(type)
+                        .data(data));
+                logger.info("\tSent notification to user: {}", username);
                 return true;
             } catch (IOException | IllegalStateException e) {
-                logger.error("Failed to send notification to user ID: {}", username, e);
+                logger.error("\tFailed to send notification to user: {}", username, e);
                 emitter.completeWithError(e);
                 emitters.remove(username);
             }

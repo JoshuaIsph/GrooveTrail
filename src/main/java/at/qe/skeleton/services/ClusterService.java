@@ -10,7 +10,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Ref;
 import java.util.*;
 
 @Service
@@ -93,7 +92,7 @@ public class ClusterService {
 		validateCluster(cluster);
 		Cluster saved = clusterRepository.save(cluster);
 
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"created cluster \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
 				saved.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
@@ -142,7 +141,7 @@ public class ClusterService {
 			notificationService.notifyCluster(List.of(existingCluster));
 		}
 
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"updated cluster \"" + existingCluster.getName() + "\" in net \"" + existingCluster.getNet().getName() + "\"",
 				existingCluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
@@ -167,7 +166,7 @@ public class ClusterService {
 		Cluster cluster = getCluster(clusterId);
 		ModeConfig modeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
 		cluster.setModeConfig(modeConfig);
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"updated mode configurations of cluster \"" + cluster.getName() + "\" in net \"" + cluster.getNet().getName() + "\"",
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
@@ -249,7 +248,7 @@ public class ClusterService {
 						"Cluster with ID " + id + " not found"));
 
 		clusterRepository.delete(cluster);
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"deleted cluster \"" + cluster.getName() + "\" from net \"" + cluster.getNet().getName() + "\"",
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
