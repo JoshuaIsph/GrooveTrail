@@ -164,8 +164,12 @@ VALUES  ('33:ff:a3:12:f4:a1', 1, 1),
 
 -- Add predefined users to nets
 INSERT INTO net_user_roles (net_id, user_id)
-VALUES (1,2),
-       (2,2)
+VALUES (1,1),
+       (1,2),
+       (2,2),
+       (1,3),
+       (1,4),
+       (1,5)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO notification (content, timestamp, recipient_id, read)
