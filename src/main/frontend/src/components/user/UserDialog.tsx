@@ -12,12 +12,12 @@ import {
 	DialogFooter,
 	DialogHeader,
 	DialogTitle,
-	UserForm,
 } from '@/components';
 import { UserxCreateDTO } from '@/generated-skeleton-api';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import { Check, X } from 'lucide-react';
 import React from 'react';
+import { UserForm } from './UserForm';
 
 type TUserDialogProps = {
 	visible: boolean;

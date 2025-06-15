@@ -6,19 +6,19 @@ import React, { useEffect, useState } from 'react';
 
 import {
 	Button,
-	DeleteDialog,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
 	rolesToPrettyName,
-	UserDialog,
 	UserList,
 } from '@/components';
 import { AdminControllerApi, UserxCreateDTO, UserxDTO, UserxRole } from '@/generated-skeleton-api';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import { ChevronDown, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { DeleteDialog } from './DeleteDialog';
+import { UserDialog } from './UserDialog';
 
 const allRoles = Object.values(UserxRole);
 

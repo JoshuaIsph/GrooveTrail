@@ -25,6 +25,7 @@ type TUserContext = {
 	login: (token: string) => void;
 	logout: () => void;
 	error: Error | null;
+	isAuthenticated: boolean;
 	isRole: (roles: UserxRole[], matchAll?: boolean) => boolean;
 	isSysAdmin: () => boolean;
 	isNetAdmin: () => boolean;
@@ -54,7 +55,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	// States the UserProvider manages
 	// Docs: https://react.dev/reference/react/useState
 	const [error, setError] = useState<Error | null>(null);
-
+	const [isAuthenticated, setIsAuthenticated] = useState(false);
 	/**
 	 * Logout the current user by removing the bearer token from the state and local storage. Note
 	 * that this does not actually invalidate the token on the server side. It only removes the
@@ -64,6 +65,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 		localStorage.removeItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
 		document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=None';
 		closeNotificationStream();
+		setIsAuthenticated(false);
 	};
 
 	const getCurrentBearerFromLocalStorage = () => {
@@ -94,6 +96,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	async function userIsAuthenticated() {
 		const storedBearerToken = getCurrentBearerFromLocalStorage();
 		if (!storedBearerToken || storedBearerToken === '') {
+			setIsAuthenticated(false);
 			return false;
 		}
 
@@ -151,8 +154,8 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	const login = (token: string) => {
 		localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
 		document.cookie = `jwt=${token}; Path=/; Secure; SameSite=None`;
+		setIsAuthenticated(true);
 	};
-
 	return (
 		<UserContext.Provider
 			value={{
@@ -160,6 +163,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 				login,
 				logout,
 				error,
+				isAuthenticated,
 				isRole,
 				isSysAdmin,
 				isNetAdmin,

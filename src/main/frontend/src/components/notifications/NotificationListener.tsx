@@ -1,3 +1,4 @@
+import { useUser } from '@/Contexts';
 import { type NotificationDTO } from '@/generated-skeleton-api';
 import { emitSSEEvent, handleNotificationRefetch, showNotificationToast } from '@/utilities';
 import { Event, EventSourcePolyfill } from 'event-source-polyfill';
@@ -6,7 +7,14 @@ import { useEffect } from 'react';
 let sseConnection: EventSourcePolyfill | null = null;
 
 export const NotificationListener = () => {
+	const { isAuthenticated } = useUser();
+
 	useEffect(() => {
+		if (!isAuthenticated) {
+			console.warn('[SSE] Not authenticated, skipping SSE connection');
+			return;
+		}
+
 		const eventSource = new EventSourcePolyfill(`${import.meta.env.VITE_BACKEND_SERVER_URL}/api/stream`, {
 			withCredentials: true,
 		});
@@ -50,7 +58,7 @@ export const NotificationListener = () => {
 			sseConnection = null;
 			console.info('[SSE] Connection closed');
 		};
-	}, []);
+	}, [isAuthenticated]);
 
 	return null;
 };
