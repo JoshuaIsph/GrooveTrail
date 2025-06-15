@@ -10,7 +10,7 @@ import {
 import { PenLine, Plus, ScanEye, Trash2 } from 'lucide-react';
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { SensorStationsSection } from '../sensorStations/SensorStationsSection';
+import { SensorStationsSection } from '../sensorStations';
 import { RaspberryDeleteDialog } from './RaspberryDeleteDialog';
 import { RaspberryDialog } from './RaspberryDialog';
 
