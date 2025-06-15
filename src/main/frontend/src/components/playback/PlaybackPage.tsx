@@ -25,6 +25,7 @@ import {
 	NetControllerApi,
 	PlaybackControllerApi,
 	PlaylistControllerApi,
+	PlaylistDTOStateEnum,
 	type ClusterDTO,
 	type NetDTO,
 	type PlaylistDTO,
@@ -49,7 +50,7 @@ export function PlaybackPage() {
 	const [nets, setNets] = useState<NetDTO[]>([]);
 	const [clusters, setClusters] = useState<ClusterDTO[]>([]);
 	const [playlists, setPlaylists] = useState<PlaylistDTO[]>([]);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(false);
 
 	const [showDialog, setShowDialog] = useState(false);
 	const [context, setContext] = useState<TStartContext | null>(null);
@@ -69,16 +70,21 @@ export function PlaybackPage() {
 		}
 	}, [netApi, clusterApi]);
 
+	const fetchPlaylists = useCallback(async () => {
+		try {
+			const res = await playlistApi.getAllPlaylists();
+			const nonDraftPlaylists = res.data.filter((pl) => pl.state !== PlaylistDTOStateEnum.DRAFT);
+			setPlaylists(nonDraftPlaylists);
+		} catch (e) {
+			console.error('Error fetching playlists', e);
+			toast.error('Error fetching playlists');
+		}
+	}, [playlistApi]);
+
 	useEffect(() => {
 		void loadAll();
-		void playlistApi
-			.getAllPlaylists()
-			.then((r) => setPlaylists(r.data))
-			.catch((e) => {
-				console.error('Error loading playlists', e);
-				toast.error('Error loading playlists');
-			});
-	}, [loadAll, playlistApi]);
+		void fetchPlaylists();
+	}, [loadAll, fetchPlaylists]);
 
 	useEffect(() => {
 		const unregisterNet = registerRefetchHandler('NET', () => {
