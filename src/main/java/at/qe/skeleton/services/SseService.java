@@ -6,6 +6,7 @@ import at.qe.skeleton.model.Userx;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.async.AsyncRequestTimeoutException;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -33,12 +34,13 @@ public class SseService {
     public SseEmitter subscribe(String username) {
         if (emitters.containsKey(username)) {
             logger.info("User {} is already subscribed to SSE.", username);
+            SseEmitter emitter = emitters.get(username);
             return emitters.get(username);
         }
 
         logger.info("New SSE subscription for user: {}", username);
 
-        SseEmitter emitter = new SseEmitter(0L);
+        SseEmitter emitter = new SseEmitter(Duration.ofSeconds(60L).toMillis());
         emitters.put(username, emitter);
 
         emitter.onCompletion(() -> {
@@ -50,6 +52,11 @@ public class SseService {
             logger.warn("SSE connection timed out for user: {}", username);
         });
         emitter.onError((e) -> {
+            if (e instanceof AsyncRequestTimeoutException) {
+                logger.warn("SSE timeout (AsyncRequestTimeoutException) for user: {}", username);
+            } else {
+                logger.error("SSE error for user: {}", username, e);
+            }
             emitter.complete();
             logger.error("SSE error for user: {}", username, e);
         });

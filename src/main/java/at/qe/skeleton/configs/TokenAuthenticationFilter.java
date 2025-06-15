@@ -56,12 +56,15 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         } catch (ExpiredJwtException e) {
             System.err.println("Cannot set user authentication " + e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is expired");
+            return;
         } catch (MalformedJwtException e) {
             System.err.println("Cannot parse token " + e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is invalid");
+            return;
         } catch (Exception e) {
             System.err.println("Cannot set user authentication " + e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, e.getMessage());
+            return;
         }
         chain.doFilter(request, response);
     }

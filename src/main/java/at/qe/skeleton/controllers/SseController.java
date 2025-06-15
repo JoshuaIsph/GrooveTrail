@@ -31,9 +31,14 @@ public class SseController {
     public SseEmitter subscribe() {
         Authentication auth = SecurityContextHolder.getContext().getAuthentication();
         String username = auth.getName();
-        SseEmitter emitter = sseService.subscribe(username);
-        logger.info("SSE subscription from user: {}", username);
-        return emitter;
+        try {
+            SseEmitter emitter = sseService.subscribe(username);
+            logger.info("SSE subscription from user: {}", username);
+            return emitter;
+        } catch (Exception e) {
+            logger.error("Error while subscribing user: {}", username, e);
+            return null;
+        }
     }
 
 
