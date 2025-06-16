@@ -26,6 +26,10 @@ public class SseService {
         this.notificationMapper = notificationMapper;
     }
 
+    public boolean isAlreadySubscribed(String username) {
+        return emitters.containsKey(username);
+    }
+
     /**
      * Subscribe to SSE
      *
@@ -33,13 +37,14 @@ public class SseService {
      */
     public SseEmitter subscribe(String username) {
         if (emitters.containsKey(username)) {
-            logger.info("User {} is already subscribed to SSE.", username);
-            return emitters.get(username);
+            logger.warn("User {} already has a connection. Terminating old emitter.", username);
+            emitters.get(username).complete();
+            emitters.remove(username);
         }
 
         logger.info("New SSE subscription for user: {}", username);
 
-        SseEmitter emitter = new SseEmitter(Duration.ofSeconds(60L).toMillis());
+        SseEmitter emitter = new SseEmitter(0L);
         emitters.put(username, emitter);
 
         emitter.onCompletion(() -> {
@@ -101,7 +106,7 @@ public class SseService {
                         .data(data));
                 logger.info("\tSent notification to user: {}", username);
                 return true;
-            } catch (IOException | IllegalStateException e) {
+            } catch (Exception e) {
                 logger.error("\tFailed to send notification to user: {}", username, e);
                 emitter.completeWithError(e);
                 emitters.remove(username);
@@ -109,5 +114,21 @@ public class SseService {
         }
         return false;
     }
+
+    public void sendKeepAlive() {
+        for (Map.Entry<String, SseEmitter> entry : emitters.entrySet()) {
+            String username = entry.getKey();
+            SseEmitter emitter = entry.getValue();
+            try {
+                emitter.send(SseEmitter.event().name("keep-alive").data("ping"));
+                logger.debug("Sent keep-alive to user: {}", username);
+            } catch (Exception e) {
+                logger.warn("Failed to send keep-alive to user: {}", username, e);
+                emitter.completeWithError(e);
+                emitters.remove(username);
+            }
+        }
+    }
+
 }
 
