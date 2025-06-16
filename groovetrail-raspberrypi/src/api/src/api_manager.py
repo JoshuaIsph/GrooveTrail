@@ -236,6 +236,51 @@ def play_in_cluster():
         print(f"Fehler beim Starten von Cluster-Playback: {e}")
         raise HTTPException(status_code=500, detail="Interner Fehler beim Starten des Cluster-Modus")
 
+@app.post("/skip_in_cluster")
+def skip_in_cluster():
+    """
+    Send a request to the playback service to skip playing music in cluster mode.
+    """
+    print("skip in cluster ....")
+
+    try:
+        # Verbindung zur Datenbank aufbauen
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute("SELECT id FROM clusters LIMIT 1;")
+        row = cur.fetchone()
+        cluster_id = row[0] if row else None
+
+        cur.close()
+        conn.close()
+
+        if cluster_id is None:
+            raise Exception("Kein Cluster gefunden.")
+
+        # Token holen und API-Call machen
+        token = token_manager.get_token()
+        if not token:
+            raise HTTPException(status_code=401, detail="Token konnte nicht abgerufen werden")
+
+        response = requests.post(
+            f"{WEBAPP_URL}/api/playback/skip/cluster/{cluster_id}", 
+            headers={
+                'Content-Type': 'application/json',
+                'Authorization': f'Bearer {token}'
+            },
+            timeout=5
+        )
+
+        if response.status_code != 200:
+            raise HTTPException(status_code=response.status_code, detail="Fehlerhafte API-Antwort")
+
+        return {"status": "ok"}
+
+    except Exception as e:
+        print(f"Fehler beim Skippen von Cluster-Playback: {e}")
+        raise HTTPException(status_code=500, detail="Interner Fehler beim Skippen des Cluster-Modus")
+
 
 @app.post("/stop")
 def stop():
@@ -410,60 +455,6 @@ async def update_status_ecomode_only_status(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
-
-# Joshua
-@app.put("/status-ecomode")
-async def update_status_ecomode(request: Request):
-    try:
-        data = await request.json()
-        status = data.get("status")
-
-        if status is None:
-            raise HTTPException(status_code=400, detail="Status muss angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
-        cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
-        has_entry = cur.fetchone()[0]
-
-        if has_entry:
-            # Update des Status
-            cur.execute(
-                """
-                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (id) DO NOTHING;
-                """,
-                (song_id, title, artist, duration, file_location)
-            )
-
-            # Step 4: Associate song with playlist
-            cur.execute(
-                """
-                INSERT INTO playlist_song_association (playlist_id, song_id)
-                VALUES (%s, %s)
-                ON CONFLICT DO NOTHING;
-                """,
-                (playlist_id, song_id)
-            )
-
-        # Commit the database changes
-        conn.commit()
-        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
-
-        return True
-
-    except Exception as e:
-        print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
-        conn.rollback()
-        return False
-
-        print("Fehler beim Aktualisieren des EcoMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
-
 @app.put("/next-timed-playback-times")
 async def update_next_timed_playback_times(request: Request):
     try:
@@ -522,7 +513,7 @@ async def update_next_timed_playback_times(request: Request):
 def get_current_playlist_id():
     """
     Holt die aktuelle Playlist-ID vom Playback Service.
-    Falls die Antwort None ist, wird der zuletzt bekannte gültige Wert beibehalten.
+    Falls keine gültige ID geliefert wird, bleibt der letzte bekannte Wert erhalten.
     """
     global current_playlist_id_cache
 
@@ -533,7 +524,7 @@ def get_current_playlist_id():
 
         new_playlist_id = data.get("current_playlist_id")
 
-        if new_playlist_id is not None:
+        if isinstance(new_playlist_id, int):
             current_playlist_id_cache = new_playlist_id
         else:
             print("Antwort enthält keine gültige Playlist-ID. Behalte bisherigen Wert bei.")
@@ -541,15 +532,15 @@ def get_current_playlist_id():
     except requests.RequestException as e:
         print(f"Fehler beim Abrufen der aktuellen Playlist-ID: {e}")
 
-    return current_playlist_id_cache
-
+    return JSONResponse(content={"playlist_id": current_playlist_id_cache})
+    
 @app.get("/current-song-name")
 def get_current_song_name():
     """
     Holt den aktuellen Songtitel vom Playback-Service.
     """
     try:
-        response = requests.get(f"{PLAYBACK_SERVICE_URL}/current-song-name", timeout=5)
+        response = requests.get(f"{PLAYBACK_SERVICE_URL}/current-song", timeout=5)
         response.raise_for_status()
         data = response.json()
 
@@ -569,6 +560,31 @@ def get_current_song_name():
             content={"error": "Fehler beim Abrufen des aktuellen Songtitels"}
         )
 
+@app.get("/current-song")
+def get_current_song_id():
+    """
+    Holt den aktuellen Songtitel vom Playback-Service.
+    """
+    try:
+        response = requests.get(f"{PLAYBACK_SERVICE_URL}/current-song-id", timeout=5)
+        response.raise_for_status()
+        data = response.json()
+
+        song_id = data.get("current_song_id")
+
+        if song_id:
+            print(f"Aktueller Songtitel: {song_id}")
+        else:
+            print("Antwort enthält keinen gültigen Songnamen.")
+
+        return JSONResponse(content={"current_song_id": song_id})
+
+    except requests.RequestException as e:
+        print(f"Fehler beim Abrufen des aktuellen Songtitels: {e}")
+        return JSONResponse(
+            status_code=500,
+            content={"error": "Fehler beim Abrufen des aktuellen Songtitels"}
+        )
 
 
 # --------------------------------
@@ -597,7 +613,7 @@ def handle_playlist_not_in_db(playlist_id: int, cur) -> dict:
     stop()
 
     print("Deleting all playlists except the default ....")
-    cur.execute('SELECT id FROM playlists WHERE NOT "default";')
+    cur.execute('SELECT id FROM playlists WHERE "default" IS NOT TRUE;')
     for pid, in cur.fetchall():
         print(f"Deleting playlist {pid} ....")
         delete_playlist(pid)
@@ -1610,10 +1626,32 @@ def save_cluster_data_to_database(conn, data):
 
             mode_config = room_data.get("modeConfig", {})
             if mode_config:
+                # --- EcoMode ---
+                eco_status = mode_config.get("eco", False)
+                cur.execute("""
+                            INSERT INTO ecomodes (room_id, status)
+                            VALUES (%s, %s) ON CONFLICT (room_id) DO
+                            UPDATE SET status = EXCLUDED.status;
+                            """, (room_id, eco_status))
+
+                # --- NightMode ---
+                night_status = mode_config.get("nightMode", False)
+                night_start = mode_config.get("nightStartTime")
+                night_end = mode_config.get("nightEndTime")
+                cur.execute("""
+                            INSERT INTO nightmodes (room_id, status, start_time, end_time)
+                            VALUES (%s, %s, %s, %s) ON CONFLICT (room_id) DO
+                            UPDATE
+                                SET status = EXCLUDED.status,
+                                start_time = EXCLUDED.start_time,
+                                end_time = EXCLUDED.end_time;
+                            """, (room_id, night_status, night_start, night_end))
+
                 # TimedPlaybacks
                 timed_playback_ids = []
                 for tp in mode_config.get("assignedTimedPlaybacks", []):
                     print(f"Processing TimedPlayback: {tp}")
+                    fetch_and_save_playlist(tp["playlistId"])  # Ensure the playlist exists
                     tp_id = tp["id"]
                     timed_playback_ids.append(tp_id)
                     start_time = datetime.combine(date.today(),

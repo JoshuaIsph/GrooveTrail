@@ -57,6 +57,7 @@ class PlaylistManager:
         self.current_index = 0
         self.current_playlist_id = None  # <- Add this line
         self.current_song_name = None
+        self.current_song_id = None
         self.playback_thread = None
         self.current_process = None
         self.stop_event = threading.Event()
@@ -134,6 +135,7 @@ class PlaylistManager:
             return False
 
         mp3_file = self.playlist[index]
+        #song_path = os.path.splitext(os.path.basename(mp3_file))[0]
 
         # Metadaten auslesen
         try:
@@ -143,7 +145,29 @@ class PlaylistManager:
             print(f"[!] Failed to read metadata: {e}")
             song_title = os.path.splitext(os.path.basename(mp3_file))[0]  # fallback
 
+        # Song-ID aus Datenbank holen
+        try:
+            conn = get_db_connection()
+            cur = conn.cursor()
+
+            cur.execute("SELECT id, artist FROM songs WHERE file_path = %s;", (mp3_file,))
+            result = cur.fetchone()
+
+            if result:
+                song_id, song_title = result
+            else:
+                print(f"[!] Song not found in database for path: {mp3_file}")
+                song_id = None
+                song_title = os.path.splitext(os.path.basename(mp3_file))[0]  # fallback-Titel
+
+            cur.close()
+            conn.close()
+        except Exception as e:
+            print(f"[!] Database error: {e}")
+            song_id = None
+
         self.current_song_name = song_title
+        self.current_song_id = song_id
 
         print(f"[+] Now playing ({index + 1}/{len(self.playlist)}): {song_title}")
 
@@ -315,13 +339,19 @@ def current_playlist_id():
     """
     return jsonify({"current_playlist_id": playlist_manager.current_playlist_id}), 200
 
-@app.route("/current-song-name", methods=["GET"])
+@app.route("/current-song", methods=["GET"])
 def current_song_name():
     """
-    Returns the ID of the currently playing song, or None if nothing is playing.
+    Returns name of the currently playing song, or None if nothing is playing.
     """
     return jsonify({"current_song_name": playlist_manager.current_song_name}), 200
 
+@app.route("/current-song-id", methods=["GET"])
+def current_song_id():
+    """
+    Returns the ID of the currently playing song, or None if nothing is playing.
+    """
+    return jsonify({"current_song_id": playlist_manager.current_song_id}), 200
 
 if __name__ == "__main__":
     print("Playback service running...")
