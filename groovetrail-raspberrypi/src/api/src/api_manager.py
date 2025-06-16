@@ -240,16 +240,13 @@ def play_in_cluster():
         raise HTTPException(status_code=500, detail="Interner Fehler beim Starten des Cluster-Modus")
 
 
+
 @app.post("/stop")
 def stop():
-    """
-    Send a request to the playback service to stop playing music.
-    """
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/stop")
     if response.status_code == 200:
         return {"message": "Playback stopped"}
-    return {"message": "Failed to stop playback"}, 400
-
+    return JSONResponse(status_code=400, content={"message": "Failed to stop playback"})
 
 @app.post("/skip")
 def next_track():
@@ -257,10 +254,9 @@ def next_track():
     Send a request to skip to the next track.
     """
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/next")
-    if response.status_code == 200:
-        return {"message": "Next track"}
-    return {"message": "Failed to skip to next track"}, 400
-
+    if response.status_code != 200:
+        raise HTTPException(status_code=400, detail="Failed to skip to next track")
+    return {"message": "Next track"}
 
 # -------------------------------
 # Night Mode and Eco Mode Management into the database
@@ -271,6 +267,8 @@ async def update_status_nightmode(request: Request):
     try:
         # Empfange die Daten aus dem Request-Body
         data = await request.json()
+        if "room_id" not in data or "status" not in data:
+            raise HTTPException(status_code=400, detail="room_id und status müssen angegeben werden")
         room_id = data.get("room_id")
         status = data.get("status")
 
@@ -312,11 +310,11 @@ async def update_status_nightmode(request: Request):
             "room_id": room_id,
             "new_status": status
         }
-
+    except HTTPException as e:
+        raise e
     except Exception as e:
         print("Fehler beim Aktualisieren des NightMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
+    raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
 @app.put("/nightmode-times")
 async def update_nightmode_times(request: Request):
@@ -416,6 +414,11 @@ async def update_status_ecomode_only_status(request: Request):
 async def update_next_timed_playback_times(request: Request):
     try:
         data = await request.json()
+        required_fields = ["room_id", "start_time", "end_time", "playlist_id"]
+        if not all(field in data for field in required_fields):
+            raise HTTPException(status_code=400,
+                                detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
+
         room_id = data.get("room_id")
         start_time = data.get("start_time")
         end_time = data.get("end_time")
@@ -644,7 +647,8 @@ def start_playlist(playlist_id: int):
 
 
 @app.delete("/playlist/{playlist_id}/delete")
-def delete_playlist(playlist_id: int):
+def \
+        delete_playlist(playlist_id: int):
     """
     Deletes a playlist and removes all songs that are not associated with any other playlist.
     Also deletes the MP3 files of orphaned songs from the file system.
