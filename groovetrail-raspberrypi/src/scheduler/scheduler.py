@@ -148,6 +148,9 @@ def schedule_endpoint(playback_id):
         return jsonify({"error": "Playback not found"}), 404
 
     start_time, end_time, playlist_id = row
+    if start_time < datetime.now(timezone.utc) + timedelta(hours=2):
+        print("time has already passed")
+        return jsonify({"error": "Start time has already passed"}), 400
     threading.Thread(target=schedule_playback, args=(start_time, end_time, playlist_id, key)).start()
     return jsonify({
         "status": "scheduled",

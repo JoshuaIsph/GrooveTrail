@@ -410,60 +410,6 @@ async def update_status_ecomode_only_status(request: Request):
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
-
-# Joshua
-@app.put("/status-ecomode")
-async def update_status_ecomode(request: Request):
-    try:
-        data = await request.json()
-        status = data.get("status")
-
-        if status is None:
-            raise HTTPException(status_code=400, detail="Status muss angegeben werden")
-
-        conn = get_db_connection()
-        cur = conn.cursor()
-
-        # Überprüfen, ob bereits ein Eintrag für den EcoMode existiert
-        cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
-        has_entry = cur.fetchone()[0]
-
-        if has_entry:
-            # Update des Status
-            cur.execute(
-                """
-                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
-                VALUES (%s, %s, %s, %s, %s)
-                ON CONFLICT (id) DO NOTHING;
-                """,
-                (song_id, title, artist, duration, file_location)
-            )
-
-            # Step 4: Associate song with playlist
-            cur.execute(
-                """
-                INSERT INTO playlist_song_association (playlist_id, song_id)
-                VALUES (%s, %s)
-                ON CONFLICT DO NOTHING;
-                """,
-                (playlist_id, song_id)
-            )
-
-        # Commit the database changes
-        conn.commit()
-        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
-
-        return True
-
-    except Exception as e:
-        print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
-        conn.rollback()
-        return False
-
-        print("Fehler beim Aktualisieren des EcoMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
-
 @app.put("/next-timed-playback-times")
 async def update_next_timed_playback_times(request: Request):
     try:
@@ -1610,6 +1556,27 @@ def save_cluster_data_to_database(conn, data):
 
             mode_config = room_data.get("modeConfig", {})
             if mode_config:
+                # --- EcoMode ---
+                eco_status = mode_config.get("eco", False)
+                cur.execute("""
+                            INSERT INTO ecomodes (room_id, status)
+                            VALUES (%s, %s) ON CONFLICT (room_id) DO
+                            UPDATE SET status = EXCLUDED.status;
+                            """, (room_id, eco_status))
+
+                # --- NightMode ---
+                night_status = mode_config.get("nightMode", False)
+                night_start = mode_config.get("nightStartTime")
+                night_end = mode_config.get("nightEndTime")
+                cur.execute("""
+                            INSERT INTO nightmodes (room_id, status, start_time, end_time)
+                            VALUES (%s, %s, %s, %s) ON CONFLICT (room_id) DO
+                            UPDATE
+                                SET status = EXCLUDED.status,
+                                start_time = EXCLUDED.start_time,
+                                end_time = EXCLUDED.end_time;
+                            """, (room_id, night_status, night_start, night_end))
+
                 # TimedPlaybacks
                 timed_playback_ids = []
                 for tp in mode_config.get("assignedTimedPlaybacks", []):
