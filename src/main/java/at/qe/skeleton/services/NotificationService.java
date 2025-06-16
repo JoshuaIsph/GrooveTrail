@@ -4,11 +4,15 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NotificationRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.Validator;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -22,6 +26,7 @@ import java.util.List;
 @Service
 public class NotificationService {
 
+    private static final Logger logger = LoggerFactory.getLogger(NotificationService.class);
     private final RestTemplate restTemplate;
     private final NotificationRepository notificationRepository;
     private final SseService sseService;
@@ -160,20 +165,17 @@ public class NotificationService {
                     String.class);
 
             if (!response.getStatusCode().is2xxSuccessful()) {
-                // log.warn("POST to Raspberry failed: status={}, endpoint={}",
-                // response.getStatusCode(), endpoint);
+                logger.warn("POST to Raspberry failed: status={}, endpoint={}", response.getStatusCode(), endpoint);
             } else {
-                // log.info("POST to Raspberry succeeded: {}", endpoint);
+                logger.info("POST to Raspberry succeeded: status={}, endpoint={}", response.getStatusCode(), endpoint);
             }
 
         } catch (ResourceAccessException e) {
-            // log.warn("Raspberry not reachable at {}: {}", endpoint, e.getMessage());
+            logger.warn("Raspberry not reachable at {}: {}", endpoint, e.getMessage());
         } catch (HttpClientErrorException e) {
-            // log.warn("Raspberry responded with error {}: {}", e.getStatusCode(),
-            // endpoint);
+            logger.warn("Raspberry responded with error {}: {}", e.getStatusCode(), endpoint);
         } catch (Exception e) {
-            // log.error("Unexpected error during POST to Raspberry {}: {}", endpoint,
-            // e.getMessage(), e);
+            logger.warn("Unexpected error during POST to Raspberry {}: {}", endpoint, e.getMessage(), e);
         }
     }
 
@@ -185,7 +187,10 @@ public class NotificationService {
      * @param clusters
      */
     public void notifyPlaylistChange(Long playlistId, String endpoint, List<Cluster> clusters) {
+        runAfterCommit(() -> notifyPlaylistChangeAfterCommit(playlistId, endpoint, clusters));
+    }
 
+    private void notifyPlaylistChangeAfterCommit(Long playlistId, String endpoint, List<Cluster> clusters) {
         if (clusters == null || clusters.isEmpty()) {
             return;
         }
@@ -200,6 +205,10 @@ public class NotificationService {
     }
 
     public void notifyCluster(List<Cluster> clusters) {
+        runAfterCommit(() -> notifyClusterAfterCommit(clusters));
+    }
+
+    public void notifyClusterAfterCommit(List<Cluster> clusters) {
         if (clusters == null || clusters.isEmpty()) {
             return;
         }
@@ -210,6 +219,19 @@ public class NotificationService {
                     String targetUrl = "http://" + raspberry.getAddress() + ":8000/update-cluster";
                     callRaspberry(HttpMethod.POST, targetUrl, null);
                 });
+    }
+
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run(); // no active transaction, run immediately
+        }
     }
 
     /**

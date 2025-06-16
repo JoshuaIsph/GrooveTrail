@@ -151,14 +151,14 @@ ON CONFLICT (ID) DO NOTHING;
 
 
 INSERT INTO raspberry (address, cluster_id)
-VALUES ('192.168.8.20', 1),
+VALUES ('192.168.8.31', 1),
        ('192.168.0.2', 1),
        ('192.168.1.22', 2),
        ('192.168.1.28', 4)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO sensor_station (mac_address, raspberry_id, room_id)
-VALUES  ('33:ff:a3:12:f4:a1', 1, 1),
+VALUES  ('5a:91:34:d8:9d:41', 1, 1),
         ('33:ff:a3:12:f4:a2', 2, 2),
         ('33:ff:a3:12:f4:a3', 4, 3);
 
