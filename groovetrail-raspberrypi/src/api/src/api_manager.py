@@ -14,30 +14,9 @@ import logging
 import sys
 
 
-def is_currently_in_night_mode(cur) -> bool:
-    cur.execute("""
-        SELECT start_time, end_time FROM nightmodes
-        WHERE status = TRUE;
-    """)
-    night_modes = cur.fetchall()
+from fastapi import FastAPI
 
-    if not night_modes:
-        return False
-
-    now = datetime.now().time()
-
-    for start_time, end_time in night_modes:
-        # Überspringe ungültige Zeiteinträge
-        if start_time is None or end_time is None:
-            continue
-
-        if start_time < end_time:
-            if start_time <= now < end_time:
-                return True
-        else:  # Zeitfenster über Mitternacht
-            if now >= start_time or now < end_time:
-                return True
-    return False
+app = FastAPI()
 
 
 LOG_TO_FILE = os.getenv("LOG_TO_FILE", "1") == "1"  # Standardmäßig aktiv
@@ -154,6 +133,31 @@ def get_speakers():
 # -------------------------------
 # Raspberry Pi - Exposed Endpoints
 # -------------------------------
+def is_currently_in_night_mode(cur) -> bool:
+    cur.execute("""
+        SELECT start_time, end_time FROM nightmodes
+        WHERE status = TRUE;
+    """)
+    night_modes = cur.fetchall()
+
+    if not night_modes:
+        return False
+
+    now = datetime.now().time()
+
+    for start_time, end_time in night_modes:
+        # Überspringe ungültige Zeiteinträge
+        if start_time is None or end_time is None:
+            continue
+
+        if start_time < end_time:
+            if start_time <= now < end_time:
+                return True
+        else:  # Zeitfenster über Mitternacht
+            if now >= start_time or now < end_time:
+                return True
+    return False
+
 
 # -------------------------------
 # Endpoints to control the music playback
@@ -178,11 +182,10 @@ def root():
 def reload(playlist_id: int):
     print(f"Starting to reload playlist {playlist_id} ....")
     response = requests.post(f"{PLAYBACK_SERVICE_URL}/reload/{playlist_id}")
-
-    if response.status_code == 200:
-        return {"message": f"playlist reloaded {playlist_id}"}
-    return {"message": f"Failed to reload playlist {playlist_id}"}, 400
-
+    if response.status_code != 200:
+        raise HTTPException(status_code=400, detail="Failed to reload playlist")
+    print(f"Playlist {playlist_id} reloaded successfully.")
+    return {"message": f"Playlist {playlist_id} reloaded successfully."}
 
 @app.get("/play/{playlist_id}")
 def play(playlist_id: int):
@@ -191,9 +194,9 @@ def play(playlist_id: int):
     """
     print(f"Starting to play playlist {playlist_id} ....")
     response = requests.post(f"{PLAYBACK_SERVICE_URL}/play/{playlist_id}")
-    if response.status_code == 200:
-        return {"message": f"Playback started for playlist {playlist_id}"}
-    return {"message": f"Failed to send play request for playlist {playlist_id}"}, 400
+    if response.status_code != 200:
+        raise HTTPException(status_code=400, detail="Failed to start playback")
+    return {"message": f"Playback started for playlist {playlist_id}."}
 
 
 @app.post("/play_in_cluster")
@@ -284,14 +287,10 @@ def skip_in_cluster():
 
 @app.post("/stop")
 def stop():
-    """
-    Send a request to the playback service to stop playing music.
-    """
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/stop")
     if response.status_code == 200:
         return {"message": "Playback stopped"}
-    return {"message": "Failed to stop playback"}, 400
-
+    return JSONResponse(status_code=400, content={"message": "Failed to stop playback"})
 
 @app.post("/skip")
 def next_track():
@@ -299,10 +298,9 @@ def next_track():
     Send a request to skip to the next track.
     """
     response = requests.get(f"{PLAYBACK_SERVICE_URL}/next")
-    if response.status_code == 200:
-        return {"message": "Next track"}
-    return {"message": "Failed to skip to next track"}, 400
-
+    if response.status_code != 200:
+        raise HTTPException(status_code=400, detail="Failed to skip to next track")
+    return {"message": "Next track"}
 
 # -------------------------------
 # Night Mode and Eco Mode Management into the database
@@ -313,6 +311,8 @@ async def update_status_nightmode(request: Request):
     try:
         # Empfange die Daten aus dem Request-Body
         data = await request.json()
+        if "room_id" not in data or "status" not in data:
+            raise HTTPException(status_code=400, detail="room_id und status müssen angegeben werden")
         room_id = data.get("room_id")
         status = data.get("status")
 
@@ -354,11 +354,11 @@ async def update_status_nightmode(request: Request):
             "room_id": room_id,
             "new_status": status
         }
-
+    except HTTPException as e:
+        raise e
     except Exception as e:
         print("Fehler beim Aktualisieren des NightMode-Status:", e)
-        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
-
+    raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
 
 @app.put("/nightmode-times")
 async def update_nightmode_times(request: Request):
@@ -374,7 +374,6 @@ async def update_nightmode_times(request: Request):
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Prüfen, ob der Eintrag existiert
         cur.execute("SELECT id FROM nightmodes WHERE room_id = %s;", (room_id,))
         existing_entry = cur.fetchone()
 
@@ -403,14 +402,61 @@ async def update_nightmode_times(request: Request):
             "end_time": end_time
         }
 
+    except HTTPException as e:
+        raise e
     except Exception as e:
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
 
 
-# Dorian
 @app.put("/status-ecomode-only-status")
 async def update_status_ecomode_only_status(request: Request):
+    try:
+        data = await request.json()
+        status = data.get("status")
+
+        if status is None:
+            raise HTTPException(status_code=400, detail="Status muss angegeben werden")
+
+        conn = get_db_connection()
+        cur = conn.cursor()
+
+        cur.execute("SELECT EXISTS (SELECT 1 FROM ecomodes);")
+        has_entry = cur.fetchone()[0]
+
+        if has_entry:
+            cur.execute(
+                "UPDATE ecomodes SET status = %s;",
+                (status,)
+            )
+            conn.commit()
+            message = f"EcoMode-Status wurde erfolgreich aktualisiert"
+        else:
+            cur.execute(
+                "INSERT INTO ecomodes (status) VALUES (%s);",
+                (status,)
+            )
+            conn.commit()
+            message = f"Neuer EcoMode-Eintrag wurde erfolgreich hinzugefügt"
+
+        cur.close()
+        conn.close()
+
+        return {
+            "message": message,
+            "new_status": status
+        }
+
+    except HTTPException as e:
+        raise e
+    except Exception as e:
+        print("Fehler beim Aktualisieren des EcoMode-Status:", e)
+        raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
+
+
+# Joshua
+@app.put("/status-ecomode")
+async def update_status_ecomode(request: Request):
     try:
         data = await request.json()
         status = data.get("status")
@@ -428,37 +474,48 @@ async def update_status_ecomode_only_status(request: Request):
         if has_entry:
             # Update des Status
             cur.execute(
-                "UPDATE ecomodes SET status = %s;",
-                (status,)
+                """
+                INSERT INTO songs (id, title, artist, duration_seconds, file_path)
+                VALUES (%s, %s, %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING;
+                """,
+                (song_id, title, artist, duration, file_location)
             )
-            conn.commit()
-            message = f"EcoMode-Status wurde erfolgreich aktualisiert"
-        else:
-            # Kein Eintrag vorhanden, also Insert eines neuen Eintrags
+
+            # Step 4: Associate song with playlist
             cur.execute(
-                "INSERT INTO ecomodes (status) VALUES (%s);",
-                (status,)
+                """
+                INSERT INTO playlist_song_association (playlist_id, song_id)
+                VALUES (%s, %s)
+                ON CONFLICT DO NOTHING;
+                """,
+                (playlist_id, song_id)
             )
-            conn.commit()
-            message = f"Neuer EcoMode-Eintrag wurde erfolgreich hinzugefügt"
 
-        # Ressourcen freigeben
-        cur.close()
-        conn.close()
+        # Commit the database changes
+        conn.commit()
+        print(f"[+] Playlist {playlist_id} and its songs saved to DB.")
 
-        return {
-            "message": message,
-            "new_status": status
-        }
+        return True
 
     except Exception as e:
+        print(f"[!] Error fetching and saving playlist {playlist_id}: {e}")
+        conn.rollback()
+        return False
+
         print("Fehler beim Aktualisieren des EcoMode-Status:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren")
+
 
 @app.put("/next-timed-playback-times")
 async def update_next_timed_playback_times(request: Request):
     try:
         data = await request.json()
+        required_fields = ["room_id", "start_time", "end_time", "playlist_id"]
+        if not all(field in data for field in required_fields):
+            raise HTTPException(status_code=400,
+                                detail="room_id, start_time, end_time und playlist_id müssen angegeben werden")
+
         room_id = data.get("room_id")
         start_time = data.get("start_time")
         end_time = data.get("end_time")
@@ -471,7 +528,6 @@ async def update_next_timed_playback_times(request: Request):
         conn = get_db_connection()
         cur = conn.cursor()
 
-        # Prüfen, ob der Eintrag existiert
         cur.execute("SELECT id FROM timedplaybacks WHERE room_id = %s;", (room_id,))
         existing_entry = cur.fetchone()
 
@@ -501,10 +557,11 @@ async def update_next_timed_playback_times(request: Request):
             "playlist_id": playlist_id
         }
 
+    except HTTPException as e:
+        raise e
     except Exception as e:
         print("Fehler beim Aktualisieren der Zeiten:", e)
         raise HTTPException(status_code=500, detail="Fehler beim Aktualisieren der Zeiten")
-
 
 # -------------------------------
 # Playlist Management 
@@ -712,7 +769,8 @@ def start_playlist(playlist_id: int):
 
 
 @app.delete("/playlist/{playlist_id}/delete")
-def delete_playlist(playlist_id: int):
+def \
+        delete_playlist(playlist_id: int):
     """
     Deletes a playlist and removes all songs that are not associated with any other playlist.
     Also deletes the MP3 files of orphaned songs from the file system.
@@ -1869,10 +1927,6 @@ def fetch_and_save_playlist(playlist_id: int):
 
 
 # Function to download the song and save it to the database
-import os
-import requests
-from fastapi import HTTPException
-
 
 def download_and_save_song(song, playlist_id):
     """
