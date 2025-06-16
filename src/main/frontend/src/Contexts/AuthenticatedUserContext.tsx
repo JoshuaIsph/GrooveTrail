@@ -66,7 +66,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	 */
 	const logout = () => {
 		localStorage.removeItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
-		document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; Secure; SameSite=None';
+		document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
 		closeNotificationStream();
 		setIsAuthenticated(false);
 	};
@@ -152,7 +152,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	 */
 	const login = (token: string) => {
 		localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
-		document.cookie = `jwt=${token}; Path=/; Secure; SameSite=None`;
+		document.cookie = `jwt=${token}; Path=/; SameSite=None`;
 		setIsAuthenticated(true);
 	};
 	return (
