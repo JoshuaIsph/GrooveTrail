@@ -8,6 +8,7 @@ import os
 # Setup path to import your app
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '../src/api/src')))
 
+import requests
 with patch("logging.FileHandler"):
     from api_manager import app
     client = TestClient(app)
@@ -206,6 +207,126 @@ def test_update_next_timed_playback_missing_room_id():
         "start_time": "10:00", "end_time": "12:00", "playlist_id": 99
     })
     assert response.status_code == 400
+class PlaylistManagementTestSuite(unittest.TestCase):
+
+    @patch("api_manager.requests.get")
+    def test_get_current_playlist_id_success(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {"current_playlist_id": 123}
+
+        result = get_current_playlist_id()
+        self.assertEqual(result, 123)
+
+    @patch("api_manager.requests.get")
+    def test_get_current_playlist_id_failure(self, mock_get):
+        mock_get.side_effect = requests.RequestException("Service unavailable")
+        from api_manager import get_current_playlist_id, current_playlist_id_cache
+        old_cache = current_playlist_id_cache
+        result = get_current_playlist_id()
+        self.assertEqual(result, old_cache)  # Should not change
+
+    @patch("api_manager.requests.get")
+    def test_get_current_song_name_success(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {"current_song_name": "Test Song"}
+        from api_manager import client
+        response = client.get("/current-song-name")
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()["current_song_name"], "Test Song")
+
+    @patch("api_manager.requests.get")
+    def test_get_current_song_name_failure(self, mock_get):
+        mock_get.side_effect = requests.RequestException("Connection failed")
+        response = client.get("/current-song-name")
+        self.assertEqual(response.status_code, 500)
+        self.assertIn("Fehler", response.json()["error"])
+
+    @patch("api_manager.requests.get")
+    def test_is_playlist_playing_true(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {"current_playlist_id": 5}
+        from api_manager import is_playlist_playing
+        self.assertTrue(is_playlist_playing(5))
+
+    @patch("api_manager.requests.get")
+    def test_is_playlist_playing_false(self, mock_get):
+        mock_get.return_value.status_code = 200
+        mock_get.return_value.json.return_value = {"current_playlist_id": 10}
+        from api_manager import is_playlist_playing
+        self.assertFalse(is_playlist_playing(99))
+
+    def test_get_playlist_info_found(self):
+        mock_cursor = MagicMock()
+        mock_cursor.execute.return_value = None
+        mock_cursor.fetchone.return_value = (1, True)
+        from api_manager import get_playlist_info
+        result = get_playlist_info(1, mock_cursor)
+        self.assertEqual(result, (True, True))
+
+    def test_get_playlist_info_not_found(self):
+        mock_cursor = MagicMock()
+        mock_cursor.execute.return_value = None
+        mock_cursor.fetchone.return_value = None
+        from api_manager import get_playlist_info
+        result = get_playlist_info(999, mock_cursor)
+        self.assertEqual(result, (False, False))
+
+    @patch("api_manager.fetch_and_save_playlist", return_value=True)
+    @patch("api_manager.delete_playlist")
+    @patch("api_manager.stop")
+    @patch("api_manager.play")
+    def test_handle_playlist_not_in_db_success(self, mock_play, mock_stop, mock_delete, mock_fetch):
+        mock_cursor = MagicMock()
+        mock_cursor.execute.side_effect = [
+            None,
+            None
+        ]
+        mock_cursor.fetchall.return_value = [(1,), (2,)]
+        from api_manager import handle_playlist_not_in_db
+        result = handle_playlist_not_in_db(123, mock_cursor)
+        self.assertIn("fetched, saved, and started", result["message"])
+
+    @patch("api_manager.fetch_and_save_playlist", return_value=False)
+    @patch("api_manager.delete_playlist")
+    @patch("api_manager.stop")
+    def test_handle_playlist_not_in_db_failure(self, mock_stop, mock_delete, mock_fetch):
+        mock_cursor = MagicMock()
+        mock_cursor.fetchall.return_value = []
+        from api_manager import handle_playlist_not_in_db
+        with self.assertRaises(Exception):
+            handle_playlist_not_in_db(321, mock_cursor)
+
+    @patch("api_manager.requests.get")
+    @patch("api_manager.compare_songs")
+    @patch("api_manager.reload")
+    @patch("api_manager.token_manager.get_token", return_value="dummy")
+    def test_compare_and_reload_if_same_success(self, mock_token, mock_reload, mock_compare, mock_get):
+        mock_get.return_value.json.return_value = {"songs": []}
+        mock_get.return_value.status_code = 200
+        from api_manager import compare_and_reload_if_same
+        mock_cursor = MagicMock()
+        result = compare_and_reload_if_same(1, mock_cursor)
+        self.assertIn("already playing", result["message"])
+
+    @patch("api_manager.requests.get", side_effect=Exception("API failed"))
+    @patch("api_manager.token_manager.get_token", return_value="dummy")
+    def test_compare_and_reload_if_same_failure(self, mock_token, mock_get):
+        from api_manager import compare_and_reload_if_same
+        mock_cursor = MagicMock()
+        result = compare_and_reload_if_same(1, mock_cursor)
+        self.assertIn("sync failed", result["message"])
+
+    @patch("api_manager.requests.get")
+    @patch("api_manager.compare_songs")
+    @patch("api_manager.stop")
+    @patch("api_manager.play")
+    @patch("api_manager.token_manager.get_token", return_value="dummy")
+    def test_start_playlist_from_db_success(self, mock_token, mock_play, mock_stop, mock_compare, mock_get):
+        mock_get.return_value.json.return_value = {"songs": []}
+        from api_manager import start_playlist_from_db
+        mock_cursor = MagicMock()
+        result = start_playlist_from_db(22, mock_cursor)
+        self.assertIn("Playback started", result["message"])
 
 
 if __name__ == "__main__":
