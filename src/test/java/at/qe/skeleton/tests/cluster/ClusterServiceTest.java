@@ -1,4 +1,4 @@
-package at.qe.skeleton.tests;
+package at.qe.skeleton.tests.cluster;
 
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
