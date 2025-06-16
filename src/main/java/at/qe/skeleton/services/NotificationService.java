@@ -11,6 +11,8 @@ import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.Validator;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.ResourceAccessException;
@@ -185,7 +187,10 @@ public class NotificationService {
      * @param clusters
      */
     public void notifyPlaylistChange(Long playlistId, String endpoint, List<Cluster> clusters) {
+        runAfterCommit(() -> notifyPlaylistChangeAfterCommit(playlistId, endpoint, clusters));
+    }
 
+    private void notifyPlaylistChangeAfterCommit(Long playlistId, String endpoint, List<Cluster> clusters) {
         if (clusters == null || clusters.isEmpty()) {
             return;
         }
@@ -200,6 +205,10 @@ public class NotificationService {
     }
 
     public void notifyCluster(List<Cluster> clusters) {
+        runAfterCommit(() -> notifyClusterAfterCommit(clusters));
+    }
+
+    public void notifyClusterAfterCommit(List<Cluster> clusters) {
         if (clusters == null || clusters.isEmpty()) {
             return;
         }
@@ -210,6 +219,19 @@ public class NotificationService {
                     String targetUrl = "http://" + raspberry.getAddress() + ":8000/update-cluster";
                     callRaspberry(HttpMethod.POST, targetUrl, null);
                 });
+    }
+
+    private void runAfterCommit(Runnable action) {
+        if (TransactionSynchronizationManager.isActualTransactionActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    action.run();
+                }
+            });
+        } else {
+            action.run(); // no active transaction, run immediately
+        }
     }
 
     /**
