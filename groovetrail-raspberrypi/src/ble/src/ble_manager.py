@@ -6,6 +6,7 @@ from bleak import BleakClient
 from flask import Flask, request, jsonify
 import threading
 import time
+from asyncio import Lock
 
 import logging
 import sys
@@ -57,6 +58,8 @@ RECONNECT_DELAY = 5
 
 info_functions = []
 info_index = 0
+
+ble_locks = {}
 
 # -------------------------------
 # Helper Functions
@@ -169,10 +172,14 @@ async def send_iterating_info(info_message, room_id):
     try:
         client = clients.get(room_id)
         uuids = generate_uuids(room_id)
+        if room_id not in ble_locks:
+            ble_locks[room_id] = Lock()
+
         if client and client.is_connected:
-            print(f"[+] Sending iterating info via BLE to {room_id}: {info_message}")
-            await client.write_gatt_char(uuids["INFO_UUID"], info_message.encode("utf-8"))
-            return {"status": "success", "message": "Iterating info sent"}
+            async with ble_locks[room_id]:
+                print(f"[+] Sending iterating info via BLE to {room_id}: {info_message}")
+                await client.write_gatt_char(uuids["INFO_UUID"], info_message.encode("utf-8"))
+                return {"status": "success", "message": "Iterating info sent"}
         else:
             print(f"[!] BLE device for {room_id} not connected.")
             return {"status": "error", "message": "BLE device not connected"}
@@ -449,8 +456,18 @@ async def button_handler(sender, data, room_id):
             requests.get(STOP_SERVICE_URL, timeout=2)
             future = asyncio.run_coroutine_threadsafe(send_song_title("Stop Playback"), loop)
         elif button_state == 3:
-            print("Skip gedrückt!")
-            requests.get(SKIP_SERVICE_URL, timeout=2)
+            try:
+                response = requests.post(f"{API_MANAGER_URL}/skip_in_cluster", timeout=2)
+
+                if response.status_code != 200:
+                    print(f"[!] /skip_in_cluster fehlgeschlagen mit Status: {response.status_code}")
+                    print("[~] Fallback: Rufe lokalen Skip-Service auf ...")
+                    requests.get(SKIP_SERVICE_URL, timeout=2)
+
+            except requests.RequestException as e:
+                print(f"[!] Fehler beim Aufruf von /skip_in_cluster: {e}")
+                print("[~] Fallback: Rufe lokalen Skip-Service auf ...")
+                requests.get(SKIP_SERVICE_URL, timeout=2)
         elif button_state == 4:
             print("Info gedrückt!")
             if info_functions:
