@@ -1,5 +1,6 @@
 package at.qe.skeleton.controllers;
 
+import at.qe.skeleton.dtos.sse.PlaybackStateDTO;
 import at.qe.skeleton.exceptions.AccessDeniedException;
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.SseService;
@@ -57,7 +58,12 @@ public class SseController {
         }
     }
 
-
+    // Fake Method for generation of PlaybackStateDTO for the frontend types
+    // the dto is actually sent as text stream via SSE
+    @GetMapping("/dummy/playback-state")
+    public ResponseEntity<PlaybackStateDTO> getPlaybackState() {
+        return ResponseEntity.ok(null);
+    }
 
 
 }
