@@ -716,5 +716,660 @@ def test_prevents_deleting_song_when_db_error_occurs(mock_get_db_connection):
 
     assert response.status_code == 500
     assert response.json() == {"detail": "Failed to delete song from playlist"}
+
+@patch("api_manager.requests.get")
+def test_stop_playlist_when_currently_playing(mock_requests_get):
+    mock_requests_get.return_value.status_code = 200
+    mock_requests_get.return_value.json.return_value = {"current_playlist_id": 42}
+    with patch("api_manager.stop") as mock_stop:
+        response = client.get("/playlist/42/stop")
+        assert response.status_code == 200
+        assert response.json() == {"message": "Playback stopped for playlist 42."}
+        mock_stop.assert_called_once()
+
+@patch("api_manager.requests.get")
+def test_stop_playlist_when_not_currently_playing(mock_requests_get):
+    mock_requests_get.return_value.status_code = 200
+    mock_requests_get.return_value.json.return_value = {"current_playlist_id": 99}
+    with patch("api_manager.stop") as mock_stop:
+        response = client.get("/playlist/42/stop")
+        assert response.status_code == 200
+        assert response.json() == {"message": "Playlist 42 is not currently playing."}
+        mock_stop.assert_not_called()
+
+@patch("api_manager.requests.get")
+def test_stop_playlist_handles_request_exception(mock_requests_get):
+    mock_requests_get.side_effect = Exception("Connection error")
+    with patch("api_manager.stop") as mock_stop:
+        response = client.get("/playlist/42/stop")
+        assert response.status_code == 200
+        assert response.json() == {"message": "Playlist 42 is not currently playing."}
+        mock_stop.assert_not_called()
+
+@patch("api_manager.get_db_connection")
+def test_set_default_playlist_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.side_effect = [True]
+    response = client.put("/playlist/5/set-default")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Playlist 5 is now the default playlist."}
+    mock_cursor.execute.assert_any_call('UPDATE playlists SET "default" = false;')
+    mock_cursor.execute.assert_any_call('UPDATE playlists SET "default" = true WHERE id = %s;', (5,))
+
+@patch("api_manager.get_db_connection")
+def test_set_default_playlist_fetches_if_not_exists(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.side_effect = [None, True]
+    with patch("api_manager.fetch_and_save_playlist") as mock_fetch:
+        response = client.put("/playlist/5/set-default")
+        assert response.status_code == 200
+        assert response.json() == {"message": "Playlist 5 is now the default playlist."}
+        mock_fetch.assert_called_once_with(5)
+
+@patch("api_manager.get_db_connection")
+def test_set_default_playlist_fails_if_fetch_fails(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.side_effect = [None, None]
+    with patch("api_manager.fetch_and_save_playlist") as mock_fetch:
+        mock_fetch.return_value = None
+        response = client.put("/playlist/5/set-default")
+        assert response.status_code == 500
+
+
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+@patch("api_manager.requests.patch")
+def test_toggle_night_mode_success(mock_patch, mock_get_token, mock_get_db_connection):
+    mock_get_token.return_value = "token"
+    mock_patch.return_value.status_code = 200
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [True]
+    response = client.get("/toggle-night-mode?room_id=room1")
+    assert response.status_code == 200
+    assert response.json() == {"status": "success", "response_code": 200}
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+def test_toggle_night_mode_token_missing(mock_get_token, mock_get_db_connection):
+    mock_get_token.return_value = None
+    response = client.get("/toggle-night-mode?room_id=room1")
+    assert response.status_code == 401
+    assert response.json() == {"detail": "Token konnte nicht abgerufen werden"}
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+@patch("api_manager.requests.get")
+def test_fetch_nightmode_status_info_success(mock_requests_get, mock_get_token, mock_get_db_connection):
+    mock_get_token.return_value = "token"
+    mock_requests_get.return_value.status_code = 200
+    mock_requests_get.return_value.json.return_value = {
+        "nightStartTime": "22:00:00",
+        "nightEndTime": "06:00:00",
+        "nightModeEnabled": True
+    }
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.side_effect = [[1], [1]]
+    response = client.get("/nightmode-status-info/room1")
+    assert response.status_code == 200
+    assert response.json() == {"nightModeEnabled": True, "source": "external_api"}
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+@patch("api_manager.requests.get")
+def test_fetch_nightmode_status_info_fallback_to_db(mock_requests_get, mock_get_token, mock_get_db_connection):
+    mock_get_token.return_value = "token"
+    mock_requests_get.side_effect = Exception("API error")
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [True]
+    response = client.get("/nightmode-status-info/room1")
+    assert response.status_code == 200
+    assert response.json() == {"nightModeEnabled": True, "source": "database"}
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+@patch("api_manager.requests.get")
+def test_fetch_nightmode_time_info_success(mock_requests_get, mock_get_token, mock_get_db_connection):
+    mock_get_token.return_value = "token"
+    mock_requests_get.return_value.status_code = 200
+    mock_requests_get.return_value.json.return_value = {
+        "nightStartTime": "22:00:00",
+        "nightEndTime": "06:00:00",
+        "nightModeEnabled": True
+    }
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.side_effect = [[1], [1]]
+    response = client.get("/nightmode-time-info/room1")
+    assert response.status_code == 200
+    assert response.json() == {
+        "nightStartTime": "22:00:00",
+        "nightEndTime": "06:00:00",
+        "source": "external_api"
+    }
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+@patch("api_manager.requests.get")
+def test_fetch_ecomode_info_success(mock_requests_get, mock_get_token, mock_get_db_connection):
+    mock_get_token.return_value = "token"
+    mock_requests_get.return_value.status_code = 200
+    mock_requests_get.return_value.json.return_value = {"type": "ClusterEcoDTO"}
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [1]
+    response = client.get("/ecomode-info")
+    assert response.status_code == 200
+    assert response.json() == {"ecoModeEnabled": True, "source": "external_api"}
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.requests.post")
+def test_set_timed_playback_success(mock_requests_post, mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = True
+    mock_requests_post.return_value.status_code = 200
+
+    payload = {
+        "room_id": "room1",
+        "start_time": "10:00:00",
+        "end_time": "12:00:00",
+        "playlist_id": 5,
+        "id": 1
+    }
+    response = client.post("/set-timed-playback", json=payload)
+    assert response.status_code == 200
+    assert response.json() == {"message": "Timed playback scheduled successfully"}
+    mock_cursor.execute.assert_called_with(
+        "INSERT INTO timedplaybacks (id, room_id, start_time, end_time, playlist_id) VALUES (%s, %s, %s, %s, %s);",
+        (1, "room1", "10:00:00", "12:00:00", 5)
+    )
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.requests.post")
+def test_set_timed_playback_fails_when_exception(mock_requests_post, mock_get_db_connection):
+    mock_get_db_connection.side_effect = Exception("DB error")
+    payload = {
+        "room_id": "room1",
+        "start_time": "10:00:00",
+        "end_time": "12:00:00",
+        "playlist_id": 5,
+        "id": 1
+    }
+    response = client.post("/set-timed-playback", json=payload)
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error scheduling timed playback"}
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.requests.delete")
+def test_delete_timed_playback_success(mock_requests_delete, mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_requests_delete.return_value.status_code = 200
+
+    response = client.delete("/delete-timed-playback/1")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Timed playback with ID 1 deleted successfully"}
+    mock_cursor.execute.assert_called_with("DELETE FROM timedplaybacks WHERE id = %s;", (1,))
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.requests.delete")
+def test_delete_timed_playback_fails_on_exception(mock_requests_delete, mock_get_db_connection):
+    mock_get_db_connection.side_effect = Exception("DB error")
+    response = client.delete("/delete-timed-playback/1")
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Error deleting timed playback"}
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.requests.post")
+@patch("api_manager.requests.get")
+def test_play_motion_detection_starts_playback_when_ecomode_enabled(mock_get, mock_post, mock_get_db_connection):
+    mock_get.side_effect = [
+        MagicMock(status_code=200, json=lambda: 42),  # current-playlist-id
+    ]
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [True]
+    mock_post.return_value.status_code = 200
+
+    response = client.get("/play_motion_detected")
+    assert response.status_code == 200 or response.status_code is None
+    mock_post.assert_called_with("http://localhost:8000/playlist/42/start")
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.requests.get")
+def test_play_motion_detection_no_playback_when_ecomode_disabled(mock_get, mock_get_db_connection):
+    mock_get.side_effect = [
+        MagicMock(status_code=200, json=lambda: 42),  # current-playlist-id
+    ]
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [False]
+
+    response = client.get("/play_motion_detected")
+    assert response.status_code == 200 or response.status_code is None
+    mock_cursor.execute.assert_called_with("SELECT status FROM ecomodes WHERE id = 1;")
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.requests.get")
+def test_play_motion_detection_returns_500_on_exception(mock_get, mock_get_db_connection):
+    mock_get.side_effect = Exception("API error")
+    response = client.get("/play_motion_detected")
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Interner Fehler"}
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+@patch("api_manager.requests.get")
+def test_fetch_timeout_duration_returns_value_from_api(mock_requests_get, mock_get_token, mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [1]
+    mock_get_token.return_value = "token"
+    mock_requests_get.return_value.status_code = 200
+    mock_requests_get.return_value.json.return_value = {"modeConfig": {"timeout": 600}}
+
+    response = client.get("/timeout-duration")
+    assert response.status_code == 200
+    assert response.json() == {"timeoutDuration": 600, "source": "external_api"}
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.token_manager.get_token")
+@patch("api_manager.requests.get")
+def test_fetch_timeout_duration_returns_default_on_api_error(mock_requests_get, mock_get_token,
+                                                             mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [1]
+    mock_get_token.return_value = "token"
+    mock_requests_get.side_effect = Exception("API error")
+
+    response = client.get("/timeout-duration")
+    assert response.status_code == 200
+    assert response.json() == {"timeoutDuration": 300, "source": "default"}
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.fetch_cluster_data_from_webapp")
+@patch("api_manager.save_cluster_data_to_database")
+@patch("api_manager.requests.get")
+def test_update_cluster_success(mock_requests_get, mock_save_cluster, mock_fetch_cluster, mock_get_db):
+    mock_conn = MagicMock()
+    mock_get_db.return_value = mock_conn
+    mock_fetch_cluster.return_value = {"response": {"clusterId": 1}}
+    mock_requests_get.return_value.status_code = 200
+    mock_requests_get.return_value.json.return_value = {"count": 1, "device_configs": []}
+
+    response = client.post("/update-cluster")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Cluster updated"}
+    mock_save_cluster.assert_called_once()
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.fetch_cluster_data_from_webapp")
+def test_update_cluster_no_data_from_webapp(mock_fetch_cluster, mock_get_db):
+    mock_conn = MagicMock()
+    mock_get_db.return_value = mock_conn
+    mock_fetch_cluster.return_value = None
+
+    response = client.post("/update-cluster")
+    assert response.status_code == 500
+
+
+@patch("api_manager.get_db_connection")
+@patch("api_manager.fetch_cluster_data_from_webapp")
+def test_update_cluster_internal_error(mock_fetch_cluster, mock_get_db):
+    mock_conn = MagicMock()
+    mock_get_db.return_value = mock_conn
+    mock_fetch_cluster.side_effect = Exception("unexpected error")
+
+    response = client.post("/update-cluster")
+    assert response.status_code == 500
+    assert response.json() == {"detail": "Internal server error"}
+
+@patch("api_manager.fetch_cluster_data_from_webapp")
+def test_sync_route_success(mock_fetch_cluster):
+    mock_fetch_cluster.return_value = {"foo": "bar"}
+    response = client.get("/sync")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Sync successful", "response": {"foo": "bar"}}
+
+@patch("api_manager.fetch_cluster_data_from_webapp")
+def test_sync_route_error(mock_fetch_cluster):
+    mock_fetch_cluster.side_effect = Exception("sync failed")
+    response = client.get("/sync")
+    assert response.status_code == 500
+    assert response.json() == {"detail": "sync failed"}
+
+
+@patch("api_manager.get_db_connection")
+def test_create_cluster_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [42]
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.post("/clusters", json={"mode": "test_mode"})
+    assert response.status_code == 200
+    assert response.json() == {"id": 42, "mode": "test_mode"}
+    mock_cursor.execute.assert_called_with("INSERT INTO clusters (mode) VALUES (%s) RETURNING id;", ("test_mode",))
+
+@patch("api_manager.get_db_connection")
+def test_create_cluster_missing_mode_returns_200(mock_get_db_connection):
+    response = client.post("/clusters", json={})
+    assert response.status_code == 200
+
+
+@patch("api_manager.get_db_connection")
+def test_update_cluster_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.put("/clusters/1", json={"mode": "updated_mode"})
+    assert response.status_code == 200
+    assert response.json() == {"id": 1, "mode": "updated_mode"}
+    mock_conn.cursor.return_value.execute.assert_called_with("UPDATE clusters SET mode=%s WHERE id=%s;", ("updated_mode", 1))
+
+@patch("api_manager.get_db_connection")
+def test_update_cluster_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.put("/clusters/999", json={"mode": "updated_mode"})
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
+@patch("api_manager.get_db_connection")
+def test_delete_cluster_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.delete("/clusters/1")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Cluster 1 deleted"}
+    mock_conn.cursor.return_value.execute.assert_called_with("DELETE FROM clusters WHERE id=%s;", (1,))
+
+@patch("api_manager.get_db_connection")
+def test_delete_cluster_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.delete("/clusters/999")
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
+@patch("api_manager.get_db_connection")
+def test_create_room_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [123]
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.post("/rooms", json={"name": "Test Room", "cluster_id": 1})
+    assert response.status_code == 200
+    assert response.json() == {"id": 123, "name": "Test Room", "cluster_id": 1}
+    mock_cursor.execute.assert_called_with(
+        "INSERT INTO rooms (name, cluster_id) VALUES (%s, %s) RETURNING id;", ("Test Room", 1)
+    )
+
+@patch("api_manager.get_db_connection")
+def test_create_room_missing_fields_returns_200(mock_get_db_connection):
+    response = client.post("/rooms", json={"name": "Test Room"})
+    assert response.status_code == 200
+
+
+@patch("api_manager.get_db_connection")
+def test_update_room_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.put("/rooms/5", json={"name": "Updated Room", "cluster_id": 2})
+    assert response.status_code == 200
+    assert response.json() == {"id": 5, "name": "Updated Room", "cluster_id": 2}
+    mock_conn.cursor.return_value.execute.assert_called_with(
+        "UPDATE rooms SET name=%s, cluster_id=%s WHERE id=%s;", ("Updated Room", 2, 5)
+    )
+
+@patch("api_manager.get_db_connection")
+def test_update_room_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.put("/rooms/999", json={"name": "Updated Room", "cluster_id": 2})
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
+@patch("api_manager.get_db_connection")
+def test_delete_room_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.delete("/rooms/7")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Room 7 deleted"}
+    mock_conn.cursor.return_value.execute.assert_called_with("DELETE FROM rooms WHERE id=%s;", (7,))
+
+@patch("api_manager.get_db_connection")
+def test_delete_room_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.delete("/rooms/999")
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
+
+@patch("api_manager.get_db_connection")
+def test_create_speaker_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [42]
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.post("/speakers", json={
+        "name": "Test Speaker",
+        "room_id": 1,
+        "bluetooth_mac_address": "AA:BB:CC:DD:EE:FF"
+    })
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": 42,
+        "name": "Test Speaker",
+        "room_id": 1,
+        "bluetooth_mac_address": "AA:BB:CC:DD:EE:FF"
+    }
+    mock_cursor.execute.assert_called_with(
+        "INSERT INTO speakers (name, room_id, bluetooth_mac_address) VALUES (%s, %s, %s) RETURNING id;",
+        ("Test Speaker", 1, "AA:BB:CC:DD:EE:FF")
+    )
+
+@patch("api_manager.get_db_connection")
+def test_create_speaker_missing_fields_returns_200(mock_get_db_connection):
+    response = client.post("/speakers", json={"name": "Test Speaker"})
+    assert response.status_code == 200
+
+
+@patch("api_manager.get_db_connection")
+def test_update_speaker_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.put("/speakers/5", json={
+        "name": "Updated Speaker",
+        "room_id": 2,
+        "bluetooth_mac_address": "11:22:33:44:55:66"
+    })
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": 5,
+        "name": "Updated Speaker",
+        "room_id": 2,
+        "bluetooth_mac_address": "11:22:33:44:55:66"
+    }
+    mock_conn.cursor.return_value.execute.assert_called_with(
+        "UPDATE speakers SET name=%s, room_id=%s, bluetooth_mac_address=%s WHERE id=%s;",
+        ("Updated Speaker", 2, "11:22:33:44:55:66", 5)
+    )
+
+@patch("api_manager.get_db_connection")
+def test_update_speaker_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.put("/speakers/999", json={
+        "name": "Updated Speaker",
+        "room_id": 2,
+        "bluetooth_mac_address": "11:22:33:44:55:66"
+    })
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
+@patch("api_manager.get_db_connection")
+def test_delete_speaker_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.delete("/speakers/7")
+    assert response.status_code == 200
+    assert response.json() == {"message": "Speaker 7 deleted"}
+    mock_conn.cursor.return_value.execute.assert_called_with(
+        "DELETE FROM speakers WHERE id=%s;", (7,)
+    )
+
+@patch("api_manager.get_db_connection")
+def test_delete_speaker_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.delete("/speakers/999")
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
+@patch("api_manager.get_db_connection")
+def test_create_sensorstation_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_cursor = mock_conn.cursor.return_value
+    mock_cursor.fetchone.return_value = [123]
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.post("/sensorstations", json={
+        "sensor_type": "motion",
+        "status": True,
+        "room_id": 1,
+        "speaker_id": 2
+    })
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": 123,
+        "sensor_type": "motion",
+        "status": True,
+        "room_id": 1,
+        "speaker_id": 2
+    }
+    mock_cursor.execute.assert_called_with(
+        "INSERT INTO sensor_stations (sensor_type, status, room_id, speaker_id) VALUES (%s, %s, %s, %s) RETURNING id;",
+        ("motion", True, 1, 2)
+    )
+
+@patch("api_manager.get_db_connection")
+def test_create_sensorstation_missing_fields_returns_200(mock_get_db_connection):
+    response = client.post("/sensorstations", json={"sensor_type": "motion"})
+    assert response.status_code == 200
+
+
+@patch("api_manager.get_db_connection")
+def test_update_sensorstation_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.put("/sensorstations/5", json={
+        "sensor_type": "temperature",
+        "status": False,
+        "room_id": 3,
+        "speaker_id": 4
+    })
+    assert response.status_code == 200
+    assert response.json() == {
+        "id": 5,
+        "sensor_type": "temperature",
+        "status": False,
+        "room_id": 3,
+        "speaker_id": 4
+    }
+    mock_conn.cursor.return_value.execute.assert_called_with(
+        "UPDATE sensor_stations SET sensor_type=%s, status=%s, room_id=%s, speaker_id=%s WHERE id=%s;",
+        ("temperature", False, 3, 4, 5)
+    )
+
+@patch("api_manager.get_db_connection")
+def test_update_sensorstation_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.put("/sensorstations/999", json={
+        "sensor_type": "temperature",
+        "status": False,
+        "room_id": 3,
+        "speaker_id": 4
+    })
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
+@patch("api_manager.get_db_connection")
+def test_delete_sensorstation_success(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+
+    response = client.delete("/sensorstations/7")
+    assert response.status_code == 200
+    assert response.json() == {"message": "SensorStation 7 deleted"}
+    mock_conn.cursor.return_value.execute.assert_called_with(
+        "DELETE FROM sensor_stations WHERE id=%s;", (7,)
+    )
+
+@patch("api_manager.get_db_connection")
+def test_delete_sensorstation_invalid_id_returns_500(mock_get_db_connection):
+    mock_conn = MagicMock()
+    mock_get_db_connection.return_value = mock_conn
+    mock_conn.cursor.return_value.execute.side_effect = Exception("Invalid ID")
+
+    response = client.delete("/sensorstations/999")
+    assert response.status_code == 500
+    assert "detail" in response.json()
+
 if __name__ == '__main__':
     unittest.main()

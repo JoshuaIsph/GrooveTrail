@@ -1783,10 +1783,6 @@ def fetch_and_save_playlist(playlist_id: int):
 
 
 # Function to download the song and save it to the database
-import os
-import requests
-from fastapi import HTTPException
-
 
 def download_and_save_song(song, playlist_id):
     """
