@@ -4,6 +4,8 @@ import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NotificationRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.*;
 import org.springframework.security.core.Authentication;
@@ -22,6 +24,7 @@ import java.util.List;
 @Service
 public class NotificationService {
 
+    private static final Logger logger = LoggerFactory.getLogger(NotificationService.class);
     private final RestTemplate restTemplate;
     private final NotificationRepository notificationRepository;
     private final SseService sseService;
@@ -160,20 +163,17 @@ public class NotificationService {
                     String.class);
 
             if (!response.getStatusCode().is2xxSuccessful()) {
-                // log.warn("POST to Raspberry failed: status={}, endpoint={}",
-                // response.getStatusCode(), endpoint);
+                logger.warn("POST to Raspberry failed: status={}, endpoint={}", response.getStatusCode(), endpoint);
             } else {
-                // log.info("POST to Raspberry succeeded: {}", endpoint);
+                logger.info("POST to Raspberry succeeded: status={}, endpoint={}", response.getStatusCode(), endpoint);
             }
 
         } catch (ResourceAccessException e) {
-            // log.warn("Raspberry not reachable at {}: {}", endpoint, e.getMessage());
+            logger.warn("Raspberry not reachable at {}: {}", endpoint, e.getMessage());
         } catch (HttpClientErrorException e) {
-            // log.warn("Raspberry responded with error {}: {}", e.getStatusCode(),
-            // endpoint);
+            logger.warn("Raspberry responded with error {}: {}", e.getStatusCode(), endpoint);
         } catch (Exception e) {
-            // log.error("Unexpected error during POST to Raspberry {}: {}", endpoint,
-            // e.getMessage(), e);
+            logger.warn("Unexpected error during POST to Raspberry {}: {}", endpoint, e.getMessage(), e);
         }
     }
 
