@@ -152,7 +152,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	 */
 	const login = (token: string) => {
 		localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
-		document.cookie = `jwt=${token}; Path=/; SameSite=None`;
+		document.cookie = `jwt=${token}; Path=/; SameSite=Lax`;
 		setIsAuthenticated(true);
 	};
 	return (
