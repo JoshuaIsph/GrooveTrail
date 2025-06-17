@@ -215,8 +215,9 @@ public class PlaylistService {
             throw new EntityNotFoundException(
                     "Target song with ID " + songId + " not in playlist with ID " + playlistId);
         }
+        playlist.getSongs().remove(song);
 
-        songRepository.save(song);
+        Playlist saved = playlistRepository.save(playlist);
 
         notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
@@ -226,8 +227,7 @@ public class PlaylistService {
                 RefetchEntityType.PLAYLIST,
                 playlistId,
                 RefetchActionType.UPDATE);
-
-        return playlistRepository.save(playlist);
+        return saved;
     }
 
     /**
