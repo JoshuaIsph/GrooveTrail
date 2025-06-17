@@ -27,17 +27,19 @@ public class PlaylistController {
     private final PlaylistMapper playlistResponseMapper;
     private final PlaylistCreateMapper playlistCreateMapper;
     private final PlaylistMapper playlistMapper;
+    private final SongMapper songMapper;
 
     @Autowired
     public PlaylistController(
             PlaylistService playlistService,
             PlaylistMapper playlistResponseMapper,
             PlaylistCreateMapper playlistCreateMapper,
-            PlaylistMapper playlistMapper) {
+            PlaylistMapper playlistMapper, SongMapper songMapper) {
         this.playlistService = playlistService;
         this.playlistResponseMapper = playlistResponseMapper;
         this.playlistCreateMapper = playlistCreateMapper;
         this.playlistMapper = playlistMapper;
+        this.songMapper = songMapper;
     }
 
     @Operation(summary = "Get all playlists", description = "Get all existing playlists.")
@@ -97,6 +99,19 @@ public class PlaylistController {
         logger.info("PUT Updating playlist with ID: {}", id);
         Playlist playlist = playlistMapper.mapFrom(dto);
         Playlist updated = playlistService.updatePlaylist(id, playlist);
+        logger.debug("Updated playlist with ID: {}", id);
+        return ResponseEntity.ok(playlistMapper.mapTo(updated));
+    }
+
+    @Operation(summary = "Update songs of a playlist", description = "Update songs of an existing playlist.")
+    @ApiResponse(responseCode = "200", description = "Playlist updated.")
+    @ApiResponse(responseCode = "400", description = "Invalid input.")
+    @ApiResponse(responseCode = "404", description = "Playlist not found.")
+    @PutMapping("/{id}/songs")
+    public ResponseEntity<PlaylistDTO> updatePlaylistSongs(@PathVariable Long id, @RequestBody @Valid SongIdListDTO dto) {
+        logger.info("PUT Updating songs of playlist with ID: {}", id);
+        List<Long> songIds = songMapper.mapFromSongIdListDTO(dto);
+        Playlist updated = playlistService.updatePlaylistSongs(id, songIds);
         logger.debug("Updated playlist with ID: {}", id);
         return ResponseEntity.ok(playlistMapper.mapTo(updated));
     }

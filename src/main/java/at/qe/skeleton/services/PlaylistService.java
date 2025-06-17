@@ -231,6 +231,34 @@ public class PlaylistService {
     }
 
     /**
+     * Update the songs of a playlist
+     *
+     * @param playlistId the id of the playlist to update the songs from
+     * @param songIds a list of the ids of songs to update
+     * @return the updated playlist
+     */
+    public Playlist updatePlaylistSongs(Long playlistId, List<Long> songIds) {
+        Playlist playlist = getPlaylist(playlistId);
+        checkOwner(playlist);
+        List<Song> songs = new ArrayList<>();
+        for (Long songId : songIds) {
+            Song song = songRepository.findById(songId)
+                    .orElseThrow(() -> new EntityNotFoundException("Target song with ID " + songId + " not found"));
+            songs.add(song);
+        }
+        playlist.setSongs(songs);
+        Playlist saved = playlistRepository.save(playlist);
+        notificationService.sendNotifications(
+                "updated songs of playlist \"" + saved.getName() + "\"",
+                getUsersWithAccessToPlaylist(playlistId),
+                RefetchEntityType.PLAYLIST,
+                playlistId,
+                RefetchActionType.UPDATE);
+        notificationService.notifyCluster(clusterService.getClustersByPlaylistId(playlistId));
+        return saved;
+    }
+
+    /**
      * Delete a playlist
      *
      * @param id the ID of the playlist to delete
