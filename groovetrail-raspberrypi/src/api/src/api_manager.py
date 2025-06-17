@@ -1682,6 +1682,35 @@ def save_cluster_data_to_database(conn, data):
                          sensor_station_address = EXCLUDED.sensor_station_address;
              """, (room_id, room_name, sensor_station_address, cluster_id))
 
+        if room_ids_from_api:
+            # Räume, die gelöscht werden sollen (alle außer die aus der API)
+            cur.execute("""
+                SELECT id FROM rooms
+                WHERE cluster_id = %s AND id NOT IN %s;
+            """, (cluster_id, tuple(room_ids_from_api)))
+            rooms_to_delete = [row[0] for row in cur.fetchall()]
+
+            if rooms_to_delete:
+                room_ids_tuple = tuple(rooms_to_delete)
+
+                # Zuerst abhängige Daten löschen
+                cur.execute("DELETE FROM nightmodes WHERE room_id IN %s;", (room_ids_tuple,))
+                cur.execute("DELETE FROM ecomodes WHERE room_id IN %s;", (room_ids_tuple,))
+                cur.execute("DELETE FROM timedplaybacks WHERE room_id IN %s;", (room_ids_tuple,))
+                # Füge hier weitere abhängige Tabellen hinzu, falls vorhanden
+
+                # Dann Räume löschen
+                cur.execute("DELETE FROM rooms WHERE id IN %s;", (room_ids_tuple,))
+        else:
+            # Wenn keine Räume in der API übermittelt wurden → alles löschen für diesen Cluster
+            cur.execute("DELETE FROM nightmodes WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
+            cur.execute("DELETE FROM ecomodes WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
+            cur.execute("DELETE FROM timedplaybacks WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
+            # Weitere Tabellen hier ergänzen
+
+            cur.execute("DELETE FROM rooms WHERE cluster_id = %s;", (cluster_id,))
+
+
             mode_config = room_data.get("modeConfig", {})
             if mode_config:
                 # --- EcoMode ---
