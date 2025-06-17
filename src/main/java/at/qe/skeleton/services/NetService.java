@@ -67,6 +67,18 @@ public class NetService {
     }
 
     /**
+     * Get all nets with a specific playlist either as the default playlist or
+     * current playlist.
+     *
+     * @param playlistId the playlist ID
+     * @return list of nets having that playlist
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    public List<Net> getNetsByPlaylistId(Long playlistId) {
+        return netRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
+    }
+
+    /**
      * Save a new net
      *
      * @param net the net to save

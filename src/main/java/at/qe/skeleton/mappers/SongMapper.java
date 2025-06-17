@@ -33,7 +33,6 @@ public class SongMapper implements DTOMapper<Song, SongDTO> {
             entity.getArtist(),
             entity.getDuration(),
             entity.getPath(),
-            entity.getPlaylist() != null ? entity.getPlaylist().getId() : null,
             entity.getUserx() != null ? entity.getUserx().getId() : null
         );
     }
@@ -55,11 +54,6 @@ public class SongMapper implements DTOMapper<Song, SongDTO> {
         song.setArtist(dto.artist());
         song.setDuration(dto.duration());
         song.setPath(dto.path());
-
-        if (dto.playlistId() != null) {
-            playlistRepository.findById(dto.playlistId())
-                    .ifPresent(song::setPlaylist);
-        }
 
         if (dto.userId() != null) {
             userxRepository.findById(dto.userId())
