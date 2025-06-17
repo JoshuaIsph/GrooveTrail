@@ -34,8 +34,12 @@ public class Playlist implements Comparable<Playlist>, Persistable<Long>, Serial
     @JoinColumn(name = "cluster_id", nullable = true)
     private List<Cluster> clusters;
 
-    @OneToMany(mappedBy = "playlist", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
-    // private List<Song> songs;
+    @ManyToMany
+    @JoinTable(
+            name = "playlist_song",
+            joinColumns = @JoinColumn(name = "playlist_id"),
+            inverseJoinColumns = @JoinColumn(name = "song_id")
+    )
     private List<Song> songs = new ArrayList<>();
 
     @ManyToOne

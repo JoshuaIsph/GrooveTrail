@@ -41,6 +41,23 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handle EntityInUseException
+     */
+    @ExceptionHandler(EntityInUseException.class)
+    public ResponseEntity<CustomErrorResponse> handleEntityInUseException(
+            EntityInUseException ex, WebRequest request) {
+        logger.warn("Entity in use: {}", ex.getMessage());
+
+        CustomErrorResponse customErrorResponse = new CustomErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getDescription(false)
+        );
+
+        return new ResponseEntity<>(customErrorResponse, HttpStatus.CONFLICT);
+    }
+
+    /**
      * Handle InvalidEntityException
      */
     @ExceptionHandler(InvalidEntityException.class)

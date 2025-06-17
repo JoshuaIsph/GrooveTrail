@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
+import java.util.List;
 import java.util.Objects;
 
 @Entity
@@ -23,10 +24,6 @@ public class Song implements Persistable <Long>, Comparable<Song>, Serializable 
 
     @Column(nullable = false)
     private String path;
-
-    @ManyToOne(optional = true)
-    @JoinColumn(name = "playlist_id", nullable = true)
-    private Playlist playlist;
 
     //todo: check if optional = true is correct
     @ManyToOne(optional = true)
@@ -67,14 +64,6 @@ public class Song implements Persistable <Long>, Comparable<Song>, Serializable 
 
     public void setPath(String path) {
         this.path = path;
-    }
-
-    public Playlist getPlaylist() {
-        return playlist;
-    }
-
-    public void setPlaylist(Playlist playlist) {
-        this.playlist = playlist;
     }
 
     public Userx getUserx() {
