@@ -15,7 +15,8 @@ import {
 	TooltipContent,
 	TooltipTrigger,
 } from '@/components/ui';
-import type { ModeConfigDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
+import { useUser } from '@/Contexts';
+import { ModeConfigDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
 import { formatLocalTime, parseLocalTime } from '@/lib';
 import { Check, Clock, Info, PenLine, Plus, Trash2, X } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -66,6 +67,9 @@ export function ModeConfigPanel({
 	isInNet = false,
 	deferSave = false,
 }: TModeConfigPanelProps) {
+	const { isNetAdmin, isSysAdmin } = useUser();
+	const isAdmin = isSysAdmin() || isNetAdmin();
+
 	const [localConfig, setLocalConfig] = useState<ModeConfigDTO>(modeConfig);
 	const [isEditing, setIsEditing] = useState(false);
 	const [showPicker, setShowPicker] = useState(false);
@@ -82,13 +86,18 @@ export function ModeConfigPanel({
 
 	const applyChange = useCallback(
 		(patch: Partial<ModeConfigDTO>) => {
+			if (!isAdmin) {
+				const { eco, timeout, ...rest } = patch;
+				patch = rest;
+			}
+
 			if (deferSave) {
 				setLocalConfig((c) => ({ ...c, ...patch }));
 			} else {
 				onSave({ ...modeConfig, ...patch });
 			}
 		},
-		[deferSave, modeConfig, onSave]
+		[deferSave, modeConfig, isAdmin, onSave]
 	);
 
 	const handleSave = useCallback(() => {
@@ -165,55 +174,57 @@ export function ModeConfigPanel({
 				</CardHeader>
 
 				<CardContent className="space-y-6">
-					<div className="space-y-4">
-						<div className="flex items-center justify-between">
-							<div className="space-y-0.5">
-								<Label htmlFor="eco-mode">Eco Mode</Label>
-								<p className="text-sm text-muted-foreground">
-									Automatically turn off devices after a period of inactivity
-								</p>
-							</div>
-							<div className="flex items-center gap-3">
-								<Switch
-									id="eco-mode"
-									checked={currentConfig.eco === true}
-									onCheckedChange={(chk) => applyChange({ eco: chk })}
-									disabled={isEcoInherited || (deferSave && !isEditing)}
-								/>
+					{isAdmin && (
+						<div className="space-y-4">
+							<div className="flex items-center justify-between">
+								<div className="space-y-0.5">
+									<Label htmlFor="eco-mode">Eco Mode</Label>
+									<p className="text-sm text-muted-foreground">
+										Automatically turn off devices after a period of inactivity
+									</p>
+								</div>
+								<div className="flex items-center gap-3">
+									<Switch
+										id="eco-mode"
+										checked={currentConfig.eco === true}
+										onCheckedChange={(chk) => applyChange({ eco: chk })}
+										disabled={isEcoInherited || (deferSave && !isEditing)}
+									/>
 
-								{!isInNet && (
-									<div className="flex items-center gap-1">
-										<Checkbox
-											id="eco-inherit"
-											checked={isEcoInherited}
-											onCheckedChange={(chk) => applyChange({ eco: chk ? undefined : false })}
-											disabled={deferSave && !isEditing}
-										/>
-										<Label
-											htmlFor="eco-inherit"
-											className="text-xs"
-										>
-											Inherit
-										</Label>
-										<InheritTooltip />
-									</div>
-								)}
+									{!isInNet && (
+										<div className="flex items-center gap-1">
+											<Checkbox
+												id="eco-inherit"
+												checked={isEcoInherited}
+												onCheckedChange={(chk) => applyChange({ eco: chk ? undefined : false })}
+												disabled={deferSave && !isEditing}
+											/>
+											<Label
+												htmlFor="eco-inherit"
+												className="text-xs"
+											>
+												Inherit
+											</Label>
+											<InheritTooltip />
+										</div>
+									)}
+								</div>
 							</div>
+							{currentConfig.eco && (
+								<div className="ml-6 space-y-2">
+									<Label htmlFor="timeout">Timeout (seconds)</Label>
+									<Input
+										id="timeout"
+										type="number"
+										value={currentConfig.timeout ?? ''}
+										onChange={(e) => applyChange({ timeout: parseInt(e.target.value, 10) })}
+										disabled={deferSave && !isEditing}
+										className="max-w-xs"
+									/>
+								</div>
+							)}
 						</div>
-						{currentConfig.eco && (
-							<div className="ml-6 space-y-2">
-								<Label htmlFor="timeout">Timeout (seconds)</Label>
-								<Input
-									id="timeout"
-									type="number"
-									value={currentConfig.timeout ?? ''}
-									onChange={(e) => applyChange({ timeout: parseInt(e.target.value, 10) })}
-									disabled={deferSave && !isEditing}
-									className="max-w-xs"
-								/>
-							</div>
-						)}
-					</div>
+					)}
 
 					<Separator />
 

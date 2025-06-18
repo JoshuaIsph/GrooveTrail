@@ -41,7 +41,7 @@ import { ClustersList } from '../cluster';
 import { ModeConfigPanel, TimedPlaybacksList } from '../modeConfig';
 import { MembersSection } from './MembersSection';
 import NetDeleteDialog from './NetDeleteDialog';
-import { NetUDDialog } from './NetUDDialog';
+import { NetDialog } from './NetDialog';
 
 export function NetDetailsPage() {
 	const { id } = useParams();
@@ -634,7 +634,7 @@ export function NetDetailsPage() {
 			</Tabs>
 
 			{isSysAdmin() && (
-				<NetUDDialog
+				<NetDialog
 					net={net}
 					isOpen={showEditModal}
 					onClose={() => setShowEditModal(false)}
