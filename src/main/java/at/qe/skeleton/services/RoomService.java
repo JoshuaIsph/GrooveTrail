@@ -78,7 +78,7 @@ public class RoomService {
         validateRoom(room);
         Room saved = roomRepository.save(room);
         if (room.getId() == null) {
-            notificationService.sendNotifications(
+            notificationService.sendNotification(
                     "created room \"" + saved.getName() + "\" in building \"" + saved.getBuilding().getName() + "\"",
                     saved.getBuilding().getNet().getMembers(),
                     RefetchEntityType.ROOM,
@@ -114,7 +114,7 @@ public class RoomService {
 
 
         Room saved = saveRoom(existing);
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "updated room \"" + saved.getName() + "\" in building \"" + saved.getBuilding().getName() + "\"",
                 saved.getBuilding().getNet().getMembers(),
                 RefetchEntityType.ROOM,
@@ -137,7 +137,7 @@ public class RoomService {
         ModeConfig updated = modeConfigService.toggleNightMode(modeConfig);
         room.setModeConfig(updated);
         saveRoom(room);
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "updated room \"" + room.getName() + "\" in building \"" + room.getBuilding().getName() + "\"",
                 room.getBuilding().getNet().getMembers(),
                 RefetchEntityType.ROOM,
@@ -158,7 +158,7 @@ public class RoomService {
         if (room.getSensorStation() != null) {
             notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
         }
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "deleted room \"" + room.getName() + "\" in building \"" + room.getBuilding().getName() + "\"",
                 room.getBuilding().getNet().getMembers(),
                 RefetchEntityType.ROOM,
