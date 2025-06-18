@@ -11,22 +11,31 @@ import java.util.Set;
 
 @Service
 @PreAuthorize("isAuthenticated()")
-public class FavoriteService {
+public class FavoritePlaylistService {
 
-    private static final Logger log = LoggerFactory.getLogger(FavoriteService.class);
+    private static final Logger log = LoggerFactory.getLogger(FavoritePlaylistService.class);
     private final PlaylistService playlistService;
     private final UserxService userxService;
 
-    public FavoriteService(PlaylistService playlistService, UserxService userxService) {
+    public FavoritePlaylistService(PlaylistService playlistService, UserxService userxService) {
         this.playlistService = playlistService;
         this.userxService = userxService;
     }
 
+    /**
+     * Get favorite playlists of the authenticated user
+     * @return a set of favorite playlists
+     */
     public Set<Playlist> getFavorites() {
         Userx user = userxService.getAuthenticatedUser();
         return user.getFavoritePlaylists();
     }
 
+    /**
+     * Add a playlist to the set of favorite playlists of the authenticated user
+     * @param playlistId the id of the playlist to add
+     * @return true if the playlist is added and false if it was already in the set
+     */
     public Boolean addFavorite(Long playlistId) {
         Userx user = userxService.getAuthenticatedUser();
         Playlist playlist = playlistService.getPlaylist(playlistId);
@@ -36,6 +45,11 @@ public class FavoriteService {
         return isNew;
     }
 
+    /**
+     * Remove a playlist from the set of favorite playlists of the authenticated user
+     * @param playlistId the id of the playlist to remove
+     * @return true if the playlist was in the set and otherwise false
+     */
     public Boolean removeFavorite(Long playlistId) {
         Userx user = userxService.getAuthenticatedUser();
         Playlist playlist = playlistService.getPlaylist(playlistId);
