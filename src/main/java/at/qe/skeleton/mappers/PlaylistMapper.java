@@ -3,6 +3,7 @@ package at.qe.skeleton.mappers;
 import at.qe.skeleton.dtos.PlaylistDTO;
 import at.qe.skeleton.dtos.SongDTO;
 import at.qe.skeleton.model.Playlist;
+import at.qe.skeleton.model.Song;
 import at.qe.skeleton.services.UserxService;
 import org.springframework.stereotype.Service;
 
@@ -37,7 +38,6 @@ public class PlaylistMapper implements DTOMapper<Playlist, PlaylistDTO> {
                                 song.getArtist(),
                                 song.getDuration(),
                                 song.getPath(),
-                                song.getPlaylist().getId(),
                                 song.getUserx() != null ? song.getUserx().getId() : null))
                         .toList()
         );

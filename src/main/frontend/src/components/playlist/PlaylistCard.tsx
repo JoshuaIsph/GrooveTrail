@@ -1,7 +1,7 @@
 import { PlaylistDTO } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
-import { MoreHorizontal, Music, PenLine, PlayCircle, Trash2 } from 'lucide-react';
+import { MoreHorizontal, PenLine, PlayCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
 	Button,
@@ -24,11 +24,10 @@ type TPlaylistCardProps = {
 	playlist: PlaylistDTO;
 	onPlay: (playlist: PlaylistDTO) => void;
 	onEdit: (playlist: PlaylistDTO) => void;
-	onEditSongs: (playlist: PlaylistDTO) => void;
 	onDelete: (playlist: PlaylistDTO) => void;
 };
 
-export function PlaylistCard({ playlist, onPlay, onEdit, onEditSongs, onDelete }: TPlaylistCardProps) {
+export function PlaylistCard({ playlist, onPlay, onEdit, onDelete }: TPlaylistCardProps) {
 	const [menuOpen, setMenuOpen] = useState(false);
 	return (
 		<Card className="overflow-hidden">
@@ -83,15 +82,6 @@ export function PlaylistCard({ playlist, onPlay, onEdit, onEditSongs, onDelete }
 									>
 										<PenLine className="mr-2 h-4 w-4" />
 										Edit
-									</DropdownMenuItem>
-									<DropdownMenuItem
-										onClick={() => {
-											setMenuOpen(false);
-											onEditSongs(playlist);
-										}}
-									>
-										<Music className="mr-2 h-4 w-4" />
-										Edit Songs
 									</DropdownMenuItem>
 									<DropdownMenuItem
 										className="text-destructive"

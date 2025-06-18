@@ -1,6 +1,7 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.Net;
 import at.qe.skeleton.model.RefetchActionType;
 import at.qe.skeleton.model.RefetchEntityType;
 import at.qe.skeleton.model.TimedPlayback;
@@ -60,6 +61,18 @@ public class TimedPlaybackService {
      */
     public List<TimedPlayback> getTimedPlaybacksByNet(long netId) {
         return timedPlaybackRepository.findByNet_id(netId);
+    }
+
+    /**
+     * Get all timedPlaybacks with a specific playlist either as the default playlist or
+     * current playlist.
+     *
+     * @param playlistId the playlist ID
+     * @return list of timedPlaybacks having that playlist
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    public List<TimedPlayback> getTimedPlaybacksByPlaylistId(Long playlistId) {
+        return timedPlaybackRepository.findByPlaylistId(playlistId);
     }
 
     /**

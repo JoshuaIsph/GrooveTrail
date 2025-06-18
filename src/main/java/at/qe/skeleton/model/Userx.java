@@ -9,10 +9,7 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 import java.io.Serializable;
 import java.time.LocalDateTime;
-import java.util.Collection;
-import java.util.List;
-import java.util.Objects;
-import java.util.Set;
+import java.util.*;
 
 /**
  * Entity representing users.
@@ -39,6 +36,9 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
   private Userx updateUser;
   @OneToMany(mappedBy = "owner", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
   private List<Playlist> playlists;
+  @ManyToMany
+  @JoinTable(name = "user_favorite_playlists", joinColumns = @JoinColumn(name = "user_id"), inverseJoinColumns = @JoinColumn(name = "playlist_id"))
+  private Set<Playlist> favoritePlaylists = new HashSet<>();
   @OneToMany(mappedBy = "userx", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
   private List<Song> favoriteSongs;
   @UpdateTimestamp
@@ -68,6 +68,13 @@ public class Userx implements Persistable<Long>, Serializable, Comparable<Userx>
         this.playlists = playlists;
   }
 
+  public Set<Playlist> getFavoritePlaylists() {
+    return favoritePlaylists;
+  }
+
+  public void setFavoritePlaylists(Set<Playlist> favoritePlaylists) {
+    this.favoritePlaylists = favoritePlaylists;
+  }
   
   public String getUsername() {
     return username;

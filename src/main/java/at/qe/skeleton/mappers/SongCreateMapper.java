@@ -38,13 +38,6 @@ public class SongCreateMapper implements DTOMapper<Song, SongCreateDTO> {
         song.setDuration(dto.duration());
         song.setPath(dto.path());
 
-        // Set playlist relationship
-        if (dto.playlistId() != null) {
-            Playlist playlist = playlistRepository.findById(dto.playlistId())
-                .orElseThrow(() -> new EntityNotFoundException("Playlist not found with id: " + dto.playlistId()));
-            song.setPlaylist(playlist);
-        }
-
         // Set user relationship
         if (dto.userId() != null) {
             Userx userx = userxRepository.findById(dto.userId())
