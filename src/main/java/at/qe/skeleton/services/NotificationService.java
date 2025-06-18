@@ -91,8 +91,8 @@ public class NotificationService {
         }
         Userx actuator = userxService.getAuthenticatedUser();
         for (Userx recipient : recipients) {
-            Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
-            if (!notification.getRecipient().getId().equals(actuator.getId())) {
+            if (!recipient.getId().equals(actuator.getId())) {
+                Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
                 boolean success = sseService.send(notification);
                 if (success) {
                     // if sent successfully to the frontend, the notification is already read through the popup
