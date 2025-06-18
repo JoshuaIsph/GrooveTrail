@@ -5,20 +5,21 @@ import {
 	NetControllerApi,
 	PlaybackControllerApi,
 	PlaylistControllerApi,
+	PlaylistCreateDTO,
 	PlaylistDTO,
 	PlaylistDTOStateEnum,
 	type ClusterDTO,
 	type NetDTO,
 } from '@/generated-skeleton-api';
 import Fuse from 'fuse.js';
+import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
+import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
 import { NetClusterSelectionDialog, TSelection } from './NetClusterSelectionDialog';
 import { PlaylistCard } from './PlaylistCard';
-import { PlaylistCreateDialog } from './PlaylistCreateDialog';
 import PlaylistDeleteDialog from './PlaylistDeleteDialog';
-import { PlaylistEditSongsDialog } from './PlaylistEditSongsDialog';
+import { PlaylistDialog } from './PlaylistDialog'; // <-- unified dialog import
 
 type TPlaylistGridProps = {
 	playlists: PlaylistDTO[];
@@ -37,8 +38,8 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 	const [selectedPlaylist, setSelectedPlaylist] = useState<PlaylistDTO | null>(null);
 	const [showSelectDialog, setShowSelectDialog] = useState(false);
 	const [showEditDialog, setShowEditDialog] = useState(false);
-	const [showEditSongsDialog, setShowEditSongsDialog] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [showCreateDialog, setShowCreateDialog] = useState(false);
 	const [loading, setLoading] = useState(false);
 
 	const [searchTerm, setSearchTerm] = useState('');
@@ -87,30 +88,29 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 
 		return result;
 	}, [playlists, searchTerm, statusFilter, sortKey]);
-	const handlePlayClick = (pl: PlaylistDTO) => {
-		setSelectedPlaylist(pl);
-		setShowSelectDialog(true);
-	};
-	const handleEditClick = (pl: PlaylistDTO) => {
-		setSelectedPlaylist(pl);
-		setShowEditDialog(true);
-	};
-	const handleEditSongsClick = (pl: PlaylistDTO) => {
-		setSelectedPlaylist(pl);
-		setShowEditSongsDialog(true);
-	};
-	const handleDeleteClick = (pl: PlaylistDTO) => {
-		setSelectedPlaylist(pl);
-		setShowDeleteDialog(true);
-	};
 
 	const handleCloseAll = () => {
 		setSelectedPlaylist(null);
 		setShowSelectDialog(false);
 		setShowEditDialog(false);
-		setShowEditSongsDialog(false);
 		setShowDeleteDialog(false);
+		setShowCreateDialog(false);
 		setLoading(false);
+	};
+
+	const handlePlayClick = (pl: PlaylistDTO) => {
+		setSelectedPlaylist(pl);
+		setShowSelectDialog(true);
+	};
+
+	const handleEditClick = (pl: PlaylistDTO) => {
+		setSelectedPlaylist(pl);
+		setShowEditDialog(true);
+	};
+
+	const handleDeleteClick = (pl: PlaylistDTO) => {
+		setSelectedPlaylist(pl);
+		setShowDeleteDialog(true);
 	};
 
 	const handleStart = async (sel: TSelection) => {
@@ -132,21 +132,55 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 		}
 	};
 
-	const editAction = async (pl: PlaylistDTO) => {
-		if (!pl.id) return;
+	const editAction = async (updated: PlaylistDTO) => {
+		if (!updated.id) return;
 		try {
 			setLoading(true);
-			const res = await playlistControllerApi.updatePlaylist({ id: pl.id, playlistDTO: pl });
-			const updatedPlaylists = playlists.map((p) => (p.id === pl.id ? res.data : p));
+			const res = await playlistControllerApi.updatePlaylist({
+				id: updated.id,
+				playlistDTO: {
+					...updated,
+					songs: undefined, // songs updated separately
+				},
+			});
+
+			await playlistControllerApi.updatePlaylistSongs({
+				id: updated.id,
+				songIdListDTO: {
+					songIds: updated.songs?.map((s) => s.id!) ?? [],
+				},
+			});
+
+			const updatedPlaylists = playlists.map((p) => (p.id === updated.id ? { ...res.data, songs: updated.songs } : p));
 			setPlaylists(updatedPlaylists);
-			toast.success('Playlist updated successfully');
 		} catch (e) {
-			console.error('Error saving playlist', e);
-			toast.error('Error saving playlist');
+			console.error('Error editing playlist', e);
+			toast.error('Failed to save changes');
 		} finally {
 			handleCloseAll();
 		}
 	};
+
+	const createAction = async (dto: PlaylistCreateDTO, songIds: number[]) => {
+		try {
+			setLoading(true);
+			const createRes = await playlistControllerApi.createPlaylist({ playlistCreateDTO: dto });
+			const playlist = createRes.data;
+
+			const songsRes = await playlistControllerApi.updatePlaylistSongs({
+				id: playlist.id!,
+				songIdListDTO: { songIds },
+			});
+
+			setPlaylists([...playlists, { ...playlist, songs: songsRes.data.songs }]);
+		} catch (e) {
+			console.error('Error creating playlist', e);
+			toast.error('Failed to create playlist');
+		} finally {
+			handleCloseAll();
+		}
+	};
+
 	const deleteAction = async () => {
 		if (!selectedPlaylist?.id) return;
 		try {
@@ -160,28 +194,6 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 			toast.error('Error deleting playlist');
 		} finally {
 			handleCloseAll();
-		}
-	};
-	const addSongAction = async (playlistId: number, songId: number) => {
-		try {
-			const res = await playlistControllerApi.addExistingSongToPlaylist({ id: playlistId, songId });
-			setSelectedPlaylist(res.data);
-			const updatedPlaylists = playlists.map((p) => (p.id === playlistId ? res.data : p));
-			setPlaylists(updatedPlaylists);
-		} catch (e) {
-			console.error('Error adding song', e);
-			toast.error('Error adding song to playlist');
-		}
-	};
-	const removeSongAction = async (playlistId: number, songId: number) => {
-		try {
-			const res = await playlistControllerApi.removeSongFromPlaylist({ id: playlistId, songId });
-			setSelectedPlaylist(res.data);
-			const updatedPlaylists = playlists.map((p) => (p.id === playlistId ? res.data : p));
-			setPlaylists(updatedPlaylists);
-		} catch (e) {
-			console.error('Error removing song', e);
-			toast.error('Error removing song from playlist');
 		}
 	};
 
@@ -245,6 +257,12 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 						</Select>
 					</div>
 				</div>
+
+				<div className="flex justify-start">
+					<Button onClick={() => setShowCreateDialog(true)}>
+						<Plus /> Add Playlist
+					</Button>
+				</div>
 			</div>
 
 			{filteredPlaylists.length === 0 ? (
@@ -259,7 +277,6 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 							playlist={pl}
 							onPlay={handlePlayClick}
 							onEdit={handleEditClick}
-							onEditSongs={handleEditSongsClick}
 							onDelete={handleDeleteClick}
 						/>
 					))}
@@ -278,20 +295,12 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 						isLoading={loading}
 					/>
 
-					<PlaylistCreateDialog
-						playlist={selectedPlaylist}
+					<PlaylistDialog
 						isOpen={showEditDialog}
-						editAction={editAction}
 						onClose={handleCloseAll}
-						isLoading={loading}
-					/>
-
-					<PlaylistEditSongsDialog
 						playlist={selectedPlaylist}
-						isOpen={showEditSongsDialog}
-						addSongAction={addSongAction}
-						removeSongAction={removeSongAction}
-						onClose={handleCloseAll}
+						editAction={editAction}
+						isLoading={loading}
 					/>
 
 					<PlaylistDeleteDialog
@@ -302,6 +311,15 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 						isLoading={loading}
 					/>
 				</>
+			)}
+
+			{showCreateDialog && (
+				<PlaylistDialog
+					isOpen={showCreateDialog}
+					onClose={handleCloseAll}
+					createAction={createAction}
+					isLoading={loading}
+				/>
 			)}
 		</>
 	);
