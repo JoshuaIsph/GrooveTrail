@@ -1,7 +1,6 @@
-import { PlaylistDTO } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration } from '@/utilities';
-import { MoreHorizontal, PenLine, PlayCircle, Trash2 } from 'lucide-react';
+import { Heart, MoreHorizontal, PenLine, PlayCircle, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import {
 	Button,
@@ -19,15 +18,17 @@ import {
 	TooltipProvider,
 	TooltipTrigger,
 } from '../ui';
+import { TPlaylistWithFavorite } from './PlaylistsPage';
 
 type TPlaylistCardProps = {
-	playlist: PlaylistDTO;
-	onPlay: (playlist: PlaylistDTO) => void;
-	onEdit: (playlist: PlaylistDTO) => void;
-	onDelete: (playlist: PlaylistDTO) => void;
+	playlist: TPlaylistWithFavorite;
+	onPlay: (playlist: TPlaylistWithFavorite) => void;
+	onEdit: (playlist: TPlaylistWithFavorite) => void;
+	onDelete: (playlist: TPlaylistWithFavorite) => void;
+	onToggleFavorite: (playlist: TPlaylistWithFavorite) => void;
 };
 
-export function PlaylistCard({ playlist, onPlay, onEdit, onDelete }: TPlaylistCardProps) {
+export function PlaylistCard({ playlist, onPlay, onEdit, onDelete, onToggleFavorite }: TPlaylistCardProps) {
 	const [menuOpen, setMenuOpen] = useState(false);
 	return (
 		<Card className="overflow-hidden">
@@ -49,54 +50,68 @@ export function PlaylistCard({ playlist, onPlay, onEdit, onDelete }: TPlaylistCa
 						<CardTitle className="text-xl">{playlist.name}</CardTitle>
 					</div>
 
-					<DropdownMenu
-						open={menuOpen}
-						onOpenChange={setMenuOpen}
-					>
-						<DropdownMenuTrigger asChild>
-							<Button
-								variant="ghost"
-								size="icon"
-							>
-								<MoreHorizontal className="h-5 w-5" />
-							</Button>
-						</DropdownMenuTrigger>
-						<DropdownMenuContent align="end">
-							<DropdownMenuItem
-								onClick={() => {
-									setMenuOpen(false);
-									onPlay(playlist);
-								}}
-							>
-								<PlayCircle className="mr-2 h-4 w-4" />
-								Play
-							</DropdownMenuItem>
-
-							{playlist.isOwnedByUser && (
-								<>
-									<DropdownMenuItem
-										onClick={() => {
-											setMenuOpen(false);
-											onEdit(playlist);
-										}}
-									>
-										<PenLine className="mr-2 h-4 w-4" />
-										Edit
-									</DropdownMenuItem>
-									<DropdownMenuItem
-										className="text-destructive"
-										onClick={() => {
-											setMenuOpen(false);
-											onDelete(playlist);
-										}}
-									>
-										<Trash2 className="mr-2 h-4 w-4 text-destructive" />
-										Delete
-									</DropdownMenuItem>
-								</>
+					<div className="flex flex-row items-center gap-0.5">
+						<Button
+							variant="ghost"
+							size="icon"
+							onClick={() => onToggleFavorite(playlist)}
+						>
+							{playlist.isFavorite ? (
+								<Heart className="h-5 w-5 fill-red-500 text-red-500" />
+							) : (
+								<Heart className="h-5 w-5 text-muted-foreground" />
 							)}
-						</DropdownMenuContent>
-					</DropdownMenu>
+						</Button>
+
+						<DropdownMenu
+							open={menuOpen}
+							onOpenChange={setMenuOpen}
+						>
+							<DropdownMenuTrigger asChild>
+								<Button
+									variant="ghost"
+									size="icon"
+								>
+									<MoreHorizontal className="h-5 w-5" />
+								</Button>
+							</DropdownMenuTrigger>
+							<DropdownMenuContent align="end">
+								<DropdownMenuItem
+									onClick={() => {
+										setMenuOpen(false);
+										onPlay(playlist);
+									}}
+								>
+									<PlayCircle className="mr-2 h-4 w-4" />
+									Play
+								</DropdownMenuItem>
+
+								{playlist.isOwnedByUser && (
+									<>
+										<DropdownMenuItem
+											onClick={() => {
+												setMenuOpen(false);
+												onEdit(playlist);
+											}}
+										>
+											<PenLine className="mr-2 h-4 w-4" />
+											Edit
+										</DropdownMenuItem>
+										<DropdownMenuItem
+											className="text-destructive"
+											onClick={() => {
+												setMenuOpen(false);
+												onDelete(playlist);
+											}}
+										>
+											<Trash2 className="mr-2 h-4 w-4 text-destructive" />
+											Delete
+										</DropdownMenuItem>
+									</>
+								)}
+							</DropdownMenuContent>
+						</DropdownMenu>
+					</div>
 				</div>
 			</CardHeader>
 

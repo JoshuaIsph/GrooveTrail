@@ -2,6 +2,7 @@
 
 import {
 	ClusterControllerApi,
+	FavoritePlaylistControllerApi,
 	NetControllerApi,
 	PlaybackControllerApi,
 	PlaylistControllerApi,
@@ -15,19 +16,26 @@ import Fuse from 'fuse.js';
 import { Plus } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
-import { Button, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
+import { Button, Checkbox, Input, Label, Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../ui';
 import { NetClusterSelectionDialog, TSelection } from './NetClusterSelectionDialog';
 import { PlaylistCard } from './PlaylistCard';
 import PlaylistDeleteDialog from './PlaylistDeleteDialog';
 import { PlaylistDialog } from './PlaylistDialog'; // <-- unified dialog import
+import { TPlaylistWithFavorite } from './PlaylistsPage';
 
 type TPlaylistGridProps = {
-	playlists: PlaylistDTO[];
+	playlists: TPlaylistWithFavorite[];
 	playlistControllerApi: PlaylistControllerApi;
-	setPlaylists: (playlists: PlaylistDTO[]) => void;
+	favoriteControllerApi: FavoritePlaylistControllerApi;
+	setPlaylists: (playlists: TPlaylistWithFavorite[]) => void;
 };
 
-export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }: TPlaylistGridProps) {
+export function PlaylistGrid({
+	playlists,
+	playlistControllerApi,
+	favoriteControllerApi,
+	setPlaylists,
+}: TPlaylistGridProps) {
 	const playbackApi = useMemo(() => new PlaybackControllerApi(), []);
 	const netApi = useMemo(() => new NetControllerApi(), []);
 	const clusterApi = useMemo(() => new ClusterControllerApi(), []);
@@ -45,6 +53,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 	const [searchTerm, setSearchTerm] = useState('');
 	const [statusFilter, setStatusFilter] = useState<PlaylistDTOStateEnum | 'all'>('all');
 	const [sortKey, setSortKey] = useState<'created' | 'duration'>('created');
+	const [showOnlyFavorites, setShowOnlyFavorites] = useState(false);
 
 	useEffect(() => {
 		async function loadAll() {
@@ -65,7 +74,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 		let result = playlists;
 
 		if (searchTerm.trim()) {
-			const fuse = new Fuse(playlists, {
+			const fuse = new Fuse(result, {
 				keys: ['name', 'description'],
 				threshold: 0.4,
 			});
@@ -76,7 +85,16 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 			result = result.filter((pl) => pl.state === statusFilter);
 		}
 
+		if (showOnlyFavorites) {
+			result = result.filter((pl) => pl.isFavorite);
+		}
+
 		result = result.sort((a, b) => {
+			const aFav = a.isFavorite ? 0 : 1;
+			const bFav = b.isFavorite ? 0 : 1;
+
+			if (aFav !== bFav) return aFav - bFav;
+
 			if (sortKey === 'created') {
 				return (b.id ?? 0) - (a.id ?? 0);
 			} else {
@@ -87,7 +105,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 		});
 
 		return result;
-	}, [playlists, searchTerm, statusFilter, sortKey]);
+	}, [playlists, searchTerm, statusFilter, sortKey, showOnlyFavorites]);
 
 	const handleCloseAll = () => {
 		setSelectedPlaylist(null);
@@ -151,7 +169,15 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 				},
 			});
 
-			const updatedPlaylists = playlists.map((p) => (p.id === updated.id ? { ...res.data, songs: updated.songs } : p));
+			const updatedPlaylists = playlists.map((p) =>
+				p.id === updated.id
+					? {
+							...res.data,
+							songs: updated.songs,
+							isFavorite: p.isFavorite,
+						}
+					: p
+			);
 			setPlaylists(updatedPlaylists);
 		} catch (e) {
 			console.error('Error editing playlist', e);
@@ -172,7 +198,14 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 				songIdListDTO: { songIds },
 			});
 
-			setPlaylists([...playlists, { ...playlist, songs: songsRes.data.songs }]);
+			setPlaylists([
+				...playlists,
+				{
+					...playlist,
+					songs: songsRes.data.songs,
+					isFavorite: false,
+				},
+			]);
 		} catch (e) {
 			console.error('Error creating playlist', e);
 			toast.error('Failed to create playlist');
@@ -194,6 +227,26 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 			toast.error('Error deleting playlist');
 		} finally {
 			handleCloseAll();
+		}
+	};
+
+	const handleFavoriteToggle = async (playlist: TPlaylistWithFavorite) => {
+		if (!playlist.id) return;
+		try {
+			const isFavorite = playlist.isFavorite;
+
+			if (isFavorite) {
+				await favoriteControllerApi.removeFavorite({ playlistId: playlist.id });
+				toast.success('Removed from favorites');
+			} else {
+				await favoriteControllerApi.addFavorite({ playlistId: playlist.id });
+				toast.success('Added to favorites');
+			}
+
+			setPlaylists(playlists.map((p) => (p.id === playlist.id ? { ...p, isFavorite: !isFavorite } : p)));
+		} catch (e) {
+			console.error('Error updating favorites', e);
+			toast.error('Failed to update favorites');
 		}
 	};
 
@@ -258,10 +311,19 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 					</div>
 				</div>
 
-				<div className="flex justify-start">
+				<div className="flex items-center justify-between">
 					<Button onClick={() => setShowCreateDialog(true)}>
 						<Plus /> Add Playlist
 					</Button>
+
+					<div className="flex items-end gap-2 pt-5">
+						<Checkbox
+							id="only-favorites"
+							checked={showOnlyFavorites}
+							onCheckedChange={(checked) => setShowOnlyFavorites(!!checked)}
+						/>
+						<Label htmlFor="only-favorites">Only Favorites</Label>
+					</div>
 				</div>
 			</div>
 
@@ -278,6 +340,7 @@ export function PlaylistGrid({ playlists, playlistControllerApi, setPlaylists }:
 							onPlay={handlePlayClick}
 							onEdit={handleEditClick}
 							onDelete={handleDeleteClick}
+							onToggleFavorite={() => void handleFavoriteToggle(pl)}
 						/>
 					))}
 				</div>
