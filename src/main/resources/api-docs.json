@@ -688,6 +688,69 @@
         }
       }
     },
+    "/api/playlists/{id}/songs": {
+      "put": {
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Update songs of a playlist",
+        "description": "Update songs of an existing playlist.",
+        "operationId": "updatePlaylistSongs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SongIdListDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Playlist updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Playlist not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/nets/{id}": {
       "get": {
         "tags": [
@@ -2241,8 +2304,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2251,8 +2314,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2693,8 +2756,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2703,8 +2766,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2766,8 +2829,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2776,8 +2839,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -4168,13 +4231,21 @@
           "path": {
             "type": "string"
           },
-          "playlistId": {
-            "type": "integer",
-            "format": "int64"
-          },
           "userId": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "SongIdListDTO": {
+        "type": "object",
+        "properties": {
+          "songIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         }
       },
