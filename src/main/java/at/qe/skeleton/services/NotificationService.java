@@ -81,6 +81,15 @@ public class NotificationService {
             Long targetId,
             Collection<Userx> recipients
     ) {
+        runAfterCommit(() -> sendPlaybackStateAfterCommit(playbackActionType, playType, targetId, recipients));
+    }
+
+    public void sendPlaybackStateAfterCommit(
+            PlaybackActionType playbackActionType,
+            PlayType playType,
+            Long targetId,
+            Collection<Userx> recipients
+    ) {
         if (recipients == null || recipients.isEmpty()) {
             return;
         }
@@ -104,6 +113,24 @@ public class NotificationService {
      * @param refetchActionType the action
      */
     public void sendNotification(
+            String content,
+            Collection<Userx> recipients,
+            RefetchEntityType refetchEntityType,
+            Long refetchEntityId,
+            RefetchActionType refetchActionType
+    ) {
+        runAfterCommit(() -> sendNotificationAfterCommit(content, recipients, refetchEntityType, refetchEntityId, refetchActionType));
+    }
+
+    /**
+     * send notifications to multiple recipients via sse
+     * @param content the actual message content
+     * @param recipients the recipients to send the notification to
+     * @param refetchEntityType the entity type for the frontend to know what to refetch
+     * @param refetchEntityId the entity id for the frontend to know which entity to refetch
+     * @param refetchActionType the action
+     */
+    public void sendNotificationAfterCommit(
             String content,
             Collection<Userx> recipients,
             RefetchEntityType refetchEntityType,
