@@ -58,6 +58,18 @@ public class UserxService implements UserDetailsService {
   }
 
   /**
+   * Get a single user identified by its id.
+   *
+   * @param id the id of the user
+   * @return the user with the id
+   */
+  @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+  public Userx getUser(Long id) {
+    return userRepository.findById(id)
+            .orElseThrow(() -> new UsernameNotFoundException("User not found with id: " + id));
+  }
+
+  /**
    * Saves the user. This method will also set {@link Userx#createDate} for new entities or
    * {@link Userx#updateDate} for updated entities. The user requesting this operation will also be
    * stored as {@link Userx#createDate} or {@link Userx#updateUser} respectively.
