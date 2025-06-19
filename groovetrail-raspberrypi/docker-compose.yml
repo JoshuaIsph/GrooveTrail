@@ -16,6 +16,7 @@ services:
       - LOG_TO_FILE=${LOG_TO_FILE}
     networks:
       - music-network
+    restart: unless-stopped
 
   api:
     build: ./src/api
@@ -43,6 +44,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   playback:
     container_name: music_player
@@ -62,6 +64,7 @@ services:
       - /dev/snd
     networks:
       - music-network
+    restart: unless-stopped
 
   postgres-db:
     image: postgres:15-alpine
@@ -85,6 +88,7 @@ services:
       interval: 5s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
   init-db:
     build: ./src/init-db
@@ -105,6 +109,7 @@ services:
       - ./conf:/app/conf
       - logs:/var/log/groovetrail
       - ./media/music:/app/music
+    restart: unless-stopped
     
     #ports:
     #  - "5001:5001"  # Optional but useful for testing
@@ -124,6 +129,7 @@ services:
       - music-network
     ports:
       - "6000:6000"
+    restart: unless-stopped
 
   logrotate:
     build: ./logrotate
@@ -135,6 +141,7 @@ services:
     environment:
       - TZ=Europe/Vienna
       - LOG_TO_FILE=${LOG_TO_FILE}
+    restart: unless-stopped
 
 volumes:
   logs:
