@@ -1,8 +1,7 @@
 services:
   backend:
     environment:
-      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/groovetrail
-      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
+      - SPRING_PROFILES_ACTIVE=prod
     container_name: groovetrail_backend
     build:
       context: .
