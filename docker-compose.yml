@@ -1,5 +1,7 @@
 services:
   backend:
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/groovetrail
     container_name: groovetrail_backend
     build:
       context: .
