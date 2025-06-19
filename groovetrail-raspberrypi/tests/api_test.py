@@ -93,7 +93,7 @@ def test_play_in_cluster_failure(mock_get, mock_token, mock_post):
 
     response = client.post("/play_in_cluster")
     assert response.status_code == 500
-    assert response.json() == {"detail": "Interner Fehler beim Starten des Cluster-Modus"}
+    assert response.json() == {'detail': 'Internal error starting cluster mode'}
 
 # ---------------------
 # Test /stop
@@ -542,7 +542,7 @@ def test_returns_error_when_service_fails_to_fetch_song_name(mock_get):
     response = get_current_song_name()
 
     assert response.status_code == 500
-    assert json.loads(response.body) == {"error": "Fehler beim Abrufen des aktuellen Songtitels"}
+    assert json.loads(response.body) == {'error': 'Error retrieving the current song name'}
 
 
 @patch("api_manager.requests.get")
@@ -804,7 +804,7 @@ def test_toggle_night_mode_token_missing(mock_get_token, mock_get_db_connection)
     mock_get_token.return_value = None
     response = client.get("/toggle-night-mode?room_id=room1")
     assert response.status_code == 401
-    assert response.json() == {"detail": "Token konnte nicht abgerufen werden"}
+    assert response.json() == {'detail': 'Token could not be retrieved'}
 
 
 @patch("api_manager.get_db_connection")
@@ -980,7 +980,7 @@ def test_play_motion_detection_returns_500_on_exception(mock_get, mock_get_db_co
     mock_get.side_effect = Exception("API error")
     response = client.get("/play_motion_detected")
     assert response.status_code == 500
-    assert response.json() == {"detail": "Interner Fehler"}
+    assert response.json() == {"detail": "Internal error"}
 
 @patch("api_manager.get_db_connection")
 @patch("api_manager.token_manager.get_token")
