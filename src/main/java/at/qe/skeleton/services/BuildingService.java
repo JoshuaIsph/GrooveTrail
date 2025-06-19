@@ -125,7 +125,7 @@ public class BuildingService {
      * @param room the new room to create
      * @return the updated building
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     public Building addNewRoomToBuilding(Long buildingId, Room room) {
         Building building = getBuilding(buildingId);
         room.setBuilding(building);
@@ -151,7 +151,7 @@ public class BuildingService {
      * @param roomId the room id to delete
      * @return the updated building
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     public Building removeRoomFromBuilding(Long buildingId, Long roomId) {
         Building building = getBuilding(buildingId);
         Room room = roomService.getRoom(roomId);

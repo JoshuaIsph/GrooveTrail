@@ -105,7 +105,7 @@ public class BuildingController {
         return ResponseEntity.status(HttpStatus.CREATED).body(buildingMapper.mapTo(building));
     }
 
-    @Operation(summary = "Add existing room to building", description = "Add existing room to building.")
+    @Operation(summary = "Add new room to building", description = "Add new room to building.")
     @ApiResponse(responseCode = "201", description = "Room added to building.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")
     @PostMapping("/{id}/rooms")
