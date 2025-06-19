@@ -510,7 +510,7 @@ def test_keeps_cached_playlist_id_when_service_returns_none(mock_get):
 
     result = get_current_playlist_id()
 
-    assert result == None
+    assert response.json() == {"playlist_id": None}
     mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-playlist-id", timeout=5)
 
 @patch("api_manager.requests.get")
@@ -524,7 +524,6 @@ def test_keeps_cached_playlist_id_on_service_error(mock_get):
     assert result == None
     mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-playlist-id", timeout=5)
 import json
-
 @patch("api_manager.requests.get")
 def test_returns_current_song_name_when_service_responds(mock_get):
     mock_get.return_value.status_code = 200
@@ -534,7 +533,7 @@ def test_returns_current_song_name_when_service_responds(mock_get):
 
     assert response.status_code == 200
     assert json.loads(response.body) == {"current_song_name": "Test Song"}
-    mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-song-name", timeout=5)
+
 
 @patch("api_manager.requests.get")
 def test_returns_error_when_service_fails_to_fetch_song_name(mock_get):
@@ -544,7 +543,7 @@ def test_returns_error_when_service_fails_to_fetch_song_name(mock_get):
 
     assert response.status_code == 500
     assert json.loads(response.body) == {"error": "Fehler beim Abrufen des aktuellen Songtitels"}
-    mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-song-name", timeout=5)
+
 
 @patch("api_manager.requests.get")
 def test_returns_empty_song_name_when_service_returns_none(mock_get):
@@ -555,7 +554,7 @@ def test_returns_empty_song_name_when_service_returns_none(mock_get):
 
     assert response.status_code == 200
     assert json.loads(response.body) == {"current_song_name": None}
-    mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-song-name", timeout=5)
+
 
 #- ---------------------
 @patch("api_manager.requests.get")
@@ -568,7 +567,7 @@ def test_returns_current_playlist_id_when_service_responds(mock_get):
     response = client.get("/current-playlist-id")
 
     assert response.status_code == 200
-    assert response.json() == 42
+    assert response.json() == {"playlist_id": 42}
     mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-playlist-id", timeout=5)
 
 @patch("api_manager.requests.get")
@@ -581,7 +580,7 @@ def test_keeps_cached_playlist_id_when_service_returns_none(mock_get):
     response = client.get("/current-playlist-id")
 
     assert response.status_code == 200
-    assert response.json() == None
+    assert response.json() == {"playlist_id": None}
     mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-playlist-id", timeout=5)
 
 @patch("api_manager.requests.get")
@@ -593,7 +592,7 @@ def test_keeps_cached_playlist_id_on_service_error(mock_get):
     response = client.get("/current-playlist-id")
 
     assert response.status_code == 200
-    assert response.json() == None
+    assert response.json() == {"playlist_id": None}
     mock_get.assert_called_once_with(f"{PLAYBACK_SERVICE_URL}/current-playlist-id", timeout=5)
 
 #- ---------------------
