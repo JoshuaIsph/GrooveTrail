@@ -121,10 +121,6 @@ public class ClusterControllerUnitTest {
 
                 raspberryIds = Set.of(101L, 102L);
 
-                // Use the actual constructor format for your DTO
-                baseClusterDTO = new ClusterDTO(1L, "Base Cluster", 10L, playlistDTO, null, raspberryIds,
-                                baseConfigDTO, false);
-
                 // Use the actual constructor format for your CreateDTO
                 baseClusterCreateDTO = new ClusterCreateDTO("Base Cluster", 10L, 20L);
 
@@ -151,9 +147,6 @@ public class ClusterControllerUnitTest {
                                 null, // nightEndTime
                                 new ArrayList<>() // assignedTimedPlaybacks
                 );
-
-                ecoClusterDTO = new ClusterDTO(2L, "Eco Cluster", 10L, playlistDTO, null, raspberryIds,
-                                ecoConfigDTO, false);
 
                 // For eco create DTO - set proper constructor
                 ecoClusterCreateDTO = new ClusterCreateDTO("Eco Cluster", 10L, 20L);
@@ -207,11 +200,20 @@ public class ClusterControllerUnitTest {
                                 timedPlaybackDTOs // assignedTimedPlaybacks
                 );
 
-                // These DTOs need to match the structure expected by the controller
-                timedClusterDTO = new ClusterDTO(3L, "Timed Cluster", 10L, playlistDTO, null, raspberryIds,
-                                timedConfigDTO, false);
-
                 timedClusterCreateDTO = new ClusterCreateDTO("Timed Cluster", 10L, 20L);
+
+                // Initialize the DTOs with proper values
+                baseClusterDTO = new ClusterDTO(
+                                1L, "Base Cluster", 10L, playlistDTO, null, raspberryIds,
+                                baseConfigDTO, false, null, null, null);
+
+                ecoClusterDTO = new ClusterDTO(
+                                2L, "Eco Cluster", 10L, playlistDTO, null, raspberryIds,
+                                ecoConfigDTO, false, null, null, null);
+
+                timedClusterDTO = new ClusterDTO(
+                                3L, "Timed Cluster", 10L, playlistDTO, null, raspberryIds,
+                                timedConfigDTO, false, null, null, null);
         }
 
         @Test
@@ -587,7 +589,7 @@ public class ClusterControllerUnitTest {
                 // Mock the exception that would be thrown when raspberryIds is missing
                 Mockito.when(clusterService.splitCluster(
                                 eq(1L), eq("Split Cluster"), eq(null), eq(true), eq(null)))
-                        .thenThrow(new InvalidEntityException("Required parameter raspberryIds is missing"));
+                                .thenThrow(new InvalidEntityException("Required parameter raspberryIds is missing"));
 
                 // Send the request with sourceClusterId and useSourcePlaylist parameters
                 // but intentionally omit the raspberryIds parameter to test validation
@@ -598,9 +600,8 @@ public class ClusterControllerUnitTest {
                                 // No raspberryIds parameter
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(createDTO)))
-                        .andExpect(status().isBadRequest());
+                                .andExpect(status().isBadRequest());
         }
-
 
         @Test
         @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
@@ -617,8 +618,8 @@ public class ClusterControllerUnitTest {
                 Mockito.when(clusterService.splitCluster(
                                 eq(sourceClusterId), eq(newClusterName), eq(raspberryIds), eq(useSourcePlaylist),
                                 eq(null)))
-                        .thenThrow(new InvalidEntityException(
-                                "Playlist ID must be provided when not using source playlist"));
+                                .thenThrow(new InvalidEntityException(
+                                                "Playlist ID must be provided when not using source playlist"));
 
                 mockMvc.perform(MockMvcRequestBuilders.post("/api/clusters/split")
                                 .with(SecurityMockMvcRequestPostProcessors.csrf())
@@ -627,7 +628,7 @@ public class ClusterControllerUnitTest {
                                 .param("raspberryIds", "101") // Convert Set to individual params
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(objectMapper.writeValueAsString(createDTO)))
-                        .andExpect(status().isBadRequest());
+                                .andExpect(status().isBadRequest());
         }
 
         @Test
@@ -638,12 +639,12 @@ public class ClusterControllerUnitTest {
 
                 // Create a new ModeConfig with updated settings
                 ModeConfigDTO updatedModeConfigDTO = new ModeConfigDTO(
-                        45, // timeout
-                        true, // eco mode
-                        true, // night mode
-                        LocalTime.of(22, 0), // night start time
-                        LocalTime.of(6, 0), // night end time
-                        new ArrayList<>() // assignedTimedPlaybacks
+                                45, // timeout
+                                true, // eco mode
+                                true, // night mode
+                                LocalTime.of(22, 0), // night start time
+                                LocalTime.of(6, 0), // night end time
+                                new ArrayList<>() // assignedTimedPlaybacks
                 );
 
                 ModeConfig updatedModeConfig = new ModeConfig();
@@ -657,31 +658,34 @@ public class ClusterControllerUnitTest {
 
                 Mockito.when(modeConfigMapper.mapFrom(any(ModeConfigDTO.class))).thenReturn(updatedModeConfig);
                 Mockito.when(modeConfigService.getModeConfig(eq(modeConfigId))).thenReturn(updatedModeConfig);
-                Mockito.when(clusterService.updateModeConfig(eq(clusterId), eq(updatedModeConfig))).thenReturn(baseCluster);
+                Mockito.when(clusterService.updateModeConfig(eq(clusterId), eq(updatedModeConfig)))
+                                .thenReturn(baseCluster);
                 Mockito.when(clusterMapper.mapTo(baseCluster)).thenReturn(baseClusterDTO);
 
-                // Instead of letting the mock MVC serialize the LocalTime values, create the request body manually
+                // Instead of letting the mock MVC serialize the LocalTime values, create the
+                // request body manually
                 String requestBody = "{"
-                        + "\"timeout\": 45,"
-                        + "\"eco\": true,"
-                        + "\"nightMode\": true,"
-                        + "\"nightStartTime\": \"22:00:00\","
-                        + "\"nightEndTime\": \"06:00:00\","
-                        + "\"assignedTimedPlaybacks\": []"
-                        + "}";
+                                + "\"timeout\": 45,"
+                                + "\"eco\": true,"
+                                + "\"nightMode\": true,"
+                                + "\"nightStartTime\": \"22:00:00\","
+                                + "\"nightEndTime\": \"06:00:00\","
+                                + "\"assignedTimedPlaybacks\": []"
+                                + "}";
 
                 mockMvc.perform(MockMvcRequestBuilders.put("/api/clusters/{clusterId}/mode-config", clusterId)
                                 .with(SecurityMockMvcRequestPostProcessors.csrf())
                                 .contentType(MediaType.APPLICATION_JSON)
                                 .content(requestBody))
-                        .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.id").value(1))
-                        .andExpect(jsonPath("$.name").value("Base Cluster"));
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(1))
+                                .andExpect(jsonPath("$.name").value("Base Cluster"));
 
                 Mockito.verify(modeConfigMapper).mapFrom(any(ModeConfigDTO.class));
                 Mockito.verify(clusterService).updateModeConfig(eq(clusterId), eq(updatedModeConfig));
                 Mockito.verify(clusterMapper).mapTo(baseCluster);
         }
+
         @Test
         @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
         void testEnableEcoMode() throws Exception {
@@ -771,7 +775,7 @@ public class ClusterControllerUnitTest {
 
                 ClusterDTO nightModeClusterDTO = new ClusterDTO(4L, "Night Mode Cluster",
                                 baseClusterDTO.netId(), baseClusterDTO.defaultPlaylist(), null, raspberryIds,
-                                nightModeConfigDTO, false);
+                                nightModeConfigDTO, false, null, null, null);
 
                 Mockito.when(clusterService.getCluster(clusterId)).thenReturn(baseCluster);
                 Mockito.when(clusterService.updateModeConfig(eq(clusterId), any(ModeConfig.class)))
@@ -844,16 +848,16 @@ public class ClusterControllerUnitTest {
 
                 mockMvc.perform(MockMvcRequestBuilders
                                 .delete("/api/clusters/{clusterId}/timedPlaybacks/{timedPlaybackId}",
-                                        clusterId, timedPlaybackId)
+                                                clusterId, timedPlaybackId)
                                 .with(SecurityMockMvcRequestPostProcessors.csrf())
                                 .contentType(MediaType.APPLICATION_JSON))
-                        .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.id").value(1))
-                        .andExpect(jsonPath("$.name").value("Base Cluster"));
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(1))
+                                .andExpect(jsonPath("$.name").value("Base Cluster"));
 
                 // Use the TimedPlayback object in the verification
                 Mockito.verify(modeConfigService).unassignTimedPlayback(baseCluster.getModeConfig().getId(),
-                        timedPlayback);
+                                timedPlayback);
         }
 
         // Also fix the testAssignTimedPlaybackToCluster method the same way
@@ -876,16 +880,16 @@ public class ClusterControllerUnitTest {
 
                 mockMvc.perform(MockMvcRequestBuilders
                                 .post("/api/clusters/{clusterId}/timedPlaybacks/{timedPlaybackId}",
-                                        clusterId, timedPlaybackId)
+                                                clusterId, timedPlaybackId)
                                 .with(SecurityMockMvcRequestPostProcessors.csrf())
                                 .contentType(MediaType.APPLICATION_JSON))
-                        .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.id").value(1))
-                        .andExpect(jsonPath("$.name").value("Base Cluster"));
+                                .andExpect(status().isOk())
+                                .andExpect(jsonPath("$.id").value(1))
+                                .andExpect(jsonPath("$.name").value("Base Cluster"));
 
                 // Use the TimedPlayback object in the verification
                 Mockito.verify(modeConfigService).assignTimedPlayback(baseCluster.getModeConfig().getId(),
-                        timedPlayback);
+                                timedPlayback);
         }
 
         @Test
