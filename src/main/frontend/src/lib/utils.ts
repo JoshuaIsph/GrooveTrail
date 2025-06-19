@@ -36,3 +36,10 @@ export const stateColorMap: Record<PlaylistDTOStateEnum, string> = {
 	PRIVATE: 'bg-yellow-500',
 	PUBLIC: 'bg-green-500',
 };
+
+export function formatDuration(seconds?: number) {
+	if (seconds == null || isNaN(seconds)) return '--:--';
+	const minutes = Math.floor(seconds / 60);
+	const secs = Math.floor(seconds % 60);
+	return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
+}

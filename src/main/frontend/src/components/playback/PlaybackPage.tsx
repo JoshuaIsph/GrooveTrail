@@ -37,6 +37,7 @@ import { toast } from 'sonner';
 import { ClusterDialog } from '../cluster/ClusterDialog';
 import { ModeConfigSummary } from '../modeConfig/ModeConfigSummary';
 import { NetDialog } from '../net';
+import { PlaybackStatus } from './PlaybackStatus';
 
 type TStartContext = {
 	target: 'net' | 'cluster';
@@ -253,6 +254,20 @@ export function PlaybackPage() {
 									<div className="">
 										<div className="text-sm font-medium">Now Playing</div>
 										<div className="text-lg">{net.currentPlaylist?.name ?? 'Nothing'}</div>
+										{net.currentPlaylist?.songs &&
+											net.currentSongId &&
+											(() => {
+												const currentSong = net.currentPlaylist.songs.find((s) => s.id === net.currentSongId);
+												if (!currentSong) return null;
+												return (
+													<PlaybackStatus
+														song={currentSong}
+														startTimeStamp={net.startTimeStamp}
+														stopTimeStamp={net.stopTimeStamp}
+														isPlaying={net.isPlaying}
+													/>
+												);
+											})()}
 									</div>
 
 									<div>
@@ -338,6 +353,22 @@ export function PlaybackPage() {
 															<div className="">
 																<div className="text-sm font-medium">Now Playing</div>
 																<div className="text-lg">{cluster.currentPlaylist?.name ?? 'Nothing'}</div>
+																{cluster.currentPlaylist?.songs &&
+																	cluster.currentSongId &&
+																	(() => {
+																		const currentSong = cluster.currentPlaylist.songs.find(
+																			(s) => s.id === cluster.currentSongId
+																		);
+																		if (!currentSong) return null;
+																		return (
+																			<PlaybackStatus
+																				song={currentSong}
+																				startTimeStamp={cluster.startTimeStamp}
+																				stopTimeStamp={cluster.stopTimeStamp}
+																				isPlaying={cluster.isPlaying}
+																			/>
+																		);
+																	})()}
 															</div>
 
 															<div>
