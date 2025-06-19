@@ -9,6 +9,7 @@ import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 
@@ -50,7 +51,35 @@ public class ClusterPlaybackStrategy implements PlaybackStrategy {
     public void updateCurrentPlaylist(Long clusterId, Long playlistId) {
         clusterService.updateCurrentPlaylist(clusterId, playlistService.getPlaylist(playlistId));
     }
-    
+
+    @Override
+    public void updateCurrentSongId(Long clusterId, Long songId) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        cluster.setCurrentSongId(songId);
+        clusterService.saveCluster(cluster);
+    }
+
+    @Override
+    public void updateStartTimeStamp(Long clusterId, LocalDateTime timeStamp) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        cluster.setStartTimeStamp(timeStamp);
+        clusterService.saveCluster(cluster);
+    }
+
+    @Override
+    public Long getCurrentSongId(Long clusterId) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        return cluster.getCurrentSongId();
+    }
+
+    @Override
+    public void updateStopTimeStamp(Long clusterId, LocalDateTime timeStamp) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        cluster.setStopTimeStamp(timeStamp);
+        clusterService.saveCluster(cluster);
+    }
+
+
     @Override
     public String getDescription() {
         return "Cluster";

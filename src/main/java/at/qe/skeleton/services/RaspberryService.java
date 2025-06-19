@@ -5,12 +5,15 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -189,4 +192,22 @@ public class RaspberryService {
 			throw new InvalidEntityException(message);
 		}
 	}
+
+	public Long getCurrentSongId(Long raspberryId) {
+		String url = "http://" + getRaspberry(raspberryId).getAddress() + ":8000/current-song";
+
+		try {
+
+			ResponseEntity<Map> response = restTemplate.getForEntity(url, Map.class);
+			Map body = response.getBody();
+			if (body != null && body.get("current_song_id") != null) {
+				return Long.valueOf(body.get("current_song_id").toString());
+			}
+			throw new EntityNotFoundException("No current song found for Raspberry with ID " + raspberryId);
+		} catch (RestClientException e) {
+			throw new RaspberryNotReachableException(
+					"Raspberry with ID " + raspberryId + " is not reachable or does not respond as expected: " + e.getMessage());
+		}
+	}
+
 }

@@ -7,6 +7,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.HashMap;
@@ -57,6 +59,8 @@ public class PlaybackService {
         //set the playing state to false
         strategy.setPlayingState(id, false);
 
+        strategy.updateStopTimeStamp(id, LocalDateTime.now());
+
         notificationService.sendPlaybackState(
                 PlaybackActionType.STOP,
                 playType,
@@ -92,6 +96,13 @@ public class PlaybackService {
         //update the current playlist
         strategy.updateCurrentPlaylist(id, playlistId);
 
+        //takes the ID of the cluster or net and the corresponding songId and updates it
+        strategy.updateCurrentSongId(id, raspberryService.getCurrentSongId(raspberries.getFirst().getId()));
+
+        //sets the timestamp for the start of the playback
+        strategy.updateStartTimeStamp(id, LocalDateTime.now());
+
+
         notificationService.sendPlaybackState(
                 PlaybackActionType.START,
                 playType,
@@ -120,6 +131,13 @@ public class PlaybackService {
             // send a request to skip playback
             notificationService.callRaspberry(HttpMethod.POST, url, null);
         }
+
+        //takes the ID of the cluster or net and the corresponding songId and updates it
+        strategy.updateCurrentSongId(id, raspberryService.getCurrentSongId(raspberries.getFirst().getId()));
+
+        //sets the timestamp for the start of the playback
+        strategy.updateStartTimeStamp(id, LocalDateTime.now());
+
 
         notificationService.sendPlaybackState(
                 PlaybackActionType.SKIP,

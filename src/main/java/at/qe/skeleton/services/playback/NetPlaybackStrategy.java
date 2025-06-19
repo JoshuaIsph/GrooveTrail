@@ -11,6 +11,7 @@ import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -69,7 +70,53 @@ public class NetPlaybackStrategy implements PlaybackStrategy {
             clusterService.updateCurrentPlaylist(cluster.getId(), playlistService.getPlaylist(playlistId));
         }
     }
-    
+
+    @Override
+    public void updateCurrentSongId(Long netId, Long songId) {
+        Net net = netService.getNet(netId);
+        net.setCurrentSongId(songId);
+
+        //update the current song ID in every cluster of the net
+        for (Cluster cluster : net.getClusters()) {
+            cluster.setCurrentSongId(songId);
+            clusterService.saveCluster(cluster);
+        }
+        netService.saveNet(net);
+    }
+
+    @Override
+    public void updateStartTimeStamp(Long netId, LocalDateTime timeStamp) {
+        Net net = netService.getNet(netId);
+        net.setStartTimeStamp(timeStamp);
+
+        //update the timestamp in every cluster of the net
+        for (Cluster cluster : net.getClusters()) {
+            cluster.setStartTimeStamp(timeStamp);
+            clusterService.saveCluster(cluster);
+        }
+        netService.saveNet(net);
+    }
+
+    @Override
+    public Long getCurrentSongId(Long netId) {
+        Net net = netService.getNet(netId);
+        return net.getCurrentSongId();
+    }
+
+    @Override
+    public void updateStopTimeStamp(Long netId, LocalDateTime stopTimeStamp) {
+        Net net = netService.getNet(netId);
+        net.setStopTimeStamp(stopTimeStamp);
+
+        //update the stop timestamp in every cluster of the net
+        for (Cluster cluster : net.getClusters()) {
+            cluster.setStopTimeStamp(stopTimeStamp);
+            clusterService.saveCluster(cluster);
+        }
+        netService.saveNet(net);
+    }
+
+
     @Override
     public String getDescription() {
         return "Network";
