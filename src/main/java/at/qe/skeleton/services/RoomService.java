@@ -96,7 +96,7 @@ public class RoomService {
      * @param updated the data to update the room to
      * @return the updated room
      */
-    @PreAuthorize("hasAuthority('NET_ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public Room updateRoom(Long id, Room updated) {
         validateRoom(updated);
         Room existing = getRoom(id);
