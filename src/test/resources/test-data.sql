@@ -80,3 +80,38 @@ VALUES  ('33:ff:a3:12:f4:a1', 1, 1);
 INSERT INTO net_user_roles (net_id, user_id)
 VALUES (1,1000),
        (1, 2000);
+
+-- First, add additional mode configs for our test clusters
+INSERT INTO mode_config (id, eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
+VALUES  
+    (10, 300, '22:00:00', '08:00:00', false, false),
+    (11, 45, '22:00:00', '08:00:00', true, false),
+    (12, 300, '22:00:00', '08:00:00', false, false);
+
+-- Add a timed playback for testing
+INSERT INTO timed_playback (id, name, start_time, end_time, playlist_id, net_id)
+VALUES (10, 'Business Hours', '08:00:00', '17:00:00', 1, 1);
+
+-- Assign timed playback to the timed cluster's mode config
+INSERT INTO mode_config_assigned_timed_playbacks (mode_config_id, assigned_timed_playbacks_id)
+VALUES (12, 10);
+
+-- Add clusters for testing with unique mode_config_id values
+INSERT INTO cluster (id, name, net_id, default_playlist_id, mode_config_id, is_playing)
+VALUES 
+    (10, 'Base Test Cluster', 1, 1, 10, false),
+    (11, 'Eco Test Cluster', 1, 1, 11, false),
+    (12, 'Timed Test Cluster', 1, 1, 12, false);
+
+-- Add more raspberries with different clusters
+INSERT INTO raspberry (id, address, cluster_id)
+VALUES 
+    (10, '10.0.0.10', 10), -- raspberry for Base Test Cluster
+    (11, '10.0.0.11', 11), -- raspberry for Eco Test Cluster
+    (12, '10.0.0.12', 12); -- raspberry for Timed Test Cluster
+
+-- Update the sequence values to avoid conflicts
+ALTER SEQUENCE IF EXISTS cluster_id_seq RESTART WITH 20;
+ALTER SEQUENCE IF EXISTS raspberry_id_seq RESTART WITH 20;
+ALTER SEQUENCE IF EXISTS timed_playback_id_seq RESTART WITH 20;
+ALTER SEQUENCE IF EXISTS mode_config_id_seq RESTART WITH 20;
