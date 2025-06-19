@@ -55,8 +55,7 @@ public class NetPlaybackStrategy implements PlaybackStrategy {
 
         //set the playing state in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
-            cluster.setIsPlaying(isPlaying);
-            clusterService.saveCluster(cluster);
+            clusterService.updateIsPlaying(cluster.getId(), isPlaying);
         }
         netService.saveNet(net);
     }
@@ -68,8 +67,7 @@ public class NetPlaybackStrategy implements PlaybackStrategy {
 
         //update the current playlist in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
-            cluster.setCurrentPlaylist(playlistService.getPlaylist(playlistId));
-            clusterService.saveCluster(cluster);
+            clusterService.updateCurrentPlaylist(cluster.getId(), playlistService.getPlaylist(playlistId));
         }
         netService.saveNet(net);
     }
