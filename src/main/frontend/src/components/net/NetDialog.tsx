@@ -28,9 +28,8 @@ type TNetDialogProps = {
 };
 
 export function NetDialog({ isOpen, onClose, net, createAction, editAction, isLoading = false }: TNetDialogProps) {
-	const { isNetAdmin, isSysAdmin } = useUser();
+	const { isSysAdmin } = useUser();
 	const isNew = !net;
-	const canEditMeta = isNetAdmin() || isSysAdmin();
 
 	const [name, setName] = useState('');
 	const [playlistId, setPlaylistId] = useState<number | undefined>(undefined);
@@ -82,7 +81,7 @@ export function NetDialog({ isOpen, onClose, net, createAction, editAction, isLo
 				</DialogHeader>
 
 				<div className="space-y-4">
-					{canEditMeta && (
+					{isSysAdmin() && (
 						<>
 							<div className="space-y-1">
 								<Label htmlFor="net-name">Net Name</Label>

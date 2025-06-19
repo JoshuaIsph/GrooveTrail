@@ -69,8 +69,10 @@ export function PlaylistDialog({
 
 		try {
 			if (isEditMode && playlist?.id && editAction) {
+				// @ts-expect-error - isFavorite is passed in
+				const { isFavorite, ...playlistData } = playlist;
 				await editAction({
-					...playlist,
+					...playlistData,
 					name,
 					description,
 					state,

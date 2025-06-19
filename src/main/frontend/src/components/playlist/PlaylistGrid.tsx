@@ -161,7 +161,7 @@ export function PlaylistGrid({
 				id: updated.id,
 				playlistDTO: {
 					...updated,
-					songs: undefined, // songs updated separately
+					songs: undefined,
 				},
 			});
 

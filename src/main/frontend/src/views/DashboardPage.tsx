@@ -1,4 +1,5 @@
 import { Header, PlaybackPage, PlaylistPage } from '@/components';
+import TimedPlaybacksPage from '@/components/modeConfig/TimedPlaybacksPage';
 import { NotificationsPage } from '@/components/notifications/NotificationsPage';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUser } from '@/Contexts';
@@ -20,9 +21,10 @@ export function DashboardPage() {
 					defaultValue="playlists"
 					className="w-full"
 				>
-					<TabsList className="mb-8 grid w-full grid-cols-2 md:grid-cols-3">
+					<TabsList className="mb-4 flex w-full flex-row flex-nowrap justify-between">
 						<TabsTrigger value="playlists">Playlists</TabsTrigger>
 						<TabsTrigger value="playback">Playback</TabsTrigger>
+						<TabsTrigger value="timedPlayback">Timed Playbacks</TabsTrigger>
 						<TabsTrigger value="notifications">Notifications</TabsTrigger>
 					</TabsList>
 
@@ -33,6 +35,11 @@ export function DashboardPage() {
 					<TabsContent value="playback">
 						<PlaybackPage />
 					</TabsContent>
+
+					<TabsContent value="timedPlayback">
+						<TimedPlaybacksPage />
+					</TabsContent>
+
 					<TabsContent value="notifications">
 						<NotificationsPage />
 					</TabsContent>

@@ -592,20 +592,20 @@ export function NetDetailsPage() {
 								onSplitCluster={handleSplitCluster}
 							/>
 						</TabsContent>
-
-						<TabsContent
-							value="timedPlaybacks"
-							className="space-y-4"
-						>
-							<TimedPlaybacksList
-								timedPlaybacks={timedPlaybacks}
-								onAddTimedPlayback={handleAddTimedPlayback}
-								onUpdateTimedPlayback={handleUpdateTimedPlayback}
-								onDeleteTimedPlayback={handleDeleteTimedPlayback}
-							/>
-						</TabsContent>
 					</>
 				)}
+
+				<TabsContent
+					value="timedPlaybacks"
+					className="space-y-4"
+				>
+					<TimedPlaybacksList
+						timedPlaybacks={timedPlaybacks}
+						onAddTimedPlayback={handleAddTimedPlayback}
+						onUpdateTimedPlayback={handleUpdateTimedPlayback}
+						onDeleteTimedPlayback={handleDeleteTimedPlayback}
+					/>
+				</TabsContent>
 
 				<TabsContent
 					value="members"
