@@ -1,18 +1,17 @@
-# build jar
+# Build WAR file
 FROM maven:3.9-eclipse-temurin-21 AS builder
 WORKDIR /build
 COPY pom.xml .
 COPY src ./src
-RUN mvn clean package -DskipTests
+RUN mvn clean package -DskipTests && ls -lh target/
 
-# run app
-FROM eclipse-temurin:17-jdk-jammy
-WORKDIR /app
-COPY --from=builder /build/target/*.jar app.jar
+# Runtime using Tomcat
+FROM tomcat:10.1-jdk21-temurin
+
+# Optional: Entferne Default-Apps (ROOT, docs, etc.)
+RUN rm -rf /usr/local/tomcat/webapps/*
+
+# Copy WAR into Tomcat webapps (will be deployed automatically)
+COPY --from=builder /build/target/*.war /usr/local/tomcat/webapps/ROOT.war
 
 EXPOSE 8080
-
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD curl -f http://localhost:8080/actuator/health || exit 1
-
-ENTRYPOINT ["java", "-jar", "app.jar"]
