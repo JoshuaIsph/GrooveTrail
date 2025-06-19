@@ -20,7 +20,7 @@ import { Button, Checkbox, Input, Label, Select, SelectContent, SelectItem, Sele
 import { NetClusterSelectionDialog, TSelection } from './NetClusterSelectionDialog';
 import { PlaylistCard } from './PlaylistCard';
 import PlaylistDeleteDialog from './PlaylistDeleteDialog';
-import { PlaylistDialog } from './PlaylistDialog'; // <-- unified dialog import
+import { PlaylistDialog } from './PlaylistDialog';
 import { TPlaylistWithFavorite } from './PlaylistsPage';
 
 type TPlaylistGridProps = {
@@ -60,8 +60,11 @@ export function PlaylistGrid({
 			try {
 				const netsRes = await netApi.getAllNets();
 				setNets(netsRes.data);
-				const clustersRes = await clusterApi.getAllClusters();
-				setClusters(clustersRes.data);
+
+				const clusterPromises = netsRes.data.map((net) => clusterApi.getClustersByNet({ netId: net.id! }));
+				const clustersResults = await Promise.all(clusterPromises);
+				const allClusters = clustersResults.flatMap((res) => res.data);
+				setClusters(allClusters);
 			} catch (e) {
 				console.error('Error loading nets/clusters', e);
 				toast.error('Error loading nets and clusters');
