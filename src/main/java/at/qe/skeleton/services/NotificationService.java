@@ -1,7 +1,9 @@
 package at.qe.skeleton.services;
 
+import at.qe.skeleton.dtos.sse.PlaybackStateDTO;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
+import at.qe.skeleton.mappers.NotificationMapper;
 import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.NotificationRepository;
 import org.slf4j.Logger;
@@ -31,13 +33,15 @@ public class NotificationService {
     private final NotificationRepository notificationRepository;
     private final SseService sseService;
     private final UserxService userxService;
+    private final NotificationMapper notificationMapper;
 
     @Autowired
-    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, SseService sseService, UserxService userxService) {
+    public NotificationService(RestTemplate restTemplate, NotificationRepository notificationRepository, SseService sseService, UserxService userxService, NotificationMapper notificationMapper) {
         this.restTemplate = restTemplate;
         this.notificationRepository = notificationRepository;
         this.sseService = sseService;
         this.userxService = userxService;
+        this.notificationMapper = notificationMapper;
     }
 
     /**
@@ -72,6 +76,35 @@ public class NotificationService {
     }
 
     /**
+     * Send playback state via sse
+     * @param playbackActionType START|STOP|SKIP
+     * @param playType NET|CLUSTER
+     * @param targetId id of net or cluster
+     * @param recipients the users that receive the state
+     */
+    public void sendPlaybackState(
+            PlaybackActionType playbackActionType,
+            PlayType playType,
+            Long targetId,
+            Collection<Userx> recipients
+    ) {
+        runAfterCommit(() -> {
+            if (recipients == null || recipients.isEmpty()) {
+                return;
+            }
+            Userx actuator = userxService.getAuthenticatedUser();
+            for (Userx recipient : recipients) {
+                if (!recipient.getId().equals(actuator.getId())) {
+                    sseService.send(
+                            recipient.getUsername(),
+                            SSEMessageType.PLAYBACK_STATE.toString(),
+                            new PlaybackStateDTO(playbackActionType, playType, targetId));
+                }
+            }
+        });
+    }
+
+    /**
      * send notifications to multiple recipients via sse
      * @param content the actual message content
      * @param recipients the recipients to send the notification to
@@ -79,28 +112,33 @@ public class NotificationService {
      * @param refetchEntityId the entity id for the frontend to know which entity to refetch
      * @param refetchActionType the action
      */
-    public void sendNotifications(
+    public void sendNotification(
             String content,
             Collection<Userx> recipients,
             RefetchEntityType refetchEntityType,
             Long refetchEntityId,
             RefetchActionType refetchActionType
     ) {
-        if (recipients == null || recipients.isEmpty()) {
-            return;
-        }
-        Userx actuator = userxService.getAuthenticatedUser();
-        for (Userx recipient : recipients) {
-            Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
-            if (!notification.getRecipient().getId().equals(actuator.getId())) {
-                boolean success = sseService.send(notification);
-                if (success) {
-                    // if sent successfully to the frontend, the notification is already read through the popup
-                    toggleNotificationReadById(notification.getId());
+            if (recipients == null || recipients.isEmpty()) {
+                return;
+            }
+            Userx actuator = userxService.getAuthenticatedUser();
+            for (Userx recipient : recipients) {
+                if (!recipient.getId().equals(actuator.getId())) {
+                    Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
+                    runAfterCommit(() -> {
+                        boolean success = sseService.send(
+                                recipient.getUsername(),
+                                SSEMessageType.NOTIFICATION.toString(),
+                                notificationMapper.mapTo(notification));
+                        if (success) {
+                            // if sent successfully to the frontend, the notification is already read through the popup
+                            toggleNotificationReadById(notification.getId());
+                        }
+                    });
                 }
             }
         }
-    }
 
     /**
      * build a new notification
@@ -187,40 +225,44 @@ public class NotificationService {
      * @param clusters
      */
     public void notifyPlaylistChange(Long playlistId, String endpoint, List<Cluster> clusters) {
-        runAfterCommit(() -> notifyPlaylistChangeAfterCommit(playlistId, endpoint, clusters));
+        runAfterCommit(() -> {
+            if (clusters == null || clusters.isEmpty()) {
+                return;
+            }
+            clusters.stream()
+                    .flatMap(cluster -> cluster.getRaspberries().stream())
+                    .distinct()
+                    .forEach(raspberry -> {
+                        String targetUrl = String.format("http://%s/playlist/%d%s",
+                                raspberry.getAddress() + ":8000", playlistId, endpoint);
+                        callRaspberry(HttpMethod.POST, targetUrl, null);
+                    });
+        });
     }
 
-    private void notifyPlaylistChangeAfterCommit(Long playlistId, String endpoint, List<Cluster> clusters) {
-        if (clusters == null || clusters.isEmpty()) {
-            return;
-        }
-        clusters.stream()
-                .flatMap(cluster -> cluster.getRaspberries().stream())
-                .distinct()
-                .forEach(raspberry -> {
-                    String targetUrl = String.format("http://%s/playlist/%d%s",
-                            raspberry.getAddress() + ":8000", playlistId, endpoint);
-                    callRaspberry(HttpMethod.POST, targetUrl, null);
-                });
-    }
-
+    /**
+     * notify all raspberries of a cluster on changes
+     * @param clusters list of clusters
+     */
     public void notifyCluster(List<Cluster> clusters) {
-        runAfterCommit(() -> notifyClusterAfterCommit(clusters));
+        runAfterCommit(() -> {
+            if (clusters == null || clusters.isEmpty()) {
+                return;
+            }
+            clusters.stream()
+                    .flatMap(cluster -> cluster.getRaspberries().stream())
+                    .distinct()
+                    .forEach(raspberry -> {
+                        String targetUrl = "http://" + raspberry.getAddress() + ":8000/update-cluster";
+                        callRaspberry(HttpMethod.POST, targetUrl, null);
+                    });
+        });
     }
 
-    public void notifyClusterAfterCommit(List<Cluster> clusters) {
-        if (clusters == null || clusters.isEmpty()) {
-            return;
-        }
-        clusters.stream()
-                .flatMap(cluster -> cluster.getRaspberries().stream())
-                .distinct()
-                .forEach(raspberry -> {
-                    String targetUrl = "http://" + raspberry.getAddress() + ":8000/update-cluster";
-                    callRaspberry(HttpMethod.POST, targetUrl, null);
-                });
-    }
-
+    /**
+     * run a function after the database is synchronized
+     * @param action a callback function with the action to execute afterwards
+     */
     private void runAfterCommit(Runnable action) {
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {

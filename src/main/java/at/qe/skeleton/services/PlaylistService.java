@@ -151,7 +151,7 @@ public class PlaylistService {
         existing.setSongs(new ArrayList<>(updated.getSongs()));
         Playlist saved = playlistRepository.save(existing);
 
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "updated playlist \"" + saved.getName() + "\"",
                 getUsersWithAccessToPlaylist(saved.getId()),
                 RefetchEntityType.PLAYLIST,
@@ -184,7 +184,7 @@ public class PlaylistService {
 
         notificationService.notifyPlaylistChange(playlistId, "/addSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "added song \"" + song.getName() + "\" to playlist \"" + playlist.getName() + "\"",
                 getUsersWithAccessToPlaylist(playlistId),
                 RefetchEntityType.PLAYLIST,
@@ -221,7 +221,7 @@ public class PlaylistService {
 
         notificationService.notifyPlaylistChange(playlistId, "/deleteSong/" + songId,
                 clusterService.getClustersByPlaylistId(playlistId));
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "removed song \"" + song.getName() + "\" from playlist \"" + playlist.getName() + "\"",
                 getUsersWithAccessToPlaylist(playlistId),
                 RefetchEntityType.PLAYLIST,
@@ -248,7 +248,7 @@ public class PlaylistService {
         }
         playlist.setSongs(songs);
         Playlist saved = playlistRepository.save(playlist);
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "updated songs of playlist \"" + saved.getName() + "\"",
                 getUsersWithAccessToPlaylist(playlistId),
                 RefetchEntityType.PLAYLIST,
@@ -275,7 +275,7 @@ public class PlaylistService {
 
         notificationService.notifyPlaylistChange(id, "/delete",
                 clusterService.getClustersByPlaylistId(playlist.getId()));
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "deleted playlist \"" + playlist.getName() + "\"",
                 getUsersWithAccessToPlaylist(id),
                 RefetchEntityType.PLAYLIST,

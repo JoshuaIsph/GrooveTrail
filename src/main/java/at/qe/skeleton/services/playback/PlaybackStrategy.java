@@ -1,6 +1,9 @@
 package at.qe.skeleton.services.playback;
 
 import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.model.Userx;
+
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -16,6 +19,13 @@ public interface PlaybackStrategy {
      * @return List of raspberries to perform playback operations on
      */
     List<Raspberry> getTargetRaspberries(Long id);
+
+    /**
+     * Get the net users of the entity
+     * @param id the ID of the entity (cluster or net) to get the net members from
+     * @return Collection of users that are a member of the entities net
+     */
+    Collection<Userx> getNetUsers(Long id);
 
     /**
      * Set the playing state for the entity.

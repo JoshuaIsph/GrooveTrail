@@ -6,7 +6,6 @@ import at.qe.skeleton.model.RefetchActionType;
 import at.qe.skeleton.model.RefetchEntityType;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
-import io.micrometer.core.annotation.Timed;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
@@ -86,14 +85,14 @@ public class TimedPlaybackService {
         validateTimedPlayback(timedPlayback);
         TimedPlayback saved = timedPlaybackRepository.save(timedPlayback);
         if (timedPlayback.getId() == null) {
-            notificationService.sendNotifications(
+            notificationService.sendNotification(
                     "created new timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                     saved.getNet().getMembers(),
                     RefetchEntityType.TIMED_PLAYBACK,
                     saved.getId(),
                     RefetchActionType.CREATE);
         } else {
-            notificationService.sendNotifications(
+            notificationService.sendNotification(
                     "updated timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                     saved.getNet().getMembers(),
                     RefetchEntityType.TIMED_PLAYBACK,
@@ -131,7 +130,7 @@ public class TimedPlaybackService {
         TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
         notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "deleted timed playback \"" + timedPlayback.getName() + "\"",
                 timedPlayback.getNet().getMembers(),
                 RefetchEntityType.TIMED_PLAYBACK,

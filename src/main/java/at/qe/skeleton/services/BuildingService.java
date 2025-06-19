@@ -79,7 +79,7 @@ public class BuildingService {
 
         Building saved = buildingRepository.save(building);
         if (building.getId() == null) {
-            notificationService.sendNotifications(
+            notificationService.sendNotification(
                     "created building \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                     building.getNet().getMembers(),
                     RefetchEntityType.BUILDING,
@@ -107,7 +107,7 @@ public class BuildingService {
         validateBuilding(current);
         Building saved = buildingRepository.save(current);
 
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "updated building \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
                 saved.getNet().getMembers(),
                 RefetchEntityType.BUILDING,
@@ -133,7 +133,7 @@ public class BuildingService {
         building.getRooms().add(updatedRoom);
         Building saved = buildingRepository.save(building);
 
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "added room \"" + room.getName() + "\" to building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
                 building.getNet().getMembers(),
                 RefetchEntityType.BUILDING,
@@ -163,7 +163,7 @@ public class BuildingService {
         building.getRooms().remove(room);
         roomRepository.delete(room);
         Building saved =  buildingRepository.save(building);
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "removed room \"" + room.getName() + "\" to building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
                 building.getNet().getMembers(),
                 RefetchEntityType.BUILDING,
@@ -182,7 +182,7 @@ public class BuildingService {
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteBuilding(Long id) {
         Building building = getBuilding(id);
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "deleted building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
                 building.getNet().getMembers(),
                 RefetchEntityType.BUILDING,

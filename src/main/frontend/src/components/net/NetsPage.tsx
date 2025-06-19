@@ -5,7 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../ui';
 import { NetCrumb } from './NetCrumb';
-import { NetUDDialog } from './NetUDDialog';
+import { NetDialog } from './NetDialog';
 
 export function NetsPage() {
 	const netControllerApi = useMemo(() => new NetControllerApi(), []);
@@ -87,7 +87,7 @@ export function NetsPage() {
 				</div>
 			</div>
 
-			<NetUDDialog
+			<NetDialog
 				isOpen={showCreateModal}
 				onClose={() => setShowCreateModal(false)}
 				createAction={createAction}

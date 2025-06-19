@@ -10,10 +10,10 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.sql.Ref;
 import java.util.*;
 
 @Service
+@PreAuthorize("isAuthenticated()")
 public class ClusterService {
 
 	private final ClusterRepository clusterRepository;
@@ -39,7 +39,7 @@ public class ClusterService {
 	 * @param id the cluster ID
 	 * @return the cluster if found
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 	public Cluster getCluster(Long id) {
 
 		return clusterRepository.findById(id)
@@ -93,7 +93,7 @@ public class ClusterService {
 		validateCluster(cluster);
 		Cluster saved = clusterRepository.save(cluster);
 
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"created cluster \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
 				saved.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
@@ -104,6 +104,28 @@ public class ClusterService {
 	}
 
 	/**
+	 * Update the playback state of the cluster
+	 * @param clusterId the id of the cluster
+	 */
+	@PreAuthorize("isAuthenticated()")
+	public void updateIsPlaying(Long clusterId, Boolean isPlaying) {
+		Cluster cluster = getCluster(clusterId);
+		cluster.setIsPlaying(isPlaying);
+		clusterRepository.save(cluster);
+	}
+
+	/**
+	 * Update the current playlist of the cluster
+	 * @param clusterId the id of the cluster
+	 */
+	@PreAuthorize("isAuthenticated()")
+	public void updateCurrentPlaylist(Long clusterId, Playlist playlist) {
+		Cluster cluster = getCluster(clusterId);
+		cluster.setCurrentPlaylist(playlist);
+		clusterRepository.save(cluster);
+	}
+
+	/**
 	 * Updates an existing cluster with new details
 	 *
 	 * @param id             ID of the cluster to update
@@ -111,7 +133,7 @@ public class ClusterService {
 	 * @return The updated cluster
 	 * @throws EntityNotFoundException if the cluster doesn't exist
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	@Transactional
 	public Cluster updateCluster(Long id, Cluster clusterDetails) {
 
@@ -142,7 +164,7 @@ public class ClusterService {
 			notificationService.notifyCluster(List.of(existingCluster));
 		}
 
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"updated cluster \"" + existingCluster.getName() + "\" in net \"" + existingCluster.getNet().getName() + "\"",
 				existingCluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
@@ -159,7 +181,7 @@ public class ClusterService {
 	 * @param updated   the new mode configuration to set
 	 * @return the updated cluster
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	public Cluster updateModeConfig(Long clusterId, ModeConfig updated) {
 		if (updated == null) {
 			throw new InvalidEntityException("ModeConfig cannot be null");
@@ -167,7 +189,7 @@ public class ClusterService {
 		Cluster cluster = getCluster(clusterId);
 		ModeConfig modeConfig = modeConfigService.updateModeConfig(cluster.getModeConfig(), updated);
 		cluster.setModeConfig(modeConfig);
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"updated mode configurations of cluster \"" + cluster.getName() + "\" in net \"" + cluster.getNet().getName() + "\"",
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
@@ -248,8 +270,11 @@ public class ClusterService {
 				.orElseThrow(() -> new InvalidEntityException(
 						"Cluster with ID " + id + " not found"));
 
+		cluster.setModeConfig(null);
+		clusterRepository.save(cluster);
+
 		clusterRepository.delete(cluster);
-		notificationService.sendNotifications(
+		notificationService.sendNotification(
 				"deleted cluster \"" + cluster.getName() + "\" from net \"" + cluster.getNet().getName() + "\"",
 				cluster.getNet().getMembers(),
 				RefetchEntityType.CLUSTER,
@@ -346,7 +371,19 @@ public class ClusterService {
 
 		}
 		Cluster updatedTargetCluster = clusterRepository.save(targetCluster);
-		clusterRepository.delete(sourceCluster);
+
+
+		notificationService.sendNotification(
+				"merged cluster \"" + sourceCluster.getName() + "\" into \"" + updatedTargetCluster.getName() + "\"",
+				updatedTargetCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				updatedTargetCluster.getId(),
+				RefetchActionType.UPDATE
+		);
+
+		//clusterRepository.delete(sourceCluster);
+		deleteCluster(sourceClusterId);
+
 		return updatedTargetCluster;
 	}
 
@@ -440,6 +477,15 @@ public class ClusterService {
 
 		sourceCluster.getRaspberries().removeAll(movedRaspberries);
 		clusterRepository.save(sourceCluster);
+
+		notificationService.sendNotification(
+				"split cluster \"" + newClusterName + "\" from \"" + sourceCluster.getName() + "\"",
+				sourceCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				sourceCluster.getId(),
+				RefetchActionType.UPDATE
+		);
+
 		return clusterRepository.save(newCluster);
 	}
 }

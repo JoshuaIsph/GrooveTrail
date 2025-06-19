@@ -5,6 +5,7 @@ import at.qe.skeleton.services.NotificationService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import java.util.List;
 import java.util.Map;
@@ -13,7 +14,7 @@ import java.util.HashMap;
 
 
 @Service
-
+@PreAuthorize("isAuthenticated()")
 public class PlaybackService {
     private final RaspberryService raspberryService;
     private final Map<PlayType, PlaybackStrategy> playbackStrategies;
@@ -55,6 +56,13 @@ public class PlaybackService {
 
         //set the playing state to false
         strategy.setPlayingState(id, false);
+
+        notificationService.sendPlaybackState(
+                PlaybackActionType.STOP,
+                playType,
+                id,
+                strategy.getNetUsers(id)
+        );
     }
 
     /**
@@ -83,6 +91,13 @@ public class PlaybackService {
 
         //update the current playlist
         strategy.updateCurrentPlaylist(id, playlistId);
+
+        notificationService.sendPlaybackState(
+                PlaybackActionType.START,
+                playType,
+                id,
+                strategy.getNetUsers(id)
+        );
     }
 
     /**
@@ -105,6 +120,13 @@ public class PlaybackService {
             // send a request to skip playback
             notificationService.callRaspberry(HttpMethod.POST, url, null);
         }
+
+        notificationService.sendPlaybackState(
+                PlaybackActionType.SKIP,
+                playType,
+                id,
+                strategy.getNetUsers(id)
+        );
     }
 
 }

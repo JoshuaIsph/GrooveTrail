@@ -173,7 +173,7 @@ public class PlaylistServiceTest {
         authenticateAs("user2", "NET_USER");
         Playlist privatePlaylistUser2 = createPlaylist("User2 Playlist", "User2 Playlist Description", State.PRIVATE);
         List<Playlist> playlists = playlistService.getAllPlaylists();
-        assertEquals(3, playlists.size());
+        assertEquals(4, playlists.size());
         assertTrue(playlists.contains(playlistPublic));
         assertTrue(playlists.contains(privatePlaylistUser2));
         assertFalse(playlists.contains(privatePlaylistUser1));

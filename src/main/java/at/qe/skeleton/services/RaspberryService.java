@@ -74,6 +74,7 @@ public class RaspberryService {
 	 * @param cluster the cluster
 	 * @return list of raspberries belonging to the cluster
 	 */
+	@PreAuthorize("isAuthenticated()")
 	public List<Raspberry> getRaspberriesByCluster(Cluster cluster) {
 		return raspberryRepository.findByCluster(cluster);
 	}

@@ -446,12 +446,6 @@ public class ClusterServiceTest {
         @Test
         @WithMockUser(username = "user", authorities = { "NET_USER" })
         public void testUnauthorizedAccess() {
-                assertThrows(AccessDeniedException.class, () -> clusterService.getAllClusters(),
-                                "NET_USER should not be able to get all clusters");
-
-                assertThrows(AccessDeniedException.class, () -> clusterService.getCluster(testCluster.getId()),
-                                "NET_USER should not be able to get cluster by ID");
-
                 assertThrows(AccessDeniedException.class, () -> clusterService.saveCluster(testCluster),
                                 "NET_USER should not be able to save cluster");
 
