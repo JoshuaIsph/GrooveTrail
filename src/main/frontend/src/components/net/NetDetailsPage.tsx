@@ -32,7 +32,7 @@ import {
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration, registerRefetchHandler } from '@/utilities';
-import { ArrowLeft, Building, Clock, Cpu, PenLine, Settings, Users } from 'lucide-react';
+import { ArrowLeft, Building, Clock, Cpu, PenLine, Settings, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -424,21 +424,24 @@ export function NetDetailsPage() {
 				</h2>
 				<div className="flex flex-row items-center gap-2">
 					{isSysAdmin() && (
-						<Button
-							onClick={() => setShowEditModal(true)}
-							variant="outline"
-						>
-							<PenLine />
-							Edit
-						</Button>
+						<>
+							<Button
+								onClick={() => setShowEditModal(true)}
+								variant="outline"
+							>
+								<PenLine />
+								Edit
+							</Button>
+
+							<Button
+								onClick={() => setShowDeleteModal(true)}
+								variant="destructive"
+							>
+								<Trash2 />
+								Delete
+							</Button>
+						</>
 					)}
-					{/* <Button
-						onClick={() => setShowDeleteModal(true)}
-						variant="destructive"
-					>
-						<Trash2 />
-						Delete
-					</Button> */}
 				</div>
 			</div>
 
