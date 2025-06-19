@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
 
 import java.io.Serializable;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -38,6 +39,16 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     @Column(nullable = false)
     private boolean isPlaying = false;
+
+    @Column
+    private Long currentSongId;
+
+    @Column
+    private LocalDateTime startTimeStamp;
+
+    @Column
+    private LocalDateTime stopTimeStamp;
+
 
     @Override
     public int compareTo(Net o) {
@@ -112,6 +123,30 @@ public class Net implements Comparable<Net>, Persistable<Long>, Serializable {
 
     public boolean isPlaying() {
         return isPlaying;
+    }
+
+    public Long getCurrentSongId() {
+        return currentSongId;
+    }
+
+    public void setCurrentSongId(Long currentSongId) {
+        this.currentSongId = currentSongId;
+    }
+
+    public LocalDateTime getStartTimeStamp() {
+        return startTimeStamp;
+    }
+
+    public void setStartTimeStamp(LocalDateTime startTimeStamp) {
+        this.startTimeStamp = startTimeStamp;
+    }
+
+    public LocalDateTime getStopTimeStamp() {
+        return stopTimeStamp;
+    }
+
+    public void setStopTimeStamp(LocalDateTime stopTimeStamp) {
+        this.stopTimeStamp = stopTimeStamp;
     }
 
     @Override

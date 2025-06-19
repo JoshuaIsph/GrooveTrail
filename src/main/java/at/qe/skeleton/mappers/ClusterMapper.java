@@ -41,14 +41,17 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
                         raspberries = new HashSet<>(cluster.getRaspberries());
                 }
                 return new ClusterDTO(
-                                cluster.getId(),
-                                cluster.getName(),
-                                cluster.getNet().getId(),
-                                playlistMapper.mapTo(cluster.getDefaultPlaylist()),
-                                playlistMapper.mapTo(cluster.getCurrentPlaylist()),
-                                raspberries.stream().map(Raspberry::getId).collect(Collectors.toSet()),
-                                modeConfigMapper.mapTo(cluster.getModeConfig()),
-                                cluster.isPlaying());
+                        cluster.getId(),
+                        cluster.getName(),
+                        cluster.getNet().getId(),
+                        playlistMapper.mapTo(cluster.getDefaultPlaylist()),
+                        playlistMapper.mapTo(cluster.getCurrentPlaylist()),
+                        raspberries.stream().map(Raspberry::getId).collect(Collectors.toSet()),
+                        modeConfigMapper.mapTo(cluster.getModeConfig()),
+                        cluster.isPlaying(),
+                        cluster.getCurrentSongId(),
+                        cluster.getStartTimeStamp(),
+                        cluster.getStopTimeStamp());
         }
 
         @Override
@@ -65,10 +68,13 @@ public class ClusterMapper implements DTOMapper<Cluster, ClusterDTO> {
                 cluster.setDefaultPlaylist(playlistMapper.mapFrom(dto.defaultPlaylist()));
                 cluster.setCurrentPlaylist(playlistMapper.mapFrom(dto.currentPlaylist()));
                 Set<Raspberry> raspberries = dto.raspberryIds().stream().map(raspberryService::getRaspberry)
-                                .collect(Collectors.toSet());
+                        .collect(Collectors.toSet());
                 cluster.setRaspberries(raspberries);
                 cluster.setModeConfig(modeConfigMapper.mapFrom(dto.modeConfig()));
                 cluster.setIsPlaying(dto.isPlaying());
+                cluster.setCurrentSongId(dto.currentSongId());
+                cluster.setStartTimeStamp(dto.startTimeStamp());
+                cluster.setStopTimeStamp(dto.stopTimeStamp());
                 return cluster;
         }
 }

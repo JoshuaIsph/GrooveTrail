@@ -2,6 +2,8 @@ package at.qe.skeleton.model;
 
 import jakarta.persistence.*;
 import org.springframework.data.domain.Persistable;
+
+import java.time.LocalDateTime;
 import java.util.Objects;
 import java.io.Serializable;
 import java.util.Set;
@@ -35,6 +37,15 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
 
     @Column(nullable = false)
     private boolean isPlaying = false;
+
+    @Column
+    private Long currentSongId;
+
+    @Column
+    private LocalDateTime startTimeStamp;
+
+    @Column
+    private LocalDateTime stopTimeStamp;
 
     @Override
     public int compareTo(Cluster o) {
@@ -109,6 +120,30 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
 
     public void setIsPlaying(boolean playing) {
         isPlaying = playing;
+    }
+
+    public Long getCurrentSongId() {
+        return currentSongId;
+    }
+
+    public void setCurrentSongId(Long currentSongId) {
+        this.currentSongId = currentSongId;
+    }
+
+    public LocalDateTime getStartTimeStamp() {
+        return startTimeStamp;
+    }
+
+    public void setStartTimeStamp(LocalDateTime startTimeStamp) {
+        this.startTimeStamp = startTimeStamp;
+    }
+
+    public LocalDateTime getStopTimeStamp() {
+        return stopTimeStamp;
+    }
+
+    public void setStopTimeStamp(LocalDateTime stopTimeStamp) {
+        this.stopTimeStamp = stopTimeStamp;
     }
 
     @Override

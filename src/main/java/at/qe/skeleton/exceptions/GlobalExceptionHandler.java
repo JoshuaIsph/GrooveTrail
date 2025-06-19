@@ -232,4 +232,19 @@ public class GlobalExceptionHandler {
 
         return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
     }
+
+    @ExceptionHandler(RaspberryNotReachableException.class)
+    public ResponseEntity<CustomErrorResponse> handleRaspberryNotReachableException(
+            RaspberryNotReachableException ex, WebRequest request) {
+        logger.error("Raspberry not reachable: {}", ex.getMessage());
+
+        CustomErrorResponse errorResponse = new CustomErrorResponse(
+                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                "Raspberry not reachable: " + ex.getMessage(),
+                request.getDescription(false)
+        );
+
+        return new ResponseEntity<>(errorResponse, HttpStatus.SERVICE_UNAVAILABLE);
+    }
+
 }
