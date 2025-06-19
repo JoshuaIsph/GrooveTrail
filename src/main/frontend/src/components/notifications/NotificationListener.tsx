@@ -1,3 +1,4 @@
+import { API_BASE_URL } from '@/config';
 import { useUser } from '@/Contexts';
 import { type NotificationDTO } from '@/generated-skeleton-api';
 import { emitSSEEvent, handleNotificationRefetch, showNotificationToast } from '@/utilities';
@@ -15,7 +16,7 @@ export const NotificationListener = () => {
 			return;
 		}
 
-		const eventSource = new EventSourcePolyfill(`${import.meta.env.VITE_BACKEND_SERVER_URL}/api/stream`, {
+		const eventSource = new EventSourcePolyfill(`${API_BASE_URL}/api/stream`, {
 			withCredentials: true,
 		});
 

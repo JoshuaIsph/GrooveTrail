@@ -41,6 +41,23 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Handle EntityInUseException
+     */
+    @ExceptionHandler(EntityInUseException.class)
+    public ResponseEntity<CustomErrorResponse> handleEntityInUseException(
+            EntityInUseException ex, WebRequest request) {
+        logger.warn("Entity in use: {}", ex.getMessage());
+
+        CustomErrorResponse customErrorResponse = new CustomErrorResponse(
+                HttpStatus.CONFLICT.value(),
+                ex.getMessage(),
+                request.getDescription(false)
+        );
+
+        return new ResponseEntity<>(customErrorResponse, HttpStatus.CONFLICT);
+    }
+
+    /**
      * Handle InvalidEntityException
      */
     @ExceptionHandler(InvalidEntityException.class)
@@ -145,9 +162,15 @@ public class GlobalExceptionHandler {
      * Handle all other exceptions
      */
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<CustomErrorResponse> handleGlobalException(
-            Exception ex, WebRequest request) {
+    public ResponseEntity<?> handleGlobalException(Exception ex, WebRequest request) {
         logger.error("Unhandled exception occurred", ex);
+
+        String contentType = request.getHeader("Accept");
+
+        if (contentType != null && contentType.contains("text/event-stream")) {
+            logger.warn("Suppressing error response for SSE stream: {}", ex.getMessage());
+            return null;
+        }
 
         CustomErrorResponse errorResponse = new CustomErrorResponse(
                 HttpStatus.INTERNAL_SERVER_ERROR.value(),
@@ -157,6 +180,7 @@ public class GlobalExceptionHandler {
 
         return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
     }
+
 
     /**
      * Handle Spring's ResponseStatusException

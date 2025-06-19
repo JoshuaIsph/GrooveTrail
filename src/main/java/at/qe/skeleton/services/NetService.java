@@ -67,6 +67,18 @@ public class NetService {
     }
 
     /**
+     * Get all nets with a specific playlist either as the default playlist or
+     * current playlist.
+     *
+     * @param playlistId the playlist ID
+     * @return list of nets having that playlist
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    public List<Net> getNetsByPlaylistId(Long playlistId) {
+        return netRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
+    }
+
+    /**
      * Save a new net
      *
      * @param net the net to save
@@ -108,7 +120,15 @@ public class NetService {
             notificationService.notifyCluster(updated.getClusters());
         }
         validateNet(existing);
-        return netRepository.save(existing);
+        Net saved = netRepository.save(existing);
+        notificationService.sendNotification(
+                "updated net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+        return saved;
     }
 
     /**
@@ -127,7 +147,17 @@ public class NetService {
         Set<Userx> members = net.getMembers();
         members.add(newMember);
         net.setMembers(members);
-        return netRepository.save(net);
+        Net saved = netRepository.save(net);
+
+        notificationService.sendNotification(
+                "added " + newMember.getUsername() + " to net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**
@@ -146,7 +176,17 @@ public class NetService {
         Set<Userx> members = net.getMembers();
         members.remove(memberToRemove);
         net.setMembers(members);
-        return netRepository.save(net);
+        Net saved = netRepository.save(net);
+
+        notificationService.sendNotification(
+                "removed " + memberToRemove.getUsername() + " from net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**

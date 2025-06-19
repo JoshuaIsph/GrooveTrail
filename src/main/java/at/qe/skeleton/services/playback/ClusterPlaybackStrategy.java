@@ -2,12 +2,14 @@ package at.qe.skeleton.services.playback;
 
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -31,6 +33,12 @@ public class ClusterPlaybackStrategy implements PlaybackStrategy {
     public List<Raspberry> getTargetRaspberries(Long clusterId) {
         Cluster cluster = clusterService.getCluster(clusterId);
         return raspberryService.getRaspberriesByCluster(cluster);
+    }
+
+    @Override
+    public Collection<Userx> getNetUsers(Long clusterId) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        return cluster.getNet().getMembers();
     }
 
     @Override

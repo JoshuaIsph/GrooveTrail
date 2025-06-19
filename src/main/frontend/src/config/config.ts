@@ -5,7 +5,9 @@
 import globalAxios from 'axios';
 export const BEARER_TOKEN_LOCAL_STORAGE_KEY = 'bearerToken';
 
-export const API_BASE_URL: string = import.meta.env.VITE_BACKEND_SERVER_URL as string;
+const API_HOST = window.location.hostname;
+const API_PORT = 8080;
+export const API_BASE_URL = `http://${API_HOST}:${API_PORT}`;
 
 // Configure the global axios which is used by the generated API
 globalAxios.defaults.baseURL = API_BASE_URL;

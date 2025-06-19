@@ -688,6 +688,69 @@
         }
       }
     },
+    "/api/playlists/{id}/songs": {
+      "put": {
+        "tags": [
+          "Playlist Controller"
+        ],
+        "summary": "Update songs of a playlist",
+        "description": "Update songs of an existing playlist.",
+        "operationId": "updatePlaylistSongs",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SongIdListDTO"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Playlist updated.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid input.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Playlist not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaylistDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/nets/{id}": {
       "get": {
         "tags": [
@@ -2125,6 +2188,90 @@
         }
       }
     },
+    "/api/favorites/{playlistId}": {
+      "post": {
+        "tags": [
+          "Favorite Playlist Controller"
+        ],
+        "summary": "Add a playlist to favorite playlists",
+        "description": "Add a playlist to favorite playlists of the authenticated user.",
+        "operationId": "addFavorite",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Playlist added to favorites.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Playlist not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Favorite Playlist Controller"
+        ],
+        "summary": "Remove a playlist from favorite playlists",
+        "description": "Remove a playlist from favorite playlists of the authenticated user.",
+        "operationId": "removeFavorite",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Playlist removed from favorites.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Playlist not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clusters": {
       "get": {
         "tags": [
@@ -2241,8 +2388,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2251,8 +2398,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2693,8 +2840,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2703,8 +2850,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2766,8 +2913,8 @@
               }
             }
           },
-          "400": {
-            "description": "Invalid operation.",
+          "404": {
+            "description": "Resource not found.",
             "content": {
               "*/*": {
                 "schema": {
@@ -2776,8 +2923,8 @@
               }
             }
           },
-          "404": {
-            "description": "Resource not found.",
+          "400": {
+            "description": "Invalid operation.",
             "content": {
               "*/*": {
                 "schema": {
@@ -3387,6 +3534,26 @@
         }
       }
     },
+    "/api/stream/dummy/playback-state": {
+      "get": {
+        "tags": [
+          "sse-controller"
+        ],
+        "operationId": "getPlaybackState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackStateDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/songs": {
       "get": {
         "tags": [
@@ -3827,6 +3994,32 @@
         }
       }
     },
+    "/api/favorites": {
+      "get": {
+        "tags": [
+          "Favorite Playlist Controller"
+        ],
+        "summary": "Get all favorite playlists",
+        "description": "Get all favorite playlists of the authenticated user.",
+        "operationId": "getFavorites",
+        "responses": {
+          "200": {
+            "description": "All favorite playlists returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlaylistDTO"
+                  },
+                  "uniqueItems": true
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clusters/{id}/raspberries": {
       "get": {
         "tags": [
@@ -4168,13 +4361,21 @@
           "path": {
             "type": "string"
           },
-          "playlistId": {
-            "type": "integer",
-            "format": "int64"
-          },
           "userId": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "SongIdListDTO": {
+        "type": "object",
+        "properties": {
+          "songIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int64"
+            }
           }
         }
       },
@@ -4577,6 +4778,34 @@
           "timeout": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PlaybackStateDTO": {
+        "type": "object",
+        "description": "DTO representing the playback state for SSE stream.",
+        "properties": {
+          "playbackActionType": {
+            "type": "string",
+            "description": "One of the playback action types: START, STOP, SKIP",
+            "enum": [
+              "START",
+              "STOP",
+              "SKIP"
+            ]
+          },
+          "playType": {
+            "type": "string",
+            "description": "One of the play (in) types: NET, CLUSTER",
+            "enum": [
+              "CLUSTER",
+              "NET"
+            ]
+          },
+          "targetId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "the id of the play type target (net, cluster)"
           }
         }
       },

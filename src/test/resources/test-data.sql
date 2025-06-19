@@ -47,6 +47,12 @@ FROM userx
 WHERE username = 'admin'
   AND NOT EXISTS (SELECT 1 FROM playlist WHERE name = 'Piano Pieces');
 
+INSERT INTO playlist (description, name, state, userx_id)
+SELECT 'some random electronic songs', 'Ambient Electronic', 'PUBLIC', id
+FROM userx
+WHERE username = 'admin'
+  AND NOT EXISTS (SELECT 1 FROM playlist WHERE name = 'Ambient Electronic');
+
 INSERT INTO net (name, default_playlist_id, mode_config_id, is_playing)
 VALUES ('Home Net', 1,1, false);
 

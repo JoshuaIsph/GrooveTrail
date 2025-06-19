@@ -1,5 +1,6 @@
 package at.qe.skeleton.repositories;
 
+import at.qe.skeleton.model.Net;
 import at.qe.skeleton.model.TimedPlayback;
 
 import java.util.List;
@@ -17,4 +18,15 @@ public interface TimedPlaybackRepository extends AbstractRepository<TimedPlaybac
      * @return A list of timed playbacks belonging to the specified network
      */
     List<TimedPlayback> findByNet_id(Long id);
+
+    /**
+     * Finds all timedPlaybacks that reference a specific playlist as either their default
+     * or current playlist.
+     *
+     * @param defaultPlaylistId The ID of the playlist to search for as default
+     *                          playlist
+     * @return A list of timedPlaybacks that use the specified playlist as default or
+     *         current playlist
+     */
+    List<TimedPlayback> findByPlaylistId(Long defaultPlaylistId);
 }

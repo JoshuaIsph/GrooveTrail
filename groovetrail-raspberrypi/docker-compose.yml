@@ -9,6 +9,7 @@ services:
       - /var/run/dbus/system_bus_socket:/var/run/dbus/system_bus_socket
       - logs:/var/log/groovetrail
     environment:
+      - TZ=Europe/Vienna
       - DBUS_SYSTEM_BUS_ADDRESS=unix:path=/var/run/dbus/system_bus_socket
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
@@ -47,6 +48,7 @@ services:
     container_name: music_player
     build: ./src/playback
     environment:
+      - TZ=Europe/Vienna
       - PULSE_SERVER=unix:/run/user/1000/pulse/native
       - PYTHONUNBUFFERED=1
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
@@ -65,6 +67,7 @@ services:
     image: postgres:15-alpine
     container_name: groovetrail-postgres
     environment:
+      - TZ=Europe/Vienna
       - POSTGRES_USER=groovetrail
       - POSTGRES_PASSWORD=securepassword
       - POSTGRES_DB=groovetrail_db
@@ -92,6 +95,7 @@ services:
       # api:
       #   condition: service_healthy  # Optional, only if /health endpoint exists
     environment:
+      - TZ=Europe/Vienna
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - LOG_TO_FILE=${LOG_TO_FILE}
       - PYTHONUNBUFFERED=1
@@ -112,6 +116,7 @@ services:
       - postgres-db
       - playback
     environment:
+      - TZ=Europe/Vienna
       - DATABASE_URL=postgresql://groovetrail:securepassword@postgres-db:5432/groovetrail_db
       - PYTHONUNBUFFERED=1
       - API_PLAYBACK_URL=http://api:8000 
@@ -128,6 +133,7 @@ services:
     networks:
       - music-network
     environment:
+      - TZ=Europe/Vienna
       - LOG_TO_FILE=${LOG_TO_FILE}
 
 volumes:

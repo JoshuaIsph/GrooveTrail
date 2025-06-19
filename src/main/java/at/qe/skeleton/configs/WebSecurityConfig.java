@@ -125,10 +125,10 @@ public class WebSecurityConfig {
     source.registerCorsConfiguration("/**", config);
 
     CorsConfiguration sseConfig = new CorsConfiguration();
-    sseConfig.setAllowedOrigins(List.of("http://localhost:3000"));
+    sseConfig.setAllowedOrigins(originsList);
     sseConfig.setAllowedMethods(List.of("GET"));
-    sseConfig.setAllowCredentials(true);
-    sseConfig.setAllowedHeaders(List.of("*"));
+    sseConfig.setAllowCredentials(allowCredentials);
+    sseConfig.setAllowedHeaders(headersList);
     source.registerCorsConfiguration("/api/stream", sseConfig);
 
     return source;

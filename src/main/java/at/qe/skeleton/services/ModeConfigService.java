@@ -282,7 +282,7 @@ public class ModeConfigService {
         assignedTimedPlaybacks.add(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "assigned timed playback \"" + timedPlayback.getName() + "\" to \"" + getOwningEntityName(existing) + "\"",
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),
@@ -307,7 +307,7 @@ public class ModeConfigService {
         assignedTimedPlaybacks.remove(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
-        notificationService.sendNotifications(
+        notificationService.sendNotification(
                 "unassigned timed playback \"" + timedPlayback.getName() + "\" from \"" + getOwningEntityName(existing) + "\"",
                 getOwningEntityNet(existing).getMembers(),
                 getOwningEntityType(existing),

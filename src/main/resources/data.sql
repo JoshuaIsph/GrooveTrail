@@ -65,21 +65,23 @@ WHERE username = 'admin'
 -- Add Songs with real mp3 file (AFTER playlists exist)
 -- ===================================================
 
-INSERT INTO song (artist, duration, name, path, playlist_id)
+INSERT INTO song (artist, duration, name, path)
 VALUES
-    ('Satie - Gymnopedie No. 1', 187, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3',
-     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
-    ('Chopin - Prelude Op. 28 No. 4', 160, 'Paul Cantrell', 'audio/paul-cantrell-frederic-chopin-prelude-op28-no4.mp3',
-     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
-    ('Mendelssohn - Venetian Boat Song Op. 30 No. 6', 172, 'Gregor Quendel', 'audio/gregor-quendel-felix-mendelssohn-venetian-boat-song-op30-no6.mp3',
-     (SELECT id FROM playlist WHERE name = 'Piano Pieces')),
-    ('Feel The Glow', 108, 'Snoozy Beats', 'audio/snoozy-beats-feel-the-glow.mp3',
-     (SELECT id FROM playlist WHERE name = 'Ambient Electronic')),
-    ('Salt Lake Swerve (chill remix)', 251, 'Amarent', 'audio/amarent-salt-lake-swerve-chill-remix.mp3',
-     (SELECT id FROM playlist WHERE name = 'Ambient Electronic')),
-    ('I don''t think the moon is supposed to be that big', 166, 'Human Gazpacho', 'audio/human-gazpacho-i-dont-think-the-moon-is-supposed-to-be-that-big.mp3',
-     (SELECT id FROM playlist WHERE name = 'Ambient Electronic'))
+    ('Satie - Gymnopedie No. 1', 187, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3'),
+    ('Chopin - Prelude Op. 28 No. 4', 160, 'Paul Cantrell', 'audio/paul-cantrell-frederic-chopin-prelude-op28-no4.mp3'),
+    ('Mendelssohn - Venetian Boat Song Op. 30 No. 6', 172, 'Gregor Quendel', 'audio/gregor-quendel-felix-mendelssohn-venetian-boat-song-op30-no6.mp3'),
+    ('Feel The Glow', 108, 'Snoozy Beats', 'audio/snoozy-beats-feel-the-glow.mp3'),
+    ('Salt Lake Swerve (chill remix)', 251, 'Amarent', 'audio/amarent-salt-lake-swerve-chill-remix.mp3'),
+    ('I don''t think the moon is supposed to be that big', 166, 'Human Gazpacho', 'audio/human-gazpacho-i-dont-think-the-moon-is-supposed-to-be-that-big.mp3')
 ON CONFLICT DO NOTHING;
+
+INSERT INTO playlist_song (playlist_id, song_id)
+VALUES (1, 1),
+       (1, 2),
+       (1, 3),
+       (2,4),
+       (2, 5),
+       (2, 6);
 
 INSERT INTO mode_config (eco_timeout, night_start_time, night_end_time, is_eco, is_night_mode)
 VALUES  (300, '22:00:00', '08:00:00', false, false), -- net 1
@@ -116,7 +118,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO timed_playback (name, start_time, end_time, playlist_id, net_id)
 VALUES ('Predefined Night Mode',  '22:00:00', '08:00:00', 1, 1),
        ('Predefined Timed Playback', '12:00:00', '13:00:00', 1, 1),
-       ('Good Morning', '07:00:00', '07:30:00', 2, 2),
+       ('Good Morning', '07:00:00', '07:30:00', 1, 2),
        ('Please Leave the Building', '19:30:00', '20:00:00', 1, 2)
 ON CONFLICT DO NOTHING;
 
@@ -128,7 +130,7 @@ INSERT INTO cluster (name, net_id, default_playlist_id, mode_config_id, is_playi
 VALUES ('First Floor', 1, 1, 3, false),
        ('Second Floor', 1, 1, 4, false),
        ('Hallways', 2, 1, 5, false),
-       ('Lecture Rooms A-C', 2, 2, 6, false);
+       ('Lecture Rooms A-C', 2, 1, 6, false);
 
 -- Zuerst die Building-Tabelle befüllen (mit address statt name)
 INSERT INTO BUILDING (NAME, DESCRIPTION, ADDRESS, net_id)
@@ -151,14 +153,14 @@ ON CONFLICT (ID) DO NOTHING;
 
 
 INSERT INTO raspberry (address, cluster_id)
-VALUES ('192.168.8.20', 1),
+VALUES ('192.168.8.31', 1),
        ('192.168.0.2', 1),
        ('192.168.1.22', 2),
        ('192.168.1.28', 4)
 ON CONFLICT DO NOTHING;
 
 INSERT INTO sensor_station (mac_address, raspberry_id, room_id)
-VALUES  ('33:ff:a3:12:f4:a1', 1, 1),
+VALUES  ('5a:91:34:d8:9d:41', 1, 1),
         ('33:ff:a3:12:f4:a2', 2, 2),
         ('33:ff:a3:12:f4:a3', 4, 3);
 

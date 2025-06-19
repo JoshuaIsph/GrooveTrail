@@ -2,6 +2,7 @@ package at.qe.skeleton.repositories;
 
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.model.UserxRole;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -27,5 +28,9 @@ public interface UserxRepository extends AbstractRepository<Userx, Long> {
     List<Userx> findByRole(@Param("role") UserxRole role);
 
     public boolean existsByUsername(String username);
+
+    @Override
+    @EntityGraph(attributePaths = "roles")
+    List<Userx> findAll();
 
 }

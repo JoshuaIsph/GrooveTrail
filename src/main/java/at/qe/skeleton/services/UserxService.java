@@ -1,6 +1,7 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.UsernameDuplicateException;
+import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.repositories.UserxRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Service for accessing and manipulating user data.
@@ -58,6 +60,18 @@ public class UserxService implements UserDetailsService {
   }
 
   /**
+   * Get a single user identified by its id.
+   *
+   * @param id the id of the user
+   * @return the user with the id
+   */
+  @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+  public Userx getUser(Long id) {
+    return userRepository.findById(id)
+            .orElseThrow(() -> new UsernameNotFoundException("User not found with id: " + id));
+  }
+
+  /**
    * Saves the user. This method will also set {@link Userx#createDate} for new entities or
    * {@link Userx#updateDate} for updated entities. The user requesting this operation will also be
    * stored as {@link Userx#createDate} or {@link Userx#updateUser} respectively.
@@ -78,6 +92,21 @@ public class UserxService implements UserDetailsService {
     }
     return userRepository.save(user);
   }
+
+  /**
+   * Update the favorite playlists of a user
+   * @param user the user to update
+   * @param updatedFavorites the updated set of playlists
+   */
+  @Transactional
+  public void updateFavoritePlaylists(Userx user, Set<Playlist> updatedFavorites) {
+    Userx persistentUser = userRepository.findById(user.getId())
+            .orElseThrow(() -> new UsernameNotFoundException("User not found with id: " + user.getId()));
+
+    persistentUser.setFavoritePlaylists(updatedFavorites);
+    userRepository.save(persistentUser);
+  }
+
 
   /**
    * Deletes the user.
