@@ -1,4 +1,21 @@
 services:
+  backend:
+    environment:
+      - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/groovetrail
+    container_name: groovetrail_backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8080:8080"
+
+  frontend:
+    container_name: groovetrail_frontend
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "4173:4173"
   db:
     image: postgres
     container_name: groovetrail_db
