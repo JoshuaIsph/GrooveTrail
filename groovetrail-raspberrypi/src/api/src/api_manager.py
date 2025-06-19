@@ -914,7 +914,9 @@ def handle_playlist_not_in_db(playlist_id: int, cur) -> dict:
     cur.execute('SELECT id FROM playlists WHERE "default" IS NOT TRUE;')
     for pid, in cur.fetchall():
         print(f"Deleting playlist {pid} ....")
-        delete_playlist(pid)
+        print(delete_playlist(pid))
+
+        
 
     print(f"Fetching and saving playlist {playlist_id} ....")
     if fetch_and_save_playlist(playlist_id):
@@ -1055,15 +1057,14 @@ def delete_playlist(playlist_id: int):
 
         # Prevent deletion of default playlists
         if is_default_playlist(cur, playlist_id):
-            raise HTTPException(status_code=400, detail="Default playlist cannot be deleted.")
+             return{"status": "err defaultPlaylist", "reason": "playlist is default"}
 
         # Prevent deletion if used in timedplaybacks
         cur.execute("SELECT 1 FROM timedplaybacks WHERE playlist_id = %s LIMIT 1;", (playlist_id,))
         if cur.fetchone():
-            raise HTTPException(
-                status_code=400,
-                detail="Playlist cannot be deleted because it is used in a timed playback."
-            )
+            return{"status": "err timedplayback", "reason": "playlist is used in a timed playback"}
+           
+        
 
         # Find orphaned songs and remove the playlist from the database
         orphaned_songs = find_orphaned_songs(cur, playlist_id)
@@ -2605,18 +2606,11 @@ def fetch_timeout_duration():
 # TO WebApp Sync Endpoint
 # -------------------------------
 
+
 def save_cluster_data_to_database(conn, data):
     """
     Saves cluster, playlist, room, EcoMode, NightMode, and TimedPlayback data to the database.
     Updates existing fields, adds new entries, and deletes outdated ones.
-
-    Args:
-        conn (psycopg2.extensions.connection): The database connection object.
-        data (dict): The cluster data received from the web application, containing cluster, room, and mode information.
-
-    Raises:
-        ValueError: If the 'clusterId' key is missing in the data.
-        Exception: If an error occurs during database operations.
     """
     try:
         cur = conn.cursor()
@@ -2633,6 +2627,12 @@ def save_cluster_data_to_database(conn, data):
          """, (cluster_id, cluster_mode))
         conn.commit()
         print("Cluster data merged into the database.")
+        current_playlist_id = data["currentPlaylist"]["id"]
+        fetch_and_save_playlist(current_playlist_id)  # Ensure the playlist exists
+        reload(current_playlist_id)
+        default_playlist_id = data["defaultPlaylist"]["id"]
+        fetch_and_save_playlist(default_playlist_id)  # Ensure the playlist exists
+    
 
         # --- Rooms, EcoMode, NightMode, TimedPlaybacks ---
         room_ids_from_api = []
@@ -2652,52 +2652,29 @@ def save_cluster_data_to_database(conn, data):
                          sensor_station_address = EXCLUDED.sensor_station_address;
              """, (room_id, room_name, sensor_station_address, cluster_id))
 
-        if room_ids_from_api:
-            # Identify rooms to delete (not present in the API data)
-            cur.execute("""
-                SELECT id FROM rooms
-                WHERE cluster_id = %s AND id NOT IN %s;
-            """, (cluster_id, tuple(room_ids_from_api)))
-            rooms_to_delete = [row[0] for row in cur.fetchall()]
-
-            if rooms_to_delete:
-                room_ids_tuple = tuple(rooms_to_delete)
-
-                # Delete dependent data first
-                cur.execute("DELETE FROM nightmodes WHERE room_id IN %s;", (room_ids_tuple,))
-                cur.execute("DELETE FROM ecomodes WHERE room_id IN %s;", (room_ids_tuple,))
-                cur.execute("DELETE FROM timedplaybacks WHERE room_id IN %s;", (room_ids_tuple,))
-                # Delete rooms
-                cur.execute("DELETE FROM rooms WHERE id IN %s;", (room_ids_tuple,))
-        else:
-            # If no rooms are provided in the API data, delete all rooms for the cluster
-            cur.execute("DELETE FROM nightmodes WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
-            cur.execute("DELETE FROM ecomodes WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
-            cur.execute("DELETE FROM timedplaybacks WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
-            cur.execute("DELETE FROM rooms WHERE cluster_id = %s;", (cluster_id,))
-
+            # --- EcoMode, NightMode, TimedPlaybacks for each room ---
             mode_config = room_data.get("modeConfig", {})
             if mode_config:
-                # --- EcoMode ---
+                # EcoMode
                 eco_status = mode_config.get("eco", False)
                 cur.execute("""
-                            INSERT INTO ecomodes (room_id, status)
-                            VALUES (%s, %s) ON CONFLICT (room_id) DO
-                            UPDATE SET status = EXCLUDED.status;
-                            """, (room_id, eco_status))
+                    INSERT INTO ecomodes (room_id, status)
+                    VALUES (%s, %s) ON CONFLICT (room_id) DO
+                    UPDATE SET status = EXCLUDED.status;
+                """, (room_id, eco_status))
 
-                # --- NightMode ---
+                # NightMode
                 night_status = mode_config.get("nightMode", False)
                 night_start = mode_config.get("nightStartTime")
                 night_end = mode_config.get("nightEndTime")
                 cur.execute("""
-                            INSERT INTO nightmodes (room_id, status, start_time, end_time)
-                            VALUES (%s, %s, %s, %s) ON CONFLICT (room_id) DO
-                            UPDATE
-                                SET status = EXCLUDED.status,
-                                start_time = EXCLUDED.start_time,
-                                end_time = EXCLUDED.end_time;
-                            """, (room_id, night_status, night_start, night_end))
+                    INSERT INTO nightmodes (room_id, status, start_time, end_time)
+                    VALUES (%s, %s, %s, %s) ON CONFLICT (room_id) DO
+                    UPDATE
+                        SET status = EXCLUDED.status,
+                            start_time = EXCLUDED.start_time,
+                            end_time = EXCLUDED.end_time;
+                """, (room_id, night_status, night_start, night_end))
 
                 # TimedPlaybacks
                 timed_playback_ids = []
@@ -2717,14 +2694,14 @@ def save_cluster_data_to_database(conn, data):
                         end_time += timedelta(days=1)
 
                     cur.execute("""
-                         INSERT INTO timedplaybacks (id, start_time, end_time, room_id, playlist_id)
-                         VALUES (%s, %s, %s, %s, %s)
-                         ON CONFLICT (id) DO UPDATE
-                             SET start_time = EXCLUDED.start_time,
-                                 end_time = EXCLUDED.end_time,
-                                 room_id = EXCLUDED.room_id,
-                                 playlist_id = EXCLUDED.playlist_id;
-                     """, (
+                        INSERT INTO timedplaybacks (id, start_time, end_time, room_id, playlist_id)
+                        VALUES (%s, %s, %s, %s, %s)
+                        ON CONFLICT (id) DO UPDATE
+                            SET start_time = EXCLUDED.start_time,
+                                end_time = EXCLUDED.end_time,
+                                room_id = EXCLUDED.room_id,
+                                playlist_id = EXCLUDED.playlist_id;
+                    """, (
                         tp_id, start_time, end_time, room_id, tp["playlistId"]
                     ))
                     conn.commit()
@@ -2747,7 +2724,6 @@ def save_cluster_data_to_database(conn, data):
                 old_timed_playbacks = [row[0] for row in cur.fetchall()]
                 for old_tp_id in old_timed_playbacks:
                     try:
-                        # Call the scheduler's DELETE endpoint
                         response = requests.delete(f"{SCHEDULE_URL}/{old_tp_id}")
                         if response.status_code == 200:
                             print(f"Deleted scheduled playback {old_tp_id} from scheduler.")
@@ -2756,7 +2732,29 @@ def save_cluster_data_to_database(conn, data):
                                 f"Failed to delete scheduled playback {old_tp_id}: {response.status_code} - {response.text}")
                     except Exception as e:
                         print(f"Error while deleting scheduled playback {old_tp_id}: {e}")
-                cur.execute("DELETE FROM timedplaybacks WHERE id = ANY(%s);", (old_timed_playbacks,))
+                if old_timed_playbacks:
+                    cur.execute("DELETE FROM timedplaybacks WHERE id = ANY(%s);", (old_timed_playbacks,))
+
+        if room_ids_from_api:
+            # Identify rooms to delete (not present in the API data)
+            cur.execute("""
+                SELECT id FROM rooms
+                WHERE cluster_id = %s AND id NOT IN %s;
+            """, (cluster_id, tuple(room_ids_from_api)))
+            rooms_to_delete = [row[0] for row in cur.fetchall()]
+
+            if rooms_to_delete:
+                room_ids_tuple = tuple(rooms_to_delete)
+                cur.execute("DELETE FROM nightmodes WHERE room_id IN %s;", (room_ids_tuple,))
+                cur.execute("DELETE FROM ecomodes WHERE room_id IN %s;", (room_ids_tuple,))
+                cur.execute("DELETE FROM timedplaybacks WHERE room_id IN %s;", (room_ids_tuple,))
+                cur.execute("DELETE FROM rooms WHERE id IN %s;", (room_ids_tuple,))
+        else:
+            # If no rooms are provided in the API data, delete all rooms for the cluster
+            cur.execute("DELETE FROM nightmodes WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
+            cur.execute("DELETE FROM ecomodes WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
+            cur.execute("DELETE FROM timedplaybacks WHERE room_id IN (SELECT id FROM rooms WHERE cluster_id = %s);", (cluster_id,))
+            cur.execute("DELETE FROM rooms WHERE cluster_id = %s;", (cluster_id,))
 
         conn.commit()
         print("Cluster data successfully saved to the database.")
@@ -2767,7 +2765,6 @@ def save_cluster_data_to_database(conn, data):
         raise
     finally:
         cur.close()
-
 
 def fetch_cluster_data_from_webapp():
     """
@@ -3069,13 +3066,7 @@ def download_and_save_song(song, playlist_id):
 def compare_songs(playlist_data, playlist_id, cur):
     """
     Compares songs in the incoming playlist with the ones already in the database.
-    If a song does not exist or has changed, it will be updated or inserted.
-    If a song doesn't exist, it will be downloaded and saved using the download_and_save_song function.
-
-    Args:
-        playlist_data (dict): The playlist data containing the list of songs.
-        playlist_id (int): The ID of the playlist being processed.
-        cur (psycopg2.extensions.cursor): The database cursor to execute queries.
+    Updates, inserts, or deletes as needed.
     """
     # Step 1: Fetch current songs in the playlist from the database
     cur.execute("""
@@ -3083,27 +3074,25 @@ def compare_songs(playlist_data, playlist_id, cur):
         JOIN songs ON playlist_song_association.song_id = songs.id
         WHERE playlist_id = %s;
     """, (playlist_id,))
-    existing_songs = {row[0]: row[1:] for row in cur.fetchall()}  # Mapping song_id -> (title, artist, duration)
+    existing_songs = {row[0]: row[1:] for row in cur.fetchall()}  # song_id -> (title, artist, duration)
 
-    # Step 2: Compare the incoming playlist's songs with the database
+    # Step 2: Build set of incoming song IDs
+    incoming_song_ids = set()
     for song in playlist_data.get("songs", []):
         song_id = song["id"]
+        incoming_song_ids.add(song_id)
         title = song.get("title") or song.get("name")
         artist = song.get("artist", "Unknown Artist")
         duration = song.get("duration_seconds", 0)
 
-        # Skip song if title is missing
         if not title:
             print(f"[!] Skipping song {song_id} (missing title)")
             continue
 
-        # Step 3: Check if the song exists in the database
         if song_id in existing_songs:
-            # Song exists, check if any data has changed
             existing_title, existing_artist, existing_duration = existing_songs[song_id]
             if title != existing_title or artist != existing_artist or duration != existing_duration:
                 print(f"[+] Song {song_id} data has changed. Updating...")
-                # Update the song in the database
                 cur.execute("""
                     UPDATE songs
                     SET title = %s, artist = %s, duration_seconds = %s
@@ -3112,22 +3101,24 @@ def compare_songs(playlist_data, playlist_id, cur):
             else:
                 print(f"Song {song_id} is already up-to-date. No changes.")
         else:
-            # Song doesn't exist, download and save it
             print(f"[+] Song {song_id} not found in database. Downloading and saving...")
-            # Call the download_and_save_song function
             file_location = download_and_save_song(song, playlist_id)
             if file_location:
                 print(f"[+] Song {song_id} downloaded and saved successfully.")
             else:
                 print(f"[!] Failed to download song {song_id}.")
 
-        # Step 4: Ensure the song is associated with the playlist
         cur.execute("""
             INSERT INTO playlist_song_association (playlist_id, song_id)
             VALUES (%s, %s)
             ON CONFLICT DO NOTHING;
         """, (playlist_id, song_id))
 
+    # Step 3: Remove songs that are in the DB but not in the incoming data
+    for song_id in existing_songs:
+        if song_id not in incoming_song_ids:
+            print(f"[-] Song {song_id} is no longer in playlist {playlist_id}, removing...")
+            delete_song_from_playlist(playlist_id, song_id)
 # ----------- Cluster Endpunkte -----------
 
 @app.post("/clusters")
