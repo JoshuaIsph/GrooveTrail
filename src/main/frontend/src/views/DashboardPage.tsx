@@ -21,11 +21,31 @@ export function DashboardPage() {
 					defaultValue="playlists"
 					className="w-full"
 				>
-					<TabsList className="mb-4 flex w-full flex-row flex-nowrap justify-between">
-						<TabsTrigger value="playlists">Playlists</TabsTrigger>
-						<TabsTrigger value="playback">Playback</TabsTrigger>
-						<TabsTrigger value="timedPlayback">Timed Playbacks</TabsTrigger>
-						<TabsTrigger value="notifications">Notifications</TabsTrigger>
+					<TabsList className="mb-4 w-full max-md:h-fit max-md:overflow-scroll max-md:py-2">
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="playlists"
+						>
+							Playlists
+						</TabsTrigger>
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="playback"
+						>
+							Playback
+						</TabsTrigger>
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="timedPlayback"
+						>
+							Timed Playbacks
+						</TabsTrigger>
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="notifications"
+						>
+							Notifications
+						</TabsTrigger>
 					</TabsList>
 
 					<TabsContent value="playlists">
