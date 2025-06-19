@@ -84,54 +84,55 @@ public class ClusterControllerIntegrationTest {
   @Test
   void testGetClusterRaspberries() throws Exception {
     mockMvc.perform(get("/api/clusters/{id}/raspberries", BASE_CLUSTER_ID))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$[0].id").value(BASE_RASPBERRY_ID))
-            .andExpect(jsonPath("$[0].ipAddress").value("10.0.0.10")); // Changed from address to ipAddress
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[0].id").value(BASE_RASPBERRY_ID))
+        .andExpect(jsonPath("$[0].ipAddress").value("10.0.0.10")); // Changed from address to ipAddress
   }
 
   @Test
   void testDisableEcoMode() throws Exception {
     // First enable eco mode to ensure state is known
     mockMvc.perform(post("/api/clusters/{clusterId}/mode/eco", BASE_CLUSTER_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf())
-                    .param("timeout", "30"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.modeConfig.eco").value(true));
+        .with(SecurityMockMvcRequestPostProcessors.csrf())
+        .param("timeout", "30"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.modeConfig.eco").value(true));
 
     // Then disable eco mode - using DELETE instead of POST
     mockMvc.perform(delete("/api/clusters/{clusterId}/mode/eco", BASE_CLUSTER_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.modeConfig.eco").value(false));
+        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.modeConfig.eco").value(false));
   }
 
   @Test
   void testEnableNightMode() throws Exception {
     // Use query parameters instead of JSON body
     mockMvc.perform(post("/api/clusters/{clusterId}/mode/night", BASE_CLUSTER_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf())
-                    .param("startTime", "22:00")
-                    .param("endTime", "06:00"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.modeConfig.nightMode").value(true))
-            .andExpect(jsonPath("$.modeConfig.nightStartTime").value("22:00:00"))
-            .andExpect(jsonPath("$.modeConfig.nightEndTime").value("06:00:00"));
+        .with(SecurityMockMvcRequestPostProcessors.csrf())
+        .param("startTime", "22:00")
+        .param("endTime", "06:00"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.modeConfig.nightMode").value(true))
+        .andExpect(jsonPath("$.modeConfig.nightStartTime").value("22:00:00"))
+        .andExpect(jsonPath("$.modeConfig.nightEndTime").value("06:00:00"));
   }
 
   @Test
   void testDisableNightMode() throws Exception {
-    // First enable night mode to ensure state is known - using params instead of JSON body
+    // First enable night mode to ensure state is known - using params instead of
+    // JSON body
     mockMvc.perform(post("/api/clusters/{clusterId}/mode/night", BASE_CLUSTER_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf())
-                    .param("startTime", "22:00")
-                    .param("endTime", "06:00"))
-            .andExpect(status().isOk());
+        .with(SecurityMockMvcRequestPostProcessors.csrf())
+        .param("startTime", "22:00")
+        .param("endTime", "06:00"))
+        .andExpect(status().isOk());
 
     // Then disable night mode - checking the URL here
     mockMvc.perform(delete("/api/clusters/{clusterId}/mode/night", BASE_CLUSTER_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.modeConfig.nightMode").value(false));
+        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.modeConfig.nightMode").value(false));
   }
 
   @Test
@@ -139,14 +140,14 @@ public class ClusterControllerIntegrationTest {
   void testAssignTimedPlayback() throws Exception {
     // First ensure the timed playback exists and is properly initialized
     mockMvc.perform(get("/api/timedPlaybacks/{id}", TIMED_PLAYBACK_ID))
-            .andExpect(status().isOk());
+        .andExpect(status().isOk());
 
     // Then try to assign it to the cluster
     mockMvc.perform(post("/api/clusters/{clusterId}/timedPlaybacks/{timedPlaybackId}",
-                    BASE_CLUSTER_ID, TIMED_PLAYBACK_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.modeConfig.assignedTimedPlaybacks[0].id").value(TIMED_PLAYBACK_ID));
+        BASE_CLUSTER_ID, TIMED_PLAYBACK_ID)
+        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.modeConfig.assignedTimedPlaybacks[0].id").value(TIMED_PLAYBACK_ID));
   }
 
   @Test
@@ -154,36 +155,36 @@ public class ClusterControllerIntegrationTest {
   void testRemoveTimedPlayback() throws Exception {
     // First assign a timed playback to ensure it's there
     mockMvc.perform(post("/api/clusters/{clusterId}/timedPlaybacks/{timedPlaybackId}",
-            BASE_CLUSTER_ID, TIMED_PLAYBACK_ID)
-            .with(SecurityMockMvcRequestPostProcessors.csrf()));
+        BASE_CLUSTER_ID, TIMED_PLAYBACK_ID)
+        .with(SecurityMockMvcRequestPostProcessors.csrf()));
 
     // Then remove it using DELETE with the proper path
     mockMvc.perform(delete("/api/clusters/{clusterId}/timedPlaybacks/{timedPlaybackId}",
-                    BASE_CLUSTER_ID, TIMED_PLAYBACK_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.modeConfig.assignedTimedPlaybacks").isEmpty());
+        BASE_CLUSTER_ID, TIMED_PLAYBACK_ID)
+        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.modeConfig.assignedTimedPlaybacks").isEmpty());
   }
 
   @Test
   void testSetClusterPlaylist() throws Exception {
     // Create a DTO with updated playlist ID
     ClusterDTO updateDTO = new ClusterDTO(
-            BASE_CLUSTER_ID,
-            "Base Test Cluster",
-            NET_ID,
-            new PlaylistDTO(PLAYLIST_ID, "Test Playlist", null, true, State.PUBLIC, null),
-            null,
-            new HashSet<>(),
-            new ModeConfigDTO(null, false, false, null, null, new ArrayList<>()),
-            false);
+        BASE_CLUSTER_ID,
+        "Base Test Cluster",
+        NET_ID,
+        new PlaylistDTO(PLAYLIST_ID, "Test Playlist", null, true, State.PUBLIC, null),
+        null,
+        new HashSet<>(),
+        new ModeConfigDTO(null, false, false, null, null, new ArrayList<>()),
+        false, null, null, null);
 
     mockMvc.perform(put("/api/clusters/{id}", BASE_CLUSTER_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf())
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(updateDTO)))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.defaultPlaylist.id").value(PLAYLIST_ID));
+        .with(SecurityMockMvcRequestPostProcessors.csrf())
+        .contentType(MediaType.APPLICATION_JSON)
+        .content(objectMapper.writeValueAsString(updateDTO)))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.defaultPlaylist.id").value(PLAYLIST_ID));
   }
 
   @Test
@@ -204,7 +205,7 @@ public class ClusterControllerIntegrationTest {
         null,
         new HashSet<>(),
         new ModeConfigDTO(null, false, false, null, null, new ArrayList<>()),
-        false);
+        false, null, null, null);
 
     mockMvc.perform(put("/api/clusters/{id}", BASE_CLUSTER_ID)
         .with(SecurityMockMvcRequestPostProcessors.csrf())
@@ -212,7 +213,6 @@ public class ClusterControllerIntegrationTest {
         .content(objectMapper.writeValueAsString(updateDTO)))
         .andExpect(status().isBadRequest());
   }
-
 
   @Test
   void testDeleteCluster() throws Exception {
@@ -227,11 +227,11 @@ public class ClusterControllerIntegrationTest {
   @Test
   void testMoveRaspberry() throws Exception {
     mockMvc.perform(post("/api/clusters/{sourceId}/move-raspberry/{raspberryId}/to/{targetId}",
-                    BASE_CLUSTER_ID, BASE_RASPBERRY_ID, ECO_CLUSTER_ID)
-                    .with(SecurityMockMvcRequestPostProcessors.csrf()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.id").value(ECO_CLUSTER_ID))
-            .andExpect(jsonPath("$.raspberryIds", org.hamcrest.Matchers.hasItem(BASE_RASPBERRY_ID.intValue())));
+        BASE_CLUSTER_ID, BASE_RASPBERRY_ID, ECO_CLUSTER_ID)
+        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(ECO_CLUSTER_ID))
+        .andExpect(jsonPath("$.raspberryIds", org.hamcrest.Matchers.hasItem(BASE_RASPBERRY_ID.intValue())));
   }
 
   @Test
@@ -288,5 +288,5 @@ public class ClusterControllerIntegrationTest {
         .andExpect(jsonPath("$.modeConfig.eco").value(true))
         .andExpect(jsonPath("$.modeConfig.timeout").value(30));
   }
-  
+
 }
