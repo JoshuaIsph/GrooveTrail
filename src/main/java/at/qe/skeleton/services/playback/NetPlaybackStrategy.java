@@ -51,25 +51,23 @@ public class NetPlaybackStrategy implements PlaybackStrategy {
     @Override
     public void setPlayingState(Long netId, boolean isPlaying) {
         Net net = netService.getNet(netId);
-        net.setIsPlaying(isPlaying);
+        netService.updateIsPlaying(netId, isPlaying);
 
         //set the playing state in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
             clusterService.updateIsPlaying(cluster.getId(), isPlaying);
         }
-        netService.saveNet(net);
     }
 
     @Override
     public void updateCurrentPlaylist(Long netId, Long playlistId) {
         Net net = netService.getNet(netId);
-        net.setCurrentPlaylist(playlistService.getPlaylist(playlistId));
+        netService.updateCurrentPlaylist(netId, playlistService.getPlaylist(playlistId));
 
         //update the current playlist in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
             clusterService.updateCurrentPlaylist(cluster.getId(), playlistService.getPlaylist(playlistId));
         }
-        netService.saveNet(net);
     }
     
     @Override

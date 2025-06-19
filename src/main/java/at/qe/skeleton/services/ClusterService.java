@@ -133,7 +133,7 @@ public class ClusterService {
 	 * @return The updated cluster
 	 * @throws EntityNotFoundException if the cluster doesn't exist
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	@Transactional
 	public Cluster updateCluster(Long id, Cluster clusterDetails) {
 
@@ -181,7 +181,7 @@ public class ClusterService {
 	 * @param updated   the new mode configuration to set
 	 * @return the updated cluster
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	public Cluster updateModeConfig(Long clusterId, ModeConfig updated) {
 		if (updated == null) {
 			throw new InvalidEntityException("ModeConfig cannot be null");
