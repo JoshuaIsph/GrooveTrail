@@ -13,6 +13,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.*;
 
 @Service
+@PreAuthorize("isAuthenticated()")
 public class ClusterService {
 
 	private final ClusterRepository clusterRepository;
@@ -38,7 +39,7 @@ public class ClusterService {
 	 * @param id the cluster ID
 	 * @return the cluster if found
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 	public Cluster getCluster(Long id) {
 
 		return clusterRepository.findById(id)
@@ -100,6 +101,28 @@ public class ClusterService {
 				RefetchActionType.CREATE);
 
 		return saved;
+	}
+
+	/**
+	 * Update the playback state of the cluster
+	 * @param clusterId the id of the cluster
+	 */
+	@PreAuthorize("isAuthenticated()")
+	public void updateIsPlaying(Long clusterId, Boolean isPlaying) {
+		Cluster cluster = getCluster(clusterId);
+		cluster.setIsPlaying(isPlaying);
+		clusterRepository.save(cluster);
+	}
+
+	/**
+	 * Update the current playlist of the cluster
+	 * @param clusterId the id of the cluster
+	 */
+	@PreAuthorize("isAuthenticated()")
+	public void updateCurrentPlaylist(Long clusterId, Playlist playlist) {
+		Cluster cluster = getCluster(clusterId);
+		cluster.setCurrentPlaylist(playlist);
+		clusterRepository.save(cluster);
 	}
 
 	/**
