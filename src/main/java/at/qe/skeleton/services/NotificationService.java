@@ -119,7 +119,6 @@ public class NotificationService {
             Long refetchEntityId,
             RefetchActionType refetchActionType
     ) {
-        runAfterCommit(() -> {
             if (recipients == null || recipients.isEmpty()) {
                 return;
             }
@@ -127,18 +126,19 @@ public class NotificationService {
             for (Userx recipient : recipients) {
                 if (!recipient.getId().equals(actuator.getId())) {
                     Notification notification = buildNotification(content, actuator, recipient, refetchEntityType, refetchEntityId, refetchActionType);
-                    boolean success = sseService.send(
-                            recipient.getUsername(),
-                            SSEMessageType.NOTIFICATION.toString(),
-                            notificationMapper.mapTo(notification));
-                    if (success) {
-                        // if sent successfully to the frontend, the notification is already read through the popup
-                        toggleNotificationReadById(notification.getId());
-                    }
+                    runAfterCommit(() -> {
+                        boolean success = sseService.send(
+                                recipient.getUsername(),
+                                SSEMessageType.NOTIFICATION.toString(),
+                                notificationMapper.mapTo(notification));
+                        if (success) {
+                            // if sent successfully to the frontend, the notification is already read through the popup
+                            toggleNotificationReadById(notification.getId());
+                        }
+                    });
                 }
             }
-        });
-    }
+        }
 
     /**
      * build a new notification

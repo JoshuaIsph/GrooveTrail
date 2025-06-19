@@ -2188,6 +2188,90 @@
         }
       }
     },
+    "/api/favorites/{playlistId}": {
+      "post": {
+        "tags": [
+          "Favorite Playlist Controller"
+        ],
+        "summary": "Add a playlist to favorite playlists",
+        "description": "Add a playlist to favorite playlists of the authenticated user.",
+        "operationId": "addFavorite",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Playlist added to favorites.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Playlist not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Favorite Playlist Controller"
+        ],
+        "summary": "Remove a playlist from favorite playlists",
+        "description": "Remove a playlist from favorite playlists of the authenticated user.",
+        "operationId": "removeFavorite",
+        "parameters": [
+          {
+            "name": "playlistId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int64"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Playlist removed from favorites.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Playlist not found.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/clusters": {
       "get": {
         "tags": [
@@ -3450,6 +3534,26 @@
         }
       }
     },
+    "/api/stream/dummy/playback-state": {
+      "get": {
+        "tags": [
+          "sse-controller"
+        ],
+        "operationId": "getPlaybackState",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlaybackStateDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/songs": {
       "get": {
         "tags": [
@@ -3883,6 +3987,32 @@
               "*/*": {
                 "schema": {
                   "$ref": "#/components/schemas/NetWithMembersDTO"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/favorites": {
+      "get": {
+        "tags": [
+          "Favorite Playlist Controller"
+        ],
+        "summary": "Get all favorite playlists",
+        "description": "Get all favorite playlists of the authenticated user.",
+        "operationId": "getFavorites",
+        "responses": {
+          "200": {
+            "description": "All favorite playlists returned.",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PlaylistDTO"
+                  },
+                  "uniqueItems": true
                 }
               }
             }
@@ -4648,6 +4778,34 @@
           "timeout": {
             "type": "integer",
             "format": "int64"
+          }
+        }
+      },
+      "PlaybackStateDTO": {
+        "type": "object",
+        "description": "DTO representing the playback state for SSE stream.",
+        "properties": {
+          "playbackActionType": {
+            "type": "string",
+            "description": "One of the playback action types: START, STOP, SKIP",
+            "enum": [
+              "START",
+              "STOP",
+              "SKIP"
+            ]
+          },
+          "playType": {
+            "type": "string",
+            "description": "One of the play (in) types: NET, CLUSTER",
+            "enum": [
+              "CLUSTER",
+              "NET"
+            ]
+          },
+          "targetId": {
+            "type": "integer",
+            "format": "int64",
+            "description": "the id of the play type target (net, cluster)"
           }
         }
       },

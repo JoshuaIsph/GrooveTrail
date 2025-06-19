@@ -247,6 +247,9 @@ public class ClusterService {
 				.orElseThrow(() -> new InvalidEntityException(
 						"Cluster with ID " + id + " not found"));
 
+		cluster.setModeConfig(null);
+		clusterRepository.save(cluster);
+
 		clusterRepository.delete(cluster);
 		notificationService.sendNotification(
 				"deleted cluster \"" + cluster.getName() + "\" from net \"" + cluster.getNet().getName() + "\"",
@@ -345,7 +348,19 @@ public class ClusterService {
 
 		}
 		Cluster updatedTargetCluster = clusterRepository.save(targetCluster);
-		clusterRepository.delete(sourceCluster);
+
+
+		notificationService.sendNotification(
+				"merged cluster \"" + sourceCluster.getName() + "\" into \"" + updatedTargetCluster.getName() + "\"",
+				updatedTargetCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				updatedTargetCluster.getId(),
+				RefetchActionType.UPDATE
+		);
+
+		//clusterRepository.delete(sourceCluster);
+		deleteCluster(sourceClusterId);
+
 		return updatedTargetCluster;
 	}
 
@@ -439,6 +454,15 @@ public class ClusterService {
 
 		sourceCluster.getRaspberries().removeAll(movedRaspberries);
 		clusterRepository.save(sourceCluster);
+
+		notificationService.sendNotification(
+				"split cluster \"" + newClusterName + "\" from \"" + sourceCluster.getName() + "\"",
+				sourceCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				sourceCluster.getId(),
+				RefetchActionType.UPDATE
+		);
+
 		return clusterRepository.save(newCluster);
 	}
 }

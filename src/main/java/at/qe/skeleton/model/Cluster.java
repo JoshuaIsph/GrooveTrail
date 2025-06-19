@@ -30,7 +30,7 @@ public class Cluster implements Comparable<Cluster>, Persistable<Long>, Serializ
     @JoinColumn(name = "current_playlist_id", nullable = true)
     private Playlist currentPlaylist;
 
-    @OneToOne(cascade = CascadeType.ALL, orphanRemoval = true)
+    @OneToOne(cascade = {CascadeType.MERGE, CascadeType.PERSIST}, orphanRemoval = false)
     private ModeConfig modeConfig;
 
     @Column(nullable = false)

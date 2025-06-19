@@ -120,7 +120,15 @@ public class NetService {
             notificationService.notifyCluster(updated.getClusters());
         }
         validateNet(existing);
-        return netRepository.save(existing);
+        Net saved = netRepository.save(existing);
+        notificationService.sendNotification(
+                "updated net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+        return saved;
     }
 
     /**
@@ -139,7 +147,17 @@ public class NetService {
         Set<Userx> members = net.getMembers();
         members.add(newMember);
         net.setMembers(members);
-        return netRepository.save(net);
+        Net saved = netRepository.save(net);
+
+        notificationService.sendNotification(
+                "added " + newMember.getUsername() + " to net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**
@@ -158,7 +176,17 @@ public class NetService {
         Set<Userx> members = net.getMembers();
         members.remove(memberToRemove);
         net.setMembers(members);
-        return netRepository.save(net);
+        Net saved = netRepository.save(net);
+
+        notificationService.sendNotification(
+                "removed " + memberToRemove.getUsername() + " from net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**
