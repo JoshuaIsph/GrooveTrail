@@ -1,5 +1,6 @@
 services:
   backend:
+    container_name: groovetrail_backend
     build:
       context: .
       dockerfile: Dockerfile.backend
@@ -7,6 +8,7 @@ services:
       - "8080:8080"
 
   frontend:
+    container_name: groovetrail_frontend
     build:
       context: .
       dockerfile: Dockerfile.frontend

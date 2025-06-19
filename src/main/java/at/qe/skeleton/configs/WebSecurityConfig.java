@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -86,7 +87,8 @@ public class WebSecurityConfig {
                   .requestMatchers(new AntPathRequestMatcher("/api-docs/**")).permitAll()
                   .requestMatchers(new AntPathRequestMatcher("/swagger-ui/**")).permitAll()
                   // Allow access to the login endpoint
-                  .requestMatchers("/authentication/**").permitAll().anyRequest().authenticated())
+                      .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                      .requestMatchers("/authentication/**").permitAll().anyRequest().authenticated())
           // Add the token authentication filter before the UsernamePasswordAuthenticationFilter
           .addFilterBefore(tokenAuthenticationFilter,
               org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter.class)
@@ -115,7 +117,7 @@ public class WebSecurityConfig {
     List<String> headersList = Arrays.stream(allowedHeaders.split(",")).map(String::trim).toList();
 
     CorsConfiguration config = new CorsConfiguration();
-    config.setAllowedOriginPatterns(originsList);
+    config.setAllowedOrigins(originsList);
     config.setAllowedMethods(methodsList);
     config.setAllowedHeaders(headersList);
     config.setAllowCredentials(allowCredentials);
@@ -130,6 +132,11 @@ public class WebSecurityConfig {
     sseConfig.setAllowCredentials(allowCredentials);
     sseConfig.setAllowedHeaders(headersList);
     source.registerCorsConfiguration("/api/stream", sseConfig);
+
+    System.out.println("Spring CORS ALLOWED ORIGINS: " + originsList);
+    System.out.println("Spring CORS ALLOWED METHODS: " + methodsList);
+    System.out.println("Spring CORS ALLOWED HEADERS: " + headersList);
+
 
     return source;
   }
