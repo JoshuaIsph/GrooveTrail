@@ -65,7 +65,7 @@ WHERE username = 'admin'
 -- Add Songs with real mp3 file (AFTER playlists exist)
 -- ===================================================
 
-INSERT INTO song (artist, duration, name, path)
+INSERT INTO song (name, duration, artist, path)
 VALUES
     ('Satie - Gymnopedie No. 1', 187, 'Kevin MacLeod', 'audio/kevin-macleod-erik-satie-gymnopedie-no1.mp3'),
     ('Chopin - Prelude Op. 28 No. 4', 160, 'Paul Cantrell', 'audio/paul-cantrell-frederic-chopin-prelude-op28-no4.mp3'),
