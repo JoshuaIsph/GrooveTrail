@@ -8,6 +8,7 @@ import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.UserxService;
+import jakarta.persistence.Access;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -189,7 +190,7 @@ public class NetServiceTest {
         final String NAME_NEW = "Updated Net Name";
         Net newNet = createNet(NAME_NEW, new ModeConfig());
         authenticateAs("elvis", "NET_USER");
-        assertThrows(AuthorizationDeniedException.class, () -> netService.updateNet(testNetId, newNet),
+        assertThrows(AccessDeniedException.class, () -> netService.updateNet(testNetId, newNet),
                 "Expected exception for non-member update of net");
     }
 

@@ -31,7 +31,7 @@ import {
 	type PlaylistDTO,
 } from '@/generated-skeleton-api';
 import { registerRefetchHandler } from '@/utilities';
-import { Cpu, Network, PauseCircle, PenLine, PlayCircle, SkipForward } from 'lucide-react';
+import { Cpu, Network, PauseCircle, PenLine, PlayCircle, RefreshCcwDot, SkipForward } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { ClusterDialog } from '../cluster/ClusterDialog';
@@ -65,9 +65,14 @@ export function PlaybackPage() {
 	const loadAll = useCallback(async () => {
 		setLoading(true);
 		try {
-			const [netsRes, clustersRes] = await Promise.all([netApi.getAllNets(), clusterApi.getAllClusters()]);
-			setNets(netsRes.data);
-			setClusters(clustersRes.data);
+			const netsRes = await netApi.getAllNets();
+			const netsData = netsRes.data;
+			setNets(netsData);
+
+			const clusterPromises = netsData.map((net) => clusterApi.getClustersByNet({ netId: net.id! }));
+			const clustersResults = await Promise.all(clusterPromises);
+			const allClusters = clustersResults.flatMap((res) => res.data);
+			setClusters(allClusters);
 		} catch (e) {
 			console.error('PlaybackPage load error', e);
 			toast.error('Error loading nets and clusters');
@@ -272,7 +277,12 @@ export function PlaybackPage() {
 										disabled={!isPlayingNet}
 										onClick={() => void handleStop('net', net.id!, net.isPlaying ? undefined : net.currentPlaylist?.id)}
 									>
-										<PauseCircle className="min-h-5 min-w-5" /> {!isPlayingNet ? '' : net.isPlaying ? 'Stop' : 'Resume'}
+										{net.isPlaying ? (
+											<PauseCircle className="min-h-5 min-w-5" />
+										) : (
+											<RefreshCcwDot className="min-h-5 min-w-5" />
+										)}
+										{!isPlayingNet ? '' : net.isPlaying ? 'Stop' : 'Restart'}
 									</Button>
 									{!isPlayingNet && (
 										<Button
@@ -358,8 +368,12 @@ export function PlaybackPage() {
 																	)
 																}
 															>
-																<PauseCircle className="min-h-5 min-w-5" />{' '}
-																{!isPlayingCluster ? '' : cluster.isPlaying ? 'Stop' : 'Resume'}
+																{cluster.isPlaying ? (
+																	<PauseCircle className="min-h-5 min-w-5" />
+																) : (
+																	<RefreshCcwDot className="min-h-5 min-w-5" />
+																)}
+																{!isPlayingCluster ? '' : cluster.isPlaying ? 'Stop' : 'Restart'}
 															</Button>
 															{!isPlayingCluster && (
 																<Button

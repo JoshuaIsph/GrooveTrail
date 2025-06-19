@@ -43,16 +43,12 @@ public class ClusterPlaybackStrategy implements PlaybackStrategy {
 
     @Override
     public void setPlayingState(Long clusterId, boolean isPlaying) {
-        Cluster cluster = clusterService.getCluster(clusterId);
-        cluster.setIsPlaying(isPlaying);
-        clusterService.saveCluster(cluster);
+        clusterService.updateIsPlaying(clusterId, isPlaying);
     }
 
     @Override
     public void updateCurrentPlaylist(Long clusterId, Long playlistId) {
-        Cluster cluster = clusterService.getCluster(clusterId);
-        cluster.setCurrentPlaylist(playlistService.getPlaylist(playlistId));
-        clusterService.saveCluster(cluster);
+        clusterService.updateCurrentPlaylist(clusterId, playlistService.getPlaylist(playlistId));
     }
     
     @Override

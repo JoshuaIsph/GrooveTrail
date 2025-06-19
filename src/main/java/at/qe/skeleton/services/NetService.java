@@ -100,13 +100,35 @@ public class NetService {
     }
 
     /**
+     * Update the playback state of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateIsPlaying(Long netId, Boolean isPlaying) {
+        Net net = getNet(netId);
+        net.setIsPlaying(isPlaying);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current playlist of the net
+     * @param clusterId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateCurrentPlaylist(Long clusterId, Playlist playlist) {
+        Net net = getNet(clusterId);
+        net.setCurrentPlaylist(playlist);
+        netRepository.save(net);
+    }
+
+    /**
      * Update a net
      *
      * @param id      the net id to update
      * @param updated the new net data to save
      * @return the saved net
      */
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public Net updateNet(Long id, Net updated) {
         validateNet(updated);
         Net existing = getNet(id);

@@ -175,58 +175,60 @@ export function ModeConfigPanel({
 
 				<CardContent className="space-y-6">
 					{isAdmin && (
-						<div className="space-y-4">
-							<div className="flex items-center justify-between">
-								<div className="space-y-0.5">
-									<Label htmlFor="eco-mode">Eco Mode</Label>
-									<p className="text-sm text-muted-foreground">
-										Automatically turn off devices after a period of inactivity
-									</p>
-								</div>
-								<div className="flex items-center gap-3">
-									<Switch
-										id="eco-mode"
-										checked={currentConfig.eco === true}
-										onCheckedChange={(chk) => applyChange({ eco: chk })}
-										disabled={isEcoInherited || (deferSave && !isEditing)}
-									/>
+						<>
+							<div className="space-y-4">
+								<div className="flex items-center justify-between">
+									<div className="space-y-0.5">
+										<Label htmlFor="eco-mode">Eco Mode</Label>
+										<p className="text-sm text-muted-foreground">
+											Automatically turn off devices after a period of inactivity
+										</p>
+									</div>
+									<div className="flex items-center gap-3">
+										<Switch
+											id="eco-mode"
+											checked={currentConfig.eco === true}
+											onCheckedChange={(chk) => applyChange({ eco: chk })}
+											disabled={isEcoInherited || (deferSave && !isEditing)}
+										/>
 
-									{!isInNet && (
-										<div className="flex items-center gap-1">
-											<Checkbox
-												id="eco-inherit"
-												checked={isEcoInherited}
-												onCheckedChange={(chk) => applyChange({ eco: chk ? undefined : false })}
-												disabled={deferSave && !isEditing}
-											/>
-											<Label
-												htmlFor="eco-inherit"
-												className="text-xs"
-											>
-												Inherit
-											</Label>
-											<InheritTooltip />
-										</div>
-									)}
+										{!isInNet && (
+											<div className="flex items-center gap-1">
+												<Checkbox
+													id="eco-inherit"
+													checked={isEcoInherited}
+													onCheckedChange={(chk) => applyChange({ eco: chk ? undefined : false })}
+													disabled={deferSave && !isEditing}
+												/>
+												<Label
+													htmlFor="eco-inherit"
+													className="text-xs"
+												>
+													Inherit
+												</Label>
+												<InheritTooltip />
+											</div>
+										)}
+									</div>
 								</div>
+								{currentConfig.eco && (
+									<div className="ml-6 space-y-2">
+										<Label htmlFor="timeout">Timeout (seconds)</Label>
+										<Input
+											id="timeout"
+											type="number"
+											value={currentConfig.timeout ?? ''}
+											onChange={(e) => applyChange({ timeout: parseInt(e.target.value, 10) })}
+											disabled={deferSave && !isEditing}
+											className="max-w-xs"
+										/>
+									</div>
+								)}
 							</div>
-							{currentConfig.eco && (
-								<div className="ml-6 space-y-2">
-									<Label htmlFor="timeout">Timeout (seconds)</Label>
-									<Input
-										id="timeout"
-										type="number"
-										value={currentConfig.timeout ?? ''}
-										onChange={(e) => applyChange({ timeout: parseInt(e.target.value, 10) })}
-										disabled={deferSave && !isEditing}
-										className="max-w-xs"
-									/>
-								</div>
-							)}
-						</div>
-					)}
 
-					<Separator />
+							<Separator />
+						</>
+					)}
 
 					<div className="space-y-4">
 						<div className="flex items-center justify-between">
