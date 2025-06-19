@@ -2,12 +2,15 @@ services:
   backend:
     environment:
       - SPRING_DATASOURCE_URL=jdbc:postgresql://db:5432/groovetrail
+      - SPRING_JPA_HIBERNATE_DDL_AUTO=update
     container_name: groovetrail_backend
     build:
       context: .
       dockerfile: Dockerfile.backend
     ports:
       - "8080:8080"
+    volumes:
+      - groovetrail_backend_logs:/usr/local/tomcat/logs
 
   frontend:
     container_name: groovetrail_frontend
@@ -31,3 +34,4 @@ services:
 
 volumes:
   groovetrail_db_data:
+  groovetrail_backend_logs:
