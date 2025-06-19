@@ -346,6 +346,15 @@ public class ClusterService {
 		}
 		Cluster updatedTargetCluster = clusterRepository.save(targetCluster);
 		clusterRepository.delete(sourceCluster);
+
+		notificationService.sendNotification(
+				"merged cluster \"" + sourceCluster.getName() + "\" into \"" + targetCluster.getName() + "\"",
+				targetCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				targetCluster.getId(),
+				RefetchActionType.UPDATE
+		);
+
 		return updatedTargetCluster;
 	}
 
@@ -439,6 +448,15 @@ public class ClusterService {
 
 		sourceCluster.getRaspberries().removeAll(movedRaspberries);
 		clusterRepository.save(sourceCluster);
+
+		notificationService.sendNotification(
+				"split cluster \"" + newClusterName + "\" from \"" + sourceCluster.getName() + "\"",
+				sourceCluster.getNet().getMembers(),
+				RefetchEntityType.CLUSTER,
+				sourceCluster.getId(),
+				RefetchActionType.UPDATE
+		);
+
 		return clusterRepository.save(newCluster);
 	}
 }
