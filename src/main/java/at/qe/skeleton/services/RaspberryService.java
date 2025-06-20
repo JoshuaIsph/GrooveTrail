@@ -129,6 +129,9 @@ public class RaspberryService {
 	 * @return the saved raspberry
 	 */
 	public Raspberry saveRaspberry(Raspberry raspberry) {
+		if (raspberry == null || raspberry.getCluster() == null) {
+			throw new InvalidEntityException("Raspberry must be assigned to a cluster");
+		}
 		Cluster managedCluster = clusterService.getCluster(raspberry.getCluster().getId());
 		raspberry.setCluster(managedCluster);
 		validateRaspberry(raspberry);
