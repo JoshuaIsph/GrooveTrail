@@ -113,12 +113,14 @@ public class PlaylistService {
     @Transactional
     public Playlist savePlaylist(Playlist playlist) {
         if (playlist.isNew()) {
+            log.debug("Creating new playlist {}", playlist.getName());
             Userx currentUser = userxService.getAuthenticatedUser();
             if (currentUser == null) {
                 throw new UnauthorizedAccessException("You are not logged in. Please log in to create a playlist.");
             }
             playlist.setOwner(currentUser);
         } else {
+            log.debug("Updating playlist {}", playlist.getId());
             checkOwner(playlist);
         }
         if (playlist.getState() == null) {

@@ -54,16 +54,12 @@ public class ClusterPlaybackStrategy implements PlaybackStrategy {
 
     @Override
     public void updateCurrentSongId(Long clusterId, Long songId) {
-        Cluster cluster = clusterService.getCluster(clusterId);
-        cluster.setCurrentSongId(songId);
-        clusterService.saveCluster(cluster);
+        clusterService.updateCurrentSong(clusterId, songId);
     }
 
     @Override
     public void updateStartTimeStamp(Long clusterId, LocalDateTime timeStamp) {
-        Cluster cluster = clusterService.getCluster(clusterId);
-        cluster.setStartTimeStamp(timeStamp);
-        clusterService.saveCluster(cluster);
+        clusterService.updateStartTimeStamp(clusterId, timeStamp);
     }
 
     @Override
@@ -74,9 +70,7 @@ public class ClusterPlaybackStrategy implements PlaybackStrategy {
 
     @Override
     public void updateStopTimeStamp(Long clusterId, LocalDateTime timeStamp) {
-        Cluster cluster = clusterService.getCluster(clusterId);
-        cluster.setStopTimeStamp(timeStamp);
-        clusterService.saveCluster(cluster);
+        clusterService.updateStopTimeStamp(clusterId, timeStamp);
     }
 
 
