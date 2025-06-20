@@ -91,38 +91,29 @@ public class PlaybackService {
      */
     public void startPlayback(PlayType playType, Long id, Long playlistId) {
         PlaybackStrategy strategy = playbackStrategies.get(playType);
-        Playlist playlist = playlistService.getPlaylist(playlistId);
-        if (strategy == null) {
-            throw new IllegalArgumentException("Unknown playback type: " + playType);
-        }
+        if (strategy == null) throw new IllegalArgumentException("Unknown playback type: " + playType);
 
-        if (playlist.getState() == State.DRAFT) {
-            throw new InvalidEntityException("Draft playlists cannot be played.");
-        }
+        Playlist playlist = playlistService.getPlaylist(playlistId);
+        if (playlist.getState() == State.DRAFT) throw new InvalidEntityException("Draft playlists cannot be played.");
 
         List<Raspberry> raspberries = strategy.getTargetRaspberries(id);
-
-        for (Raspberry raspberry : raspberries) {
-            String address = raspberry.getAddress();
-            String url = "http://" + address + ":8000/playlist/"+ playlistId + "/start" ;
-
-            // send a request to start playback
-            notificationService.callRaspberry(HttpMethod.POST, url, null);
-        }
-
-        //set the playing state to true
-        strategy.setPlayingState(id, true);
-
-        //update the current playlist
-        strategy.updateCurrentPlaylist(id, playlistId);
-
-        //takes the ID of the cluster or net and the corresponding songId and updates it
         if (raspberries == null || raspberries.isEmpty()) {
             throw new InvalidEntityException("No Raspberry Pi found for cluster or net.");
         }
-        strategy.updateCurrentSongId(id, raspberryService.getCurrentSongId(raspberries.getFirst().getId()));
 
-        //sets the timestamp for the start of the playback
+        List<Long> raspberryIds = raspberries.stream().map(Raspberry::getId).toList();
+
+
+        for (Raspberry raspberry : raspberries) {
+            String url = "http://" + raspberry.getAddress() + ":8000/playlist/" + playlistId + "/start";
+            notificationService.callRaspberry(HttpMethod.POST, url, null);
+        }
+
+        Long currentSongId = raspberryService.getCurrentSongId(raspberryIds.getFirst());
+
+        strategy.setPlayingState(id, true);
+        strategy.updateCurrentPlaylist(id, playlistId);
+        strategy.updateCurrentSongId(id, currentSongId);
         strategy.updateStartTimeStamp(id, LocalDateTime.now());
 
         notificationService.sendPlaybackState(
@@ -131,8 +122,8 @@ public class PlaybackService {
                 id,
                 strategy.getNetUsers(id)
         );
-
     }
+
 
     /**
      * Skips playback for a cluster or net depending on the playType.

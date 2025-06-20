@@ -44,6 +44,7 @@ public class RaspberryService {
 	 * @param id the raspberry ID
 	 * @return the raspberry if found
 	 */
+	@PreAuthorize("isAuthenticated()")
 	public Raspberry getRaspberry(Long id) {
 		return raspberryRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Raspberry with ID " + id + " not found"));
@@ -65,9 +66,6 @@ public class RaspberryService {
 	 * @return list of raspberries belonging to the cluster
 	 */
 	public List<Raspberry> getRaspberriesByCluster(Long clusterId) {
-
-		clusterService.getCluster(clusterId);
-
 		return raspberryRepository.findByClusterId(clusterId);
 	}
 
@@ -131,6 +129,8 @@ public class RaspberryService {
 	 * @return the saved raspberry
 	 */
 	public Raspberry saveRaspberry(Raspberry raspberry) {
+		Cluster managedCluster = clusterService.getCluster(raspberry.getCluster().getId());
+		raspberry.setCluster(managedCluster);
 		validateRaspberry(raspberry);
 		return raspberryRepository.save(raspberry);
 	}
@@ -193,6 +193,7 @@ public class RaspberryService {
 		}
 	}
 
+	@PreAuthorize("isAuthenticated()")
 	public Long getCurrentSongId(Long raspberryId) {
 		String url = "http://" + getRaspberry(raspberryId).getAddress() + ":8000/current-song";
 
@@ -205,6 +206,7 @@ public class RaspberryService {
 			}
 			throw new EntityNotFoundException("No current song found for Raspberry with ID " + raspberryId);
 		} catch (RestClientException e) {
+
 			throw new RaspberryNotReachableException(
 					"Raspberry with ID " + raspberryId + " is not reachable or does not respond as expected: " + e.getMessage());
 		}

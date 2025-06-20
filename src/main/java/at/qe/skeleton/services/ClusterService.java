@@ -5,6 +5,7 @@ import at.qe.skeleton.repositories.ClusterRepository;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 
+import at.qe.skeleton.repositories.RaspberryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -22,16 +23,18 @@ public class ClusterService {
 	private final PlaylistLookupService playlistLookupService;
 	private final ModeConfigService modeConfigService;
 	private final NotificationService notificationService;
+	private final RaspberryRepository raspberryRepository;
 
 	@Autowired
 	public ClusterService(ClusterRepository clusterRepository, NetService netService,
-			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService,
-			NotificationService notificationService) {
+						  PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService,
+						  NotificationService notificationService, RaspberryRepository raspberryRepository) {
 		this.modeConfigService = modeConfigService;
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
 		this.playlistLookupService = playlistLookupService;
 		this.notificationService = notificationService;
+		this.raspberryRepository = raspberryRepository;
 	}
 
 	/**
@@ -75,11 +78,9 @@ public class ClusterService {
 	 * @param id the cluster ID
 	 * @return list of raspberries inside the cluster, or an empty list
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	public List<Raspberry> getRaspberriesByClusterId(Long id) {
-		Cluster cluster = getCluster(id);
-
-		return cluster.getRaspberries() == null ? new ArrayList<>() : new ArrayList<>(cluster.getRaspberries());
+		return raspberryRepository.findByClusterId(id);
 	}
 
 	/**
