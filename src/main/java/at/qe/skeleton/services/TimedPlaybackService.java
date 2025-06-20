@@ -14,7 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
-@PreAuthorize("hasAnyAuthority('NET_ADMIN', 'NET_USER')")
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 public class TimedPlaybackService {
     private final TimedPlaybackRepository timedPlaybackRepository;
     private final PlaylistLookupService playlistLookupService;
