@@ -27,18 +27,18 @@ import {
 	TimedPlaybackDTO,
 	UserxDTO,
 	type BuildingDTO,
-	type ModeConfigDTO,
 	type NetDTO,
 } from '@/generated-skeleton-api';
 import { stateColorMap } from '@/lib';
 import { formatDuration, registerRefetchHandler } from '@/utilities';
-import { ArrowLeft, Building, Clock, Cpu, PenLine, Settings, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Building, Clock, Cpu, PenLine, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BuildingsList } from '../buildings';
 import { ClustersList } from '../cluster';
-import { ModeConfigPanel, TimedPlaybacksList } from '../modeConfig';
+import { TimedPlaybacksList } from '../modeConfig';
+import { ModeConfigSummary } from '../modeConfig/ModeConfigSummary';
 import { MembersSection } from './MembersSection';
 import NetDeleteDialog from './NetDeleteDialog';
 import { NetDialog } from './NetDialog';
@@ -208,20 +208,6 @@ export function NetDetailsPage() {
 			toast.error('Error deleting net');
 		} finally {
 			setShowDeleteModal(false);
-		}
-	};
-
-	const updateModeConfig = async (modeConfig: ModeConfigDTO) => {
-		if (!net?.id) return;
-
-		try {
-			const updatedNet = { ...net, modeConfig };
-			const res = await netControllerApi.updateNet({ id: net.id, netDTO: updatedNet });
-			setNet(res.data);
-			toast.success('Net mode configuration updated successfully');
-		} catch (error) {
-			console.error('Error updating mode config:', error);
-			toast.error('Error updating net mode configuration');
 		}
 	};
 
@@ -445,7 +431,7 @@ export function NetDetailsPage() {
 				</div>
 			</div>
 
-			<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 				<Card>
 					<CardHeader>
 						<div className="flex items-center justify-between">
@@ -513,6 +499,20 @@ export function NetDetailsPage() {
 						)}
 					</CardContent>
 				</Card>
+
+				<Card>
+					<CardHeader>
+						<div className="flex items-center justify-between">
+							<CardTitle className="text-lg">Modes</CardTitle>
+						</div>
+					</CardHeader>
+					<CardContent>
+						<ModeConfigSummary
+							modeConfig={net.modeConfig}
+							isBig
+						/>
+					</CardContent>
+				</Card>
 			</div>
 
 			<Tabs
@@ -528,23 +528,22 @@ export function NetDetailsPage() {
 						Buildings
 					</TabsTrigger>
 					{isNetAdmin() && (
-						<>
-							<TabsTrigger
-								value="clusters"
-								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-							>
-								<Cpu className="h-4 w-4" />
-								Clusters
-							</TabsTrigger>
-							<TabsTrigger
-								value="timedPlaybacks"
-								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-							>
-								<Clock className="h-4 w-4" />
-								Timed Playbacks
-							</TabsTrigger>
-						</>
+						<TabsTrigger
+							value="clusters"
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+						>
+							<Cpu className="h-4 w-4" />
+							Clusters
+						</TabsTrigger>
 					)}
+
+					<TabsTrigger
+						value="timedPlaybacks"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+					>
+						<Clock className="h-4 w-4" />
+						Timed Playbacks
+					</TabsTrigger>
 
 					<TabsTrigger
 						value="members"
@@ -553,17 +552,6 @@ export function NetDetailsPage() {
 						<Users className="h-4 w-4" />
 						Members
 					</TabsTrigger>
-					{isNetAdmin() && (
-						<>
-							<TabsTrigger
-								value="settings"
-								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-							>
-								<Settings className="h-4 w-4" />
-								Modes
-							</TabsTrigger>
-						</>
-					)}
 				</TabsList>
 
 				<TabsContent
@@ -620,20 +608,6 @@ export function NetDetailsPage() {
 						onRemoveMember={handleRemoveMember}
 					/>
 				</TabsContent>
-
-				{isNetAdmin() && (
-					<>
-						<TabsContent value="settings">
-							<ModeConfigPanel
-								modeConfig={net.modeConfig ?? {}}
-								netId={net.id!}
-								onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
-								isInNet={true}
-								deferSave
-							/>
-						</TabsContent>
-					</>
-				)}
 			</Tabs>
 
 			{isSysAdmin() && (
