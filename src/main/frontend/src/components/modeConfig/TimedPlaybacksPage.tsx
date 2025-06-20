@@ -7,6 +7,7 @@ import {
 	TimedPlaybackCreateDTO,
 	TimedPlaybackDTO,
 } from '@/generated-skeleton-api';
+import { isStartTimeValid } from '@/lib';
 import { registerRefetchHandler } from '@/utilities';
 import { Network } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -75,6 +76,11 @@ export default function TimedPlaybacksPage() {
 
 	const handleAddTimedPlayback = async (netId: number, tp: TimedPlaybackCreateDTO) => {
 		try {
+			if (!isStartTimeValid(tp.startTime, tp.endTime)) {
+				toast.error('Start time must be at least 5 minutes before end time');
+				return;
+			}
+
 			const res = await timedPlaybackControllerApi.createTimedPlayback({
 				timedPlaybackCreateDTO: { ...tp, netId },
 			});
@@ -91,6 +97,11 @@ export default function TimedPlaybacksPage() {
 
 	const handleUpdateTimedPlayback = async (netId: number, tp: TimedPlaybackDTO) => {
 		try {
+			if (!isStartTimeValid(tp.startTime, tp.endTime)) {
+				toast.error('Start time must be at least 5 minutes before end time');
+				return;
+			}
+
 			const res = await timedPlaybackControllerApi.updateTimedPlayback({
 				id: tp.id!,
 				timedPlaybackDTO: tp,

@@ -29,7 +29,7 @@ import {
 	type BuildingDTO,
 	type NetDTO,
 } from '@/generated-skeleton-api';
-import { stateColorMap } from '@/lib';
+import { isStartTimeValid, stateColorMap } from '@/lib';
 import { formatDuration, registerRefetchHandler } from '@/utilities';
 import { ArrowLeft, Building, Clock, Cpu, PenLine, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -252,6 +252,11 @@ export function NetDetailsPage() {
 	const handleAddTimedPlayback = async (timedPlayback: TimedPlaybackCreateDTO) => {
 		if (!timedPlayback) return;
 		try {
+			if (!isStartTimeValid(timedPlayback.startTime, timedPlayback.endTime)) {
+				toast.error('Start time must be at least 5 minutes before end time');
+				return;
+			}
+
 			const res = await timedPlaybackControllerApi.createTimedPlayback({
 				timedPlaybackCreateDTO: { netId: Number(id), ...timedPlayback },
 			});
@@ -266,6 +271,11 @@ export function NetDetailsPage() {
 	const handleUpdateTimedPlayback = async (timedPlayback: TimedPlaybackDTO) => {
 		if (!timedPlayback.id) return;
 		try {
+			if (!isStartTimeValid(timedPlayback.startTime, timedPlayback.endTime)) {
+				toast.error('Start time must be at least 5 minutes before end time');
+				return;
+			}
+
 			const res = await timedPlaybackControllerApi.updateTimedPlayback({
 				id: timedPlayback.id,
 				timedPlaybackDTO: timedPlayback,

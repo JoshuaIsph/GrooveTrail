@@ -43,3 +43,24 @@ export function formatDuration(seconds?: number) {
 	const secs = Math.floor(seconds % 60);
 	return `${minutes}:${secs < 10 ? '0' : ''}${secs}`;
 }
+
+export function isStartTimeValid(start?: LocalTime | string, end?: LocalTime | string): boolean {
+	if (!start || !end) return false;
+
+	if (typeof start === 'string') {
+		start = parseLocalTime(start);
+	}
+	if (typeof end === 'string') {
+		end = parseLocalTime(end);
+	}
+
+	const startHour = start.hour ?? 0;
+	const startMinute = start.minute ?? 0;
+	const endHour = end.hour ?? 0;
+	const endMinute = end.minute ?? 0;
+
+	const startMinutes = startHour * 60 + startMinute;
+	const endMinutes = endHour * 60 + endMinute;
+
+	return endMinutes - startMinutes >= 5;
+}
