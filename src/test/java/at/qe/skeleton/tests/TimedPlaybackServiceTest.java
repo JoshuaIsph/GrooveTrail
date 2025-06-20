@@ -10,6 +10,8 @@ import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
 import at.qe.skeleton.services.UserxService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -49,6 +51,9 @@ public class TimedPlaybackServiceTest {
 
     @Autowired
     private UserxService userxService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private static final String NAME = "Test TimedPlayback Name";
     private static final LocalTime STARTTIME = LocalTime.of(10, 0);
@@ -96,6 +101,7 @@ public class TimedPlaybackServiceTest {
 
     @BeforeEach
     void setup() {
+        clearTables();
         // Get test user
         testUser = userxRepository.findFirstByUsername("admin")
                 .orElseThrow(() -> new RuntimeException("Test user not found"));
@@ -122,6 +128,23 @@ public class TimedPlaybackServiceTest {
         timedTimedPlayback.setEndTime(LocalTime.of(12, 0));
         timedTimedPlayback.setPlaylist(testPlaylist);
         timedTimedPlayback = timedPlaybackRepository.save(timedTimedPlayback);
+    }
+
+    private void clearTables() {
+        // Use native queries to delete data in the correct order
+        entityManager.createNativeQuery("DELETE FROM sensor_station").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM raspberry").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM mode_config_assigned_timed_playbacks").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM timed_playback").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM cluster").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM net WHERE name = 'testNet'").executeUpdate();
+        entityManager.createNativeQuery(
+                "DELETE FROM playlist WHERE name = 'testPlaylist' OR name = 'secondPlaylist'")
+                .executeUpdate();
+        // Delete mode configs that aren't referenced anymore
+        entityManager.createNativeQuery(
+                "DELETE FROM mode_config WHERE id NOT IN (SELECT mode_config_id FROM cluster WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM net WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM room WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT parent_id FROM mode_config WHERE parent_id IS NOT NULL)")
+                .executeUpdate();
     }
 
     @Test
