@@ -6,6 +6,9 @@ import at.qe.skeleton.repositories.NetRepository;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import at.qe.skeleton.services.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -43,6 +46,9 @@ public class ModeConfigServiceTest {
     @Autowired
     private NetService netService;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     private final String START_TIME = "10:00";
     private final String END_TIME = "12:00";
 
@@ -67,7 +73,8 @@ public class ModeConfigServiceTest {
                 new UsernamePasswordAuthenticationToken(username, "password", auths));
     }
 
-    ModeConfig createModeConfig(boolean eco, boolean night, int timeout, List<TimedPlayback> timed, LocalTime nightStartTime, LocalTime nightEndTime) {
+    ModeConfig createModeConfig(boolean eco, boolean night, int timeout, List<TimedPlayback> timed,
+            LocalTime nightStartTime, LocalTime nightEndTime) {
         ModeConfig config = new ModeConfig();
         config.setEco(eco);
         config.setNightMode(night);
@@ -90,11 +97,29 @@ public class ModeConfigServiceTest {
 
     @BeforeEach
     void setup() {
-
-        testConfig = createModeConfig(false, false, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        clearTables();
+        testConfig = createModeConfig(false, false, 100, new ArrayList<>(), LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
         Net net = netService.getNet(1L);
         net.setModeConfig(testConfig);
         netRepository.save(net);
+    }
+
+    private void clearTables() {
+        // Use native queries to delete data in the correct order
+        entityManager.createNativeQuery("DELETE FROM sensor_station").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM raspberry").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM mode_config_assigned_timed_playbacks").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM timed_playback").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM cluster").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM net WHERE name = 'testNet'").executeUpdate();
+        entityManager.createNativeQuery(
+                "DELETE FROM playlist WHERE name = 'testPlaylist' OR name = 'secondPlaylist'")
+                .executeUpdate();
+        // Delete mode configs that aren't referenced anymore
+        entityManager.createNativeQuery(
+                "DELETE FROM mode_config WHERE id NOT IN (SELECT mode_config_id FROM cluster WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM net WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM room WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT parent_id FROM mode_config WHERE parent_id IS NOT NULL)")
+                .executeUpdate();
     }
 
     @Test
@@ -124,17 +149,20 @@ public class ModeConfigServiceTest {
     @Test
     void testSaveModeConfigNightValidationThrows() {
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.saveModeConfig(createModeConfig(false, true, 100, new ArrayList<>(), null, LocalTime.parse(END_TIME))),
+                () -> modeConfigService.saveModeConfig(
+                        createModeConfig(false, true, 100, new ArrayList<>(), null, LocalTime.parse(END_TIME))),
                 "ModeConfig with Nightmode active, but no start time should throw exception");
         assertThrows(InvalidEntityException.class,
-                () -> modeConfigService.saveModeConfig(createModeConfig(false, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME), null)),
+                () -> modeConfigService.saveModeConfig(
+                        createModeConfig(false, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME), null)),
                 "ModeConfig with Nightmode active, but no end time should throw exception");
     }
 
     @Test
     @Transactional
     void testUpdateModeConfig() {
-        ModeConfig newConfig = createModeConfig(true, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
+        ModeConfig newConfig = createModeConfig(true, true, 100, new ArrayList<>(), LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
         ModeConfig updated = modeConfigService.updateModeConfig(testConfig, newConfig);
 
         assertEquals(updated.isNightMode(), newConfig.isNightMode());
@@ -161,7 +189,7 @@ public class ModeConfigServiceTest {
         modeConfigService.assignTimedPlayback(testConfig.getId(), timed);
         assertThrows(InvalidEntityException.class,
                 () -> modeConfigService.assignTimedPlayback(testConfig.getId(), timed),
-        "Trying to assign a timed playback to a mode config that already has one assigned should throw exception");
+                "Trying to assign a timed playback to a mode config that already has one assigned should throw exception");
     }
 
     @Test
@@ -179,6 +207,6 @@ public class ModeConfigServiceTest {
         TimedPlayback timed = createTimedPlayback(TIMED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
         assertThrows(InvalidEntityException.class,
                 () -> modeConfigService.unassignTimedPlayback(testConfig.getId(), timed),
-        "Trying to unassign a timed playback from a mode config that is not assigned should throw exception");
+                "Trying to unassign a timed playback from a mode config that is not assigned should throw exception");
     }
 }

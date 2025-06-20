@@ -24,9 +24,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalTime;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -123,7 +121,8 @@ public class TimedPlaybackControllerIntegrationTest {
     @Test
     void testCreateTimeframe() throws Exception {
         final String NAME_NEW = "New Name";
-        TimedPlaybackCreateDTO dto = new TimedPlaybackCreateDTO(NAME_NEW, 1L, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), 1L);
+        TimedPlaybackCreateDTO dto = new TimedPlaybackCreateDTO(NAME_NEW, 1L, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME), 1L);
         mockMvc.perform(post(BASE_URL)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(dto)))
@@ -138,7 +137,8 @@ public class TimedPlaybackControllerIntegrationTest {
     void testUpdateTimeframe() throws Exception {
         final String UPDATED_NAME = "Updated Playlist Name";
 
-        TimedPlaybackDTO updateDto = new TimedPlaybackDTO(testTimedPlaybackId, 1L, UPDATED_NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), 1L);
+        TimedPlaybackDTO updateDto = new TimedPlaybackDTO(testTimedPlaybackId, 1L, UPDATED_NAME,
+                LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), 1L);
 
         mockMvc.perform(put(BASE_URL + "/" + testTimedPlaybackId)
                 .contentType(MediaType.APPLICATION_JSON)
