@@ -34,18 +34,25 @@ if LOG_TO_FILE:
         format='[db_init] %(asctime)s - %(levelname)s - %(message)s',
     )
 
-
     class PrintLogger:
+        """
+        Redirects stdout and stderr to the logger.
+        """
         def __init__(self, logger):
             self.logger = logger
 
         def write(self, message):
+            """
+            Writes a message to the logger if it is not empty.
+            """
             if message.strip():
                 self.logger.info(message.strip())
 
         def flush(self):
+            """
+            Required for compatibility with the file-like interface.
+            """
             pass
-
 
     sys.stdout = PrintLogger(logging.getLogger())
     sys.stderr = PrintLogger(logging.getLogger())
@@ -57,20 +64,30 @@ API_SYNC_ENDPOINT = os.getenv("API_SYNC_ENDPOINT", "http://groovetrail-api:8000"
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://username:password@localhost/dbname")
 SCHEDULE_URL = os.getenv("SCHEDULE_URL", "http://groovetrail-scheduler:6000/schedule/timed-playback")
 
-
 # =========================
 # Database Initialization
 # =========================
 def init_db():
+    """
+    Initializes the database by creating all tables defined in the models.
+
+    Returns:
+        engine: SQLAlchemy engine object for database connection.
+    """
     engine = create_engine(DATABASE_URL)
     Base.metadata.create_all(bind=engine)
     return engine
-
 
 # =========================
 # Data Fetching
 # =========================
 def fetch_data_from_webserver():
+    """
+    Fetches data from the web server's sync endpoint.
+
+    Returns:
+        dict: JSON response from the web server if successful, None otherwise.
+    """
     try:
         print(f"Fetching data from {API_SYNC_ENDPOINT}...")
         response = requests.get(f"{API_SYNC_ENDPOINT}/sync", timeout=10)
@@ -81,15 +98,21 @@ def fetch_data_from_webserver():
         print(f"Error connecting to the web server: {e}")
         return None
 
-
 # =========================
 # Data Persistence
 # =========================
-# =========================
-# Data Persistence
-# =========================
-
 def save_cluster_data_to_database(session, data):
+    """
+    Saves cluster data to the database, including playlists, rooms, and modes.
+
+    Args:
+        session: SQLAlchemy session object.
+        data (dict): Cluster data fetched from the web server.
+
+    Raises:
+        ValueError: If the data format is invalid.
+        Exception: For any other errors during database operations.
+    """
     data = data.get("response")
     try:
         if "clusterId" not in data:
@@ -118,8 +141,15 @@ def save_cluster_data_to_database(session, data):
         print(f"Error saving cluster data to the database: {e}")
         raise
 
-
 def handle_playlist_sync(session, playlist_data, default=False):
+    """
+    Synchronizes playlist data with the database.
+
+    Args:
+        session: SQLAlchemy session object.
+        playlist_data (dict): Playlist data to sync.
+        default (bool): Whether the playlist is the default playlist.
+    """
     if not playlist_data:
         print(f"{'Default' if default else 'Current'} Playlist not provided.")
         return
@@ -139,8 +169,14 @@ def handle_playlist_sync(session, playlist_data, default=False):
     session.commit()
     print(f"Playlist {playlist_id} synced with the database.")
 
-
 def handle_room_config(session, room_data):
+    """
+    Configures room data, including modes and timed playbacks.
+
+    Args:
+        session: SQLAlchemy session object.
+        room_data (dict): Room configuration data.
+    """
     room_id = room_data["id"]
     room_name = room_data.get("name", f"Room {room_id}")
     sensor_station_address = room_data.get("sensorStationMacAddress")
@@ -214,7 +250,8 @@ def handle_room_config(session, room_data):
         except ValueError as ve:
             print(f"Invalid time format in TimedPlayback {tp['id']}: {ve}")
             continue
-         # --- Playlist existence check and fetch if missing ---
+
+        # Playlist existence check and fetch if missing
         playlist_id = tp["playlistId"]
         playlist = session.get(Playlist, playlist_id)
         if not playlist:
@@ -227,7 +264,6 @@ def handle_room_config(session, room_data):
                     print(f"Failed to fetch playlist {playlist_id}: {response.status_code} - {response.text}")
             except Exception as e:
                 print(f"Error fetching playlist {playlist_id}: {e}")
-
 
         tp_obj = session.get(TimedPlayback, tp["id"]) or TimedPlayback(id=tp["id"])
         tp_obj.start_time = start
@@ -247,11 +283,18 @@ def handle_room_config(session, room_data):
         except Exception as e:
             print(f"Error while scheduling playback {tp['id']}: {e}")
 
-
 # =========================
 # Initialization Routine
 # =========================
 def initialize_app(retry_delay=10, max_retries=5, sync_interval=300):
+    """
+    Initializes the application by setting up the database and performing periodic data syncs.
+
+    Args:
+        retry_delay (int): Delay in seconds between retries for initial data fetch.
+        max_retries (int): Maximum number of retries for initial data fetch.
+        sync_interval (int): Interval in seconds for periodic data syncs.
+    """
     try:
         engine = init_db()
         Session = sessionmaker(bind=engine)
@@ -292,9 +335,11 @@ def initialize_app(retry_delay=10, max_retries=5, sync_interval=300):
     except Exception as e:
         print(f"Initialization failed: {e}")
 
-
 # =========================
 # Entry Point
 # =========================
 if __name__ == "__main__":
+    """
+    Entry point for the database initialization script.
+    """
     initialize_app()

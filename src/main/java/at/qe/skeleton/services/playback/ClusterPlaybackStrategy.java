@@ -2,12 +2,15 @@ package at.qe.skeleton.services.playback;
 
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -34,19 +37,43 @@ public class ClusterPlaybackStrategy implements PlaybackStrategy {
     }
 
     @Override
-    public void setPlayingState(Long clusterId, boolean isPlaying) {
+    public Collection<Userx> getNetUsers(Long clusterId) {
         Cluster cluster = clusterService.getCluster(clusterId);
-        cluster.setIsPlaying(isPlaying);
-        clusterService.saveCluster(cluster);
+        return cluster.getNet().getMembers();
+    }
+
+    @Override
+    public void setPlayingState(Long clusterId, boolean isPlaying) {
+        clusterService.updateIsPlaying(clusterId, isPlaying);
     }
 
     @Override
     public void updateCurrentPlaylist(Long clusterId, Long playlistId) {
-        Cluster cluster = clusterService.getCluster(clusterId);
-        cluster.setCurrentPlaylist(playlistService.getPlaylist(playlistId));
-        clusterService.saveCluster(cluster);
+        clusterService.updateCurrentPlaylist(clusterId, playlistService.getPlaylist(playlistId));
     }
-    
+
+    @Override
+    public void updateCurrentSongId(Long clusterId, Long songId) {
+        clusterService.updateCurrentSong(clusterId, songId);
+    }
+
+    @Override
+    public void updateStartTimeStamp(Long clusterId, LocalDateTime timeStamp) {
+        clusterService.updateStartTimeStamp(clusterId, timeStamp);
+    }
+
+    @Override
+    public Long getCurrentSongId(Long clusterId) {
+        Cluster cluster = clusterService.getCluster(clusterId);
+        return cluster.getCurrentSongId();
+    }
+
+    @Override
+    public void updateStopTimeStamp(Long clusterId, LocalDateTime timeStamp) {
+        clusterService.updateStopTimeStamp(clusterId, timeStamp);
+    }
+
+
     @Override
     public String getDescription() {
         return "Cluster";

@@ -5,6 +5,9 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.BuildingRepository;
 import at.qe.skeleton.repositories.RoomRepository;
 import at.qe.skeleton.services.*;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,7 +24,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
-@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 public class BuildingServiceTest {
 
     @Autowired
@@ -38,6 +41,9 @@ public class BuildingServiceTest {
 
     @Autowired
     private UserxService userxService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     @Autowired
     private PlaylistService playlistService;
@@ -72,21 +78,36 @@ public class BuildingServiceTest {
     }
 
     private void authenticateAs(String username, String... authorities) {
-        List<org.springframework.security.core.GrantedAuthority> auths =
-                Arrays.stream(authorities)
-                        .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
-                        .toList();
+        List<org.springframework.security.core.GrantedAuthority> auths = Arrays.stream(authorities)
+                .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
+                .toList();
 
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(username, "password", auths)
-        );
+                new UsernamePasswordAuthenticationToken(username, "password", auths));
     }
 
     @BeforeEach
     void setup() {
-
+        clearTables();
         testBuilding = createBuilding(NAME, DESCRIPTION, ADDRESS);
         testBuildingId = testBuilding.getId();
+    }
+
+    private void clearTables() {
+        // Use native queries to delete data in the correct order
+        entityManager.createNativeQuery("DELETE FROM sensor_station").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM raspberry").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM mode_config_assigned_timed_playbacks").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM timed_playback").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM cluster").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM net WHERE name = 'testNet'").executeUpdate();
+        entityManager.createNativeQuery(
+                "DELETE FROM playlist WHERE name = 'testPlaylist' OR name = 'secondPlaylist'")
+                .executeUpdate();
+        // Delete mode configs that aren't referenced anymore
+        entityManager.createNativeQuery(
+                "DELETE FROM mode_config WHERE id NOT IN (SELECT mode_config_id FROM cluster WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM net WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM room WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT parent_id FROM mode_config WHERE parent_id IS NOT NULL)")
+                .executeUpdate();
     }
 
     @Test
@@ -134,7 +155,6 @@ public class BuildingServiceTest {
         assertEquals(ADDRESS_UPDATED, updated.getAddress());
     }
 
-
     @Test
     @Transactional
     void testAddRoomToBuilding() {
@@ -150,7 +170,8 @@ public class BuildingServiceTest {
     void testAddRoomToBuildingNoAdminThrows() {
         Room room = roomService.getRoom(1L);
         authenticateAs("user1", "NET_USER");
-        assertThrows(AuthorizationDeniedException.class, () -> buildingService.addNewRoomToBuilding(testBuilding.getId(), room));
+        assertThrows(AuthorizationDeniedException.class,
+                () -> buildingService.addNewRoomToBuilding(testBuilding.getId(), room));
     }
 
     @Test
@@ -174,7 +195,8 @@ public class BuildingServiceTest {
         Room room = roomService.getRoom(1L);
         buildingService.addNewRoomToBuilding(testBuilding.getId(), room);
         authenticateAs("user1", "NET_USER");
-        assertThrows(AuthorizationDeniedException.class, () -> buildingService.removeRoomFromBuilding(testBuilding.getId(), room.getId()));
+        assertThrows(AuthorizationDeniedException.class,
+                () -> buildingService.removeRoomFromBuilding(testBuilding.getId(), room.getId()));
     }
 
     @Test

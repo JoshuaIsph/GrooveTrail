@@ -1,4 +1,6 @@
 import { Header, PlaybackPage, PlaylistPage } from '@/components';
+import TimedPlaybacksPage from '@/components/modeConfig/TimedPlaybacksPage';
+import { NotificationsPage } from '@/components/notifications/NotificationsPage';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useUser } from '@/Contexts';
 
@@ -19,10 +21,31 @@ export function DashboardPage() {
 					defaultValue="playlists"
 					className="w-full"
 				>
-					<TabsList className="mb-8 grid w-full grid-cols-2 md:grid-cols-3">
-						<TabsTrigger value="playlists">Playlists</TabsTrigger>
-						<TabsTrigger value="playback">Playback</TabsTrigger>
-						<TabsTrigger value="test">Test</TabsTrigger>
+					<TabsList className="mb-4 w-full max-md:h-fit max-md:overflow-scroll max-md:py-2">
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="playlists"
+						>
+							Playlists
+						</TabsTrigger>
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="playback"
+						>
+							Playback
+						</TabsTrigger>
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="timedPlayback"
+						>
+							Timed Playbacks
+						</TabsTrigger>
+						<TabsTrigger
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+							value="notifications"
+						>
+							Notifications
+						</TabsTrigger>
 					</TabsList>
 
 					<TabsContent value="playlists">
@@ -32,7 +55,14 @@ export function DashboardPage() {
 					<TabsContent value="playback">
 						<PlaybackPage />
 					</TabsContent>
-					<TabsContent value="test"></TabsContent>
+
+					<TabsContent value="timedPlayback">
+						<TimedPlaybacksPage />
+					</TabsContent>
+
+					<TabsContent value="notifications">
+						<NotificationsPage />
+					</TabsContent>
 				</Tabs>
 			</main>
 		</div>

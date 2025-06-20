@@ -12,7 +12,7 @@ import {
 import { AdminControllerApi, type UserxDTO } from '@/generated-skeleton-api';
 import { LoaderCircle, Plus, Trash2, X } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
-import { UserLine } from '../user/UserLine';
+import { UserLine } from '../user';
 
 type TMembersSectionProps = {
 	members: UserxDTO[];

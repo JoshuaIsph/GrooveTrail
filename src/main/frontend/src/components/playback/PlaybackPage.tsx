@@ -25,13 +25,19 @@ import {
 	NetControllerApi,
 	PlaybackControllerApi,
 	PlaylistControllerApi,
+	PlaylistDTOStateEnum,
 	type ClusterDTO,
 	type NetDTO,
 	type PlaylistDTO,
 } from '@/generated-skeleton-api';
-import { Cpu, Network, PauseCircle, PlayCircle, SkipForward } from 'lucide-react';
+import { onSSEEvent, registerRefetchHandler } from '@/utilities';
+import { Cpu, Network, PauseCircle, PenLine, PlayCircle, RefreshCcwDot, SkipForward } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
+import { ClusterDialog } from '../cluster/ClusterDialog';
+import { ModeConfigSummary } from '../modeConfig/ModeConfigSummary';
+import { NetDialog } from '../net';
+import { PlaybackStatus } from './PlaybackStatus';
 
 type TStartContext = {
 	target: 'net' | 'cluster';
@@ -48,18 +54,26 @@ export function PlaybackPage() {
 	const [nets, setNets] = useState<NetDTO[]>([]);
 	const [clusters, setClusters] = useState<ClusterDTO[]>([]);
 	const [playlists, setPlaylists] = useState<PlaylistDTO[]>([]);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(false);
 
 	const [showDialog, setShowDialog] = useState(false);
 	const [context, setContext] = useState<TStartContext | null>(null);
 	const [chosenPlaylistId, setChosenPlaylistId] = useState<number | undefined>(undefined);
 
+	const [selectedCluster, setSelectedCluster] = useState<ClusterDTO | null>(null);
+	const [selectedNet, setSelectedNet] = useState<NetDTO | null>(null);
+
 	const loadAll = useCallback(async () => {
 		setLoading(true);
 		try {
-			const [netsRes, clustersRes] = await Promise.all([netApi.getAllNets(), clusterApi.getAllClusters()]);
-			setNets(netsRes.data);
-			setClusters(clustersRes.data);
+			const netsRes = await netApi.getAllNets();
+			const netsData = netsRes.data;
+			setNets(netsData);
+
+			const clusterPromises = netsData.map((net) => clusterApi.getClustersByNet({ netId: net.id! }));
+			const clustersResults = await Promise.all(clusterPromises);
+			const allClusters = clustersResults.flatMap((res) => res.data);
+			setClusters(allClusters);
 		} catch (e) {
 			console.error('PlaybackPage load error', e);
 			toast.error('Error loading nets and clusters');
@@ -68,15 +82,58 @@ export function PlaybackPage() {
 		}
 	}, [netApi, clusterApi]);
 
+	const fetchPlaylists = useCallback(async () => {
+		try {
+			const res = await playlistApi.getAllPlaylists();
+			const nonDraftPlaylists = res.data.filter((pl) => pl.state !== PlaylistDTOStateEnum.DRAFT);
+			setPlaylists(nonDraftPlaylists);
+		} catch (e) {
+			console.error('Error fetching playlists', e);
+			toast.error('Error fetching playlists');
+		}
+	}, [playlistApi]);
+
 	useEffect(() => {
 		void loadAll();
-		void playlistApi
-			.getAllPlaylists()
-			.then((r) => setPlaylists(r.data))
-			.catch((e) => {
-				console.error('Error loading playlists', e);
-				toast.error('Error loading playlists');
-			});
+		void fetchPlaylists();
+	}, [loadAll, fetchPlaylists]);
+
+	useEffect(() => {
+		const unregister = onSSEEvent('playback', (playback) => {
+			console.debug('[SSE] Playback event received', playback);
+			void loadAll();
+		});
+
+		return unregister;
+	}, [loadAll]);
+
+	useEffect(() => {
+		const unregisterNet = registerRefetchHandler('NET', () => {
+			console.debug('[SSE] NET update – refetching nets');
+			void loadAll();
+		});
+
+		const unregisterCluster = registerRefetchHandler('CLUSTER', () => {
+			console.debug('[SSE] CLUSTER update – refetching clusters');
+			void loadAll();
+		});
+
+		const unregisterPlaylist = registerRefetchHandler('PLAYLIST', () => {
+			console.debug('[SSE] PLAYLIST update – refetching playlists');
+			void playlistApi
+				.getAllPlaylists()
+				.then((r) => setPlaylists(r.data))
+				.catch((e) => {
+					console.error('SSE: Failed to reload playlists', e);
+					toast.error('Error reloading playlists');
+				});
+		});
+
+		return () => {
+			unregisterNet();
+			unregisterCluster();
+			unregisterPlaylist();
+		};
 	}, [loadAll, playlistApi]);
 
 	if (loading) {
@@ -154,6 +211,22 @@ export function PlaybackPage() {
 		}
 	};
 
+	const handleUpdateNet = async (updated: NetDTO) => {
+		if (!updated.id) return;
+		try {
+			await netApi.updateNet({
+				id: updated.id,
+				netDTO: updated,
+			});
+			toast.success('Net updated');
+			await loadAll();
+			setSelectedNet(null);
+		} catch (error) {
+			console.error('Error updating net:', error);
+			toast.error('Failed to update net');
+		}
+	};
+
 	return (
 		<>
 			<div className="space-y-6">
@@ -164,9 +237,19 @@ export function PlaybackPage() {
 					return (
 						<Card key={net.id}>
 							<CardHeader className="flex flex-col pb-2 sm:flex-row sm:items-center sm:justify-between">
-								<div className="flex items-center gap-2">
-									<Network className="h-6 w-6" />
-									<CardTitle>{net.name}</CardTitle>
+								<div className="flex w-full items-center justify-between gap-2">
+									<div className="flex items-center gap-2">
+										<Network className="h-6 w-6" />
+										<CardTitle>{net.name}</CardTitle>
+									</div>
+									<Button
+										variant="ghost"
+										size="sm"
+										onClick={() => setSelectedNet(net)}
+									>
+										<PenLine />
+										Edit
+									</Button>
 								</div>
 							</CardHeader>
 
@@ -180,10 +263,29 @@ export function PlaybackPage() {
 									<div className="">
 										<div className="text-sm font-medium">Now Playing</div>
 										<div className="text-lg">{net.currentPlaylist?.name ?? 'Nothing'}</div>
+										{net.currentPlaylist?.songs &&
+											net.currentSongId &&
+											(() => {
+												const currentSong = net.currentPlaylist.songs.find((s) => s.id === net.currentSongId);
+												if (!currentSong) return null;
+												return (
+													<PlaybackStatus
+														song={currentSong}
+														startTimeStamp={net.startTimeStamp}
+														stopTimeStamp={net.stopTimeStamp}
+														isPlaying={net.isPlaying}
+													/>
+												);
+											})()}
+									</div>
+
+									<div>
+										<div className="text-sm font-medium">Modes</div>
+										<ModeConfigSummary modeConfig={net.modeConfig} />
 									</div>
 								</div>
 
-								<div className="mt-3 flex w-full justify-between gap-2 sm:mt-0">
+								<div className="mt-4 flex w-full justify-between gap-2 sm:mt-0">
 									{isPlayingNet && (
 										<Button
 											className={isPlayingNet ? '' : 'flex-1'}
@@ -199,7 +301,12 @@ export function PlaybackPage() {
 										disabled={!isPlayingNet}
 										onClick={() => void handleStop('net', net.id!, net.isPlaying ? undefined : net.currentPlaylist?.id)}
 									>
-										<PauseCircle className="min-h-5 min-w-5" /> {!isPlayingNet ? '' : net.isPlaying ? 'Stop' : 'Resume'}
+										{net.isPlaying ? (
+											<PauseCircle className="min-h-5 min-w-5" />
+										) : (
+											<RefreshCcwDot className="min-h-5 min-w-5" />
+										)}
+										{!isPlayingNet ? '' : net.isPlaying ? 'Stop' : 'Restart'}
 									</Button>
 									{!isPlayingNet && (
 										<Button
@@ -230,9 +337,19 @@ export function PlaybackPage() {
 													className="mt-4"
 												>
 													<CardHeader className="flex flex-col pb-2 sm:flex-row sm:items-center sm:justify-between">
-														<div className="flex items-center gap-2">
-															<Cpu className="h-5 w-5" />
-															<CardTitle className="text-base">{cluster.name}</CardTitle>
+														<div className="flex w-full items-center justify-between gap-2">
+															<div className="flex items-center gap-2">
+																<Cpu className="h-5 w-5" />
+																<CardTitle className="text-base">{cluster.name}</CardTitle>
+															</div>
+															<Button
+																variant="ghost"
+																size="sm"
+																onClick={() => setSelectedCluster(cluster)}
+															>
+																<PenLine />
+																Edit
+															</Button>
 														</div>
 													</CardHeader>
 													<CardContent className="space-y-2">
@@ -245,10 +362,31 @@ export function PlaybackPage() {
 															<div className="">
 																<div className="text-sm font-medium">Now Playing</div>
 																<div className="text-lg">{cluster.currentPlaylist?.name ?? 'Nothing'}</div>
+																{cluster.currentPlaylist?.songs &&
+																	cluster.currentSongId &&
+																	(() => {
+																		const currentSong = cluster.currentPlaylist.songs.find(
+																			(s) => s.id === cluster.currentSongId
+																		);
+																		if (!currentSong) return null;
+																		return (
+																			<PlaybackStatus
+																				song={currentSong}
+																				startTimeStamp={cluster.startTimeStamp}
+																				stopTimeStamp={cluster.stopTimeStamp}
+																				isPlaying={cluster.isPlaying}
+																			/>
+																		);
+																	})()}
+															</div>
+
+															<div>
+																<div className="text-sm font-medium">Modes</div>
+																<ModeConfigSummary modeConfig={cluster.modeConfig} />
 															</div>
 														</div>
 
-														<div className="mt-3 flex w-full justify-between gap-2 sm:mt-0">
+														<div className="mt-4 flex w-full justify-between gap-2 sm:mt-0">
 															{isPlayingCluster && (
 																<Button
 																	className={isPlayingCluster ? '' : 'flex-1'}
@@ -270,8 +408,12 @@ export function PlaybackPage() {
 																	)
 																}
 															>
-																<PauseCircle className="min-h-5 min-w-5" />{' '}
-																{!isPlayingCluster ? '' : cluster.isPlaying ? 'Stop' : 'Resume'}
+																{cluster.isPlaying ? (
+																	<PauseCircle className="min-h-5 min-w-5" />
+																) : (
+																	<RefreshCcwDot className="min-h-5 min-w-5" />
+																)}
+																{!isPlayingCluster ? '' : cluster.isPlaying ? 'Stop' : 'Restart'}
 															</Button>
 															{!isPlayingCluster && (
 																<Button
@@ -301,6 +443,32 @@ export function PlaybackPage() {
 					);
 				})}
 			</div>
+
+			<ClusterDialog
+				isOpen={!!selectedCluster}
+				cluster={selectedCluster}
+				netId={selectedCluster?.netId ?? 0}
+				isNew={false}
+				onClose={() => setSelectedCluster(null)}
+				onSubmit={async (updated: ClusterDTO) => {
+					if (!updated.id) return;
+					await clusterApi.updateCluster({
+						id: updated.id,
+						clusterDTO: updated,
+					});
+					toast.success('Cluster updated');
+					await loadAll();
+					setSelectedCluster(null);
+				}}
+			/>
+
+			<NetDialog
+				isOpen={!!selectedNet}
+				net={selectedNet ?? undefined}
+				onClose={() => setSelectedNet(null)}
+				editAction={handleUpdateNet}
+				isLoading={loading}
+			/>
 
 			<Dialog
 				open={showDialog}

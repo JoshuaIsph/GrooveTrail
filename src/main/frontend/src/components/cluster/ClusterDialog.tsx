@@ -11,6 +11,7 @@ import {
 	Input,
 	Label,
 } from '@/components/ui';
+import { useUser } from '@/Contexts';
 import { ClusterCreateDTO, ClusterDTO, ModeConfigDTO, PlaylistDTO } from '@/generated-skeleton-api';
 import { Check, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -36,6 +37,7 @@ export function ClusterDialog({
 	onSubmit,
 	isLoading = false,
 }: TClusterDialogProps) {
+	const { isNetAdmin, isSysAdmin } = useUser();
 	const [name, setName] = useState('');
 	const [playlistId, setPlaylistId] = useState<number | undefined>(undefined);
 
@@ -83,21 +85,25 @@ export function ClusterDialog({
 				</DialogHeader>
 
 				<div className="space-y-4">
-					<div className="space-y-1">
-						<Label htmlFor="cluster-name">Name</Label>
-						<Input
-							id="cluster-name"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-						/>
-					</div>
+					{(isNetAdmin() || isSysAdmin()) && (
+						<>
+							<div className="space-y-1">
+								<Label htmlFor="cluster-name">Name</Label>
+								<Input
+									id="cluster-name"
+									value={name}
+									onChange={(e) => setName(e.target.value)}
+								/>
+							</div>
 
-					<PlaylistAddToEntity
-						selectedPlaylistId={playlistId}
-						addPlaylistAction={(id) => setPlaylistId(id)}
-						removePlaylistAction={() => setPlaylistId(undefined)}
-						setDefaultPlaylist={(pl: PlaylistDTO | null) => setPlaylistId(pl?.id)}
-					/>
+							<PlaylistAddToEntity
+								selectedPlaylistId={playlistId}
+								addPlaylistAction={(id) => setPlaylistId(id)}
+								removePlaylistAction={() => setPlaylistId(undefined)}
+								setDefaultPlaylist={(pl: PlaylistDTO | null) => setPlaylistId(pl?.id)}
+							/>
+						</>
+					)}
 
 					{!isNew && modeConfig !== undefined && (
 						<ModeConfigPanel

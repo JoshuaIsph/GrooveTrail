@@ -6,7 +6,7 @@ stages:
 workflow:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"' # rule to always run the pipeline on main branch
-    - if: '$CI_COMMIT_BRANCH == "dev"' # TODO: remove later
+    # - if: '$CI_COMMIT_BRANCH == "dev"' # TODO: remove later
     - if: '$CI_COMMIT_BRANCH == "dependency-updates-and-react-integration"'
     - if: '$CI_MERGE_REQUEST_ID' # rule to run pipeline on merge requests (or at least parts of it)
     - when: never # don't run pipeline on other branches/in other cases
@@ -36,7 +36,7 @@ backend-unit-tests:
       - target
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "dev"' # TODO: remove later
+    # - if: '$CI_COMMIT_BRANCH == "dev"' # TODO: remove later
     - if: '$CI_MERGE_REQUEST_ID'
     
 # SonarQube Analysis for Frontend and Backend
@@ -53,6 +53,6 @@ sonarqube-analysis:
     - backend-unit-tests
   rules:
     - if: '$CI_COMMIT_BRANCH == "main"'
-    - if: '$CI_COMMIT_BRANCH == "dev"' # TODO: remove later
+    # - if: '$CI_COMMIT_BRANCH == "dev"' # TODO: remove later
     - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "main"'
-    - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"' # TODO: remove later
+    # - if: '$CI_MERGE_REQUEST_TARGET_BRANCH_NAME == "dev"' # TODO: remove later

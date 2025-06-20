@@ -55,31 +55,6 @@ export function TimedPlaybacksList({
 
 	const playlistMap = useMemo(() => new Map<number, PlaylistDTO>(playlists.map((pl) => [pl.id!, pl])), [playlists]);
 
-	const handleAdd = async (data: TimedPlaybackCreateDTO) => {
-		setIsLoading(true);
-		try {
-			await onAddTimedPlayback(data);
-		} catch (error) {
-			console.error('Error adding building:', error);
-		} finally {
-			setShowAdd(false);
-			setIsLoading(false);
-		}
-	};
-
-	const handleUpdate = async (data: TimedPlaybackDTO) => {
-		setIsLoading(true);
-		try {
-			await onUpdateTimedPlayback(data);
-		} catch (error) {
-			console.error('Error updating building:', error);
-			toast.error('Error updating timed playback');
-		} finally {
-			setShowEdit(false);
-			setIsLoading(false);
-		}
-	};
-
 	const handleDelete = async () => {
 		if (!selected?.id) return;
 		setIsLoading(true);
@@ -227,15 +202,16 @@ export function TimedPlaybacksList({
 				timedPlayback={null}
 				isNew
 				onClose={() => setShowAdd(false)}
-				onSubmit={handleAdd}
+				onSubmit={(dto) => onAddTimedPlayback(dto as TimedPlaybackCreateDTO)}
 				isLoading={isLoading}
 			/>
+
 			<TimedPlaybackDialog
 				isOpen={showEdit}
 				timedPlayback={selected}
 				isNew={false}
 				onClose={() => setShowEdit(false)}
-				onSubmit={handleUpdate}
+				onSubmit={(dto) => onUpdateTimedPlayback(dto as TimedPlaybackDTO)}
 				isLoading={isLoading}
 			/>
 			<TimedPlaybackDeleteDialog

@@ -249,6 +249,8 @@ public class ClusterController {
         return ResponseEntity.ok(clusterMapper.mapTo(newCluster));
     }
 
+    //TODO either stick wit updateClusterModeConfig and remove the fine granular update functios or vice versa;
+    // not both. Depending on required control on acces authorization on different mode changes
     @Operation(summary = "Update cluster mode configuration", description = "Update the mode configuration of an existing cluster.")
     @ApiResponse(responseCode = "200", description = "Cluster mode configuration updated.")
     @ApiResponse(responseCode = "400", description = "Invalid input.")

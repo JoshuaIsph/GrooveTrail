@@ -1,5 +1,3 @@
-export * from './DeleteDialog';
-export * from './UserDialog';
-export * from './UserForm';
+export * from './UserLine';
 export * from './UserList';
 export * from './UserTable';

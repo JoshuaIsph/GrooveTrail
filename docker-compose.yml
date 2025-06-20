@@ -1,4 +1,23 @@
 services:
+  backend:
+    environment:
+      - SPRING_PROFILES_ACTIVE=prod
+    container_name: groovetrail_backend
+    build:
+      context: .
+      dockerfile: Dockerfile.backend
+    ports:
+      - "8080:8080"
+    volumes:
+      - groovetrail_backend_logs:/usr/local/tomcat/logs
+
+  frontend:
+    container_name: groovetrail_frontend
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    ports:
+      - "4173:4173"
   db:
     image: postgres
     container_name: groovetrail_db
@@ -14,3 +33,4 @@ services:
 
 volumes:
   groovetrail_db_data:
+  groovetrail_backend_logs:

@@ -2,6 +2,7 @@
  * This code is part of the skeleton project provided for students of the course "Software
  * Architecture" offered by Innsbruck University.
  */
+import { closeNotificationStream } from '@/components';
 import { BEARER_TOKEN_LOCAL_STORAGE_KEY } from '@/config';
 import { UserxControllerApi, UserxDTO, UserxRole } from '@/generated-skeleton-api';
 import { jwtDecode, JwtPayload } from 'jwt-decode';
@@ -24,6 +25,7 @@ type TUserContext = {
 	login: (token: string) => void;
 	logout: () => void;
 	error: Error | null;
+	isAuthenticated: boolean;
 	isRole: (roles: UserxRole[], matchAll?: boolean) => boolean;
 	isSysAdmin: () => boolean;
 	isNetAdmin: () => boolean;
@@ -52,8 +54,11 @@ type TCustomJwtPayload = JwtPayload & {
 export function UserProvider({ children }: Readonly<{ children: React.ReactNode }>) {
 	// States the UserProvider manages
 	// Docs: https://react.dev/reference/react/useState
-	const [error, setError] = useState<Error | null>(null);
 
+	const getCurrentBearerFromLocalStorage = () => localStorage.getItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
+
+	const [error, setError] = useState<Error | null>(null);
+	const [isAuthenticated, setIsAuthenticated] = useState(getCurrentBearerFromLocalStorage() !== null);
 	/**
 	 * Logout the current user by removing the bearer token from the state and local storage. Note
 	 * that this does not actually invalidate the token on the server side. It only removes the
@@ -61,10 +66,9 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	 */
 	const logout = () => {
 		localStorage.removeItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
-	};
-
-	const getCurrentBearerFromLocalStorage = () => {
-		return localStorage.getItem(BEARER_TOKEN_LOCAL_STORAGE_KEY);
+		document.cookie = 'jwt=; Path=/; Expires=Thu, 01 Jan 1970 00:00:00 GMT; SameSite=Lax';
+		closeNotificationStream();
+		setIsAuthenticated(false);
 	};
 
 	/**
@@ -84,13 +88,14 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 			email: '',
 			phone: '',
 			enabled: true,
-			roles: decoded.roles.map((role) => role as UserxRole),
+			roles: new Set(decoded.roles.map((role) => role as UserxRole)),
 		};
 	}
 
 	async function userIsAuthenticated() {
 		const storedBearerToken = getCurrentBearerFromLocalStorage();
 		if (!storedBearerToken || storedBearerToken === '') {
+			setIsAuthenticated(false);
 			return false;
 		}
 
@@ -115,26 +120,31 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	}
 
 	function isRole(roles: UserxRole[], matchAll = true): boolean {
-		const userRoles = getCurrentUser().roles ?? [];
+		const userRoles = getCurrentUser().roles;
+
+		if (!(userRoles instanceof Set)) return false;
 
 		if (matchAll) {
-			return roles.every((role) => userRoles.includes(role));
+			return roles.every((role) => userRoles.has(role));
 		} else {
-			return roles.some((role) => userRoles.includes(role));
+			return roles.some((role) => userRoles.has(role));
 		}
 	}
 
-	// [ToDo]: remove after BE refactor to proper roles
 	function isSysAdmin() {
-		return getCurrentUser().roles!.some((role) => role === UserxRole.SYSTEM_ADMIN);
+		const roles = getCurrentUser().roles;
+		return roles instanceof Set && roles.has(UserxRole.SYSTEM_ADMIN);
 	}
+
 	function isNetAdmin() {
-		return getCurrentUser().roles!.some((role) => role === UserxRole.NET_ADMIN);
+		const roles = getCurrentUser().roles;
+		return roles instanceof Set && roles.has(UserxRole.NET_ADMIN);
 	}
+
 	function isNetUser() {
-		return getCurrentUser().roles!.some((role) => role === UserxRole.NET_USER);
+		const roles = getCurrentUser().roles;
+		return roles instanceof Set && roles.has(UserxRole.NET_USER);
 	}
-	//
 
 	/**
 	 * Login the user by setting the bearer token in the state and local storage.
@@ -142,8 +152,9 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 	 */
 	const login = (token: string) => {
 		localStorage.setItem(BEARER_TOKEN_LOCAL_STORAGE_KEY, token);
+		document.cookie = `jwt=${token}; Path=/; SameSite=Lax`;
+		setIsAuthenticated(true);
 	};
-
 	return (
 		<UserContext.Provider
 			value={{
@@ -151,6 +162,7 @@ export function UserProvider({ children }: Readonly<{ children: React.ReactNode 
 				login,
 				logout,
 				error,
+				isAuthenticated,
 				isRole,
 				isSysAdmin,
 				isNetAdmin,

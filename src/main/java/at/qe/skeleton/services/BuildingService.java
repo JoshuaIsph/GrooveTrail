@@ -16,11 +16,13 @@ public class BuildingService {
     private final BuildingRepository buildingRepository;
     private final RoomRepository roomRepository;
     private final RoomService roomService;
+    private final NotificationService notificationService;
 
-    public BuildingService(BuildingRepository buildingRepository, RoomRepository roomRepository, RoomService roomService) {
+    public BuildingService(BuildingRepository buildingRepository, RoomRepository roomRepository, RoomService roomService, NotificationService notificationService) {
         this.buildingRepository = buildingRepository;
         this.roomRepository = roomRepository;
         this.roomService = roomService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -74,7 +76,18 @@ public class BuildingService {
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public Building saveBuilding(Building building) {
         validateBuilding(building);
-        return buildingRepository.save(building);
+
+        Building saved = buildingRepository.save(building);
+        if (building.getId() == null) {
+            notificationService.sendNotification(
+                    "created building \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
+                    building.getNet().getMembers(),
+                    RefetchEntityType.BUILDING,
+                    saved.getId(),
+                    RefetchActionType.CREATE
+            );
+        }
+        return saved;
     }
 
     /**
@@ -92,7 +105,17 @@ public class BuildingService {
         current.setAddress(updated.getAddress());
         current.setNet(updated.getNet());
         validateBuilding(current);
-        return buildingRepository.save(current);
+        Building saved = buildingRepository.save(current);
+
+        notificationService.sendNotification(
+                "updated building \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
+                saved.getNet().getMembers(),
+                RefetchEntityType.BUILDING,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**
@@ -102,13 +125,23 @@ public class BuildingService {
      * @param room the new room to create
      * @return the updated building
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     public Building addNewRoomToBuilding(Long buildingId, Room room) {
         Building building = getBuilding(buildingId);
         room.setBuilding(building);
         Room updatedRoom = roomService.saveRoom(room);
         building.getRooms().add(updatedRoom);
-        return buildingRepository.save(building);
+        Building saved = buildingRepository.save(building);
+
+        notificationService.sendNotification(
+                "added room \"" + room.getName() + "\" to building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
+                building.getNet().getMembers(),
+                RefetchEntityType.BUILDING,
+                building.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**
@@ -118,7 +151,7 @@ public class BuildingService {
      * @param roomId the room id to delete
      * @return the updated building
      */
-    @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
+    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
     public Building removeRoomFromBuilding(Long buildingId, Long roomId) {
         Building building = getBuilding(buildingId);
         Room room = roomService.getRoom(roomId);
@@ -129,7 +162,15 @@ public class BuildingService {
 
         building.getRooms().remove(room);
         roomRepository.delete(room);
-        return buildingRepository.save(building);
+        Building saved =  buildingRepository.save(building);
+        notificationService.sendNotification(
+                "removed room \"" + room.getName() + "\" to building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
+                building.getNet().getMembers(),
+                RefetchEntityType.BUILDING,
+                building.getId(),
+                RefetchActionType.UPDATE
+        );
+        return saved;
     }
 
 
@@ -141,6 +182,13 @@ public class BuildingService {
     @PreAuthorize("hasAuthority('SYSTEM_ADMIN')")
     public void deleteBuilding(Long id) {
         Building building = getBuilding(id);
+        notificationService.sendNotification(
+                "deleted building \"" + building.getName() + "\" in net \"" + building.getNet().getName() + "\"",
+                building.getNet().getMembers(),
+                RefetchEntityType.BUILDING,
+                building.getId(),
+                RefetchActionType.DELETE
+        );
         buildingRepository.delete(building);
     }
 

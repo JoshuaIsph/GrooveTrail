@@ -1,12 +1,16 @@
 package at.qe.skeleton.mappers;
 
 import at.qe.skeleton.dtos.SongDTO;
+import at.qe.skeleton.dtos.SongIdListDTO;
 import at.qe.skeleton.model.Song;
 import at.qe.skeleton.repositories.PlaylistRepository;
 import at.qe.skeleton.repositories.UserxRepository;
 import at.qe.skeleton.services.SongService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 public class SongMapper implements DTOMapper<Song, SongDTO> {
@@ -33,7 +37,6 @@ public class SongMapper implements DTOMapper<Song, SongDTO> {
             entity.getArtist(),
             entity.getDuration(),
             entity.getPath(),
-            entity.getPlaylist() != null ? entity.getPlaylist().getId() : null,
             entity.getUserx() != null ? entity.getUserx().getId() : null
         );
     }
@@ -56,11 +59,6 @@ public class SongMapper implements DTOMapper<Song, SongDTO> {
         song.setDuration(dto.duration());
         song.setPath(dto.path());
 
-        if (dto.playlistId() != null) {
-            playlistRepository.findById(dto.playlistId())
-                    .ifPresent(song::setPlaylist);
-        }
-
         if (dto.userId() != null) {
             userxRepository.findById(dto.userId())
                     .ifPresent(song::setUserx);
@@ -68,6 +66,14 @@ public class SongMapper implements DTOMapper<Song, SongDTO> {
         //todo should this be handled by the service or directly in the mapper?
 
         return song;
+    }
+
+    public List<Long> mapFromSongIdListDTO(SongIdListDTO dto) {
+        if (dto == null) {
+            return null;
+        }
+
+        return new ArrayList<>(dto.songIds);
     }
 
 

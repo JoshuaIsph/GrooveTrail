@@ -21,191 +21,232 @@ import java.util.Map;
  */
 @RestControllerAdvice
 public class GlobalExceptionHandler {
-    private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+        private static final Logger logger = LoggerFactory.getLogger(GlobalExceptionHandler.class);
 
-    /**
-     * Handle EntityNotFoundException
-     */
-    @ExceptionHandler(EntityNotFoundException.class)
-    public ResponseEntity<CustomErrorResponse> handleEntityNotFoundException(
-            EntityNotFoundException ex, WebRequest request) {
-        logger.warn("Entity not found: {}", ex.getMessage());
+        /**
+         * Handle EntityNotFoundException
+         */
+        @ExceptionHandler(EntityNotFoundException.class)
+        public ResponseEntity<CustomErrorResponse> handleEntityNotFoundException(
+                        EntityNotFoundException ex, WebRequest request) {
+                logger.warn("Entity not found: {}", ex.getMessage());
 
-        CustomErrorResponse customErrorResponse = new CustomErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
-                ex.getMessage(),
-                request.getDescription(false)
-        );
+                CustomErrorResponse customErrorResponse = new CustomErrorResponse(
+                                HttpStatus.NOT_FOUND.value(),
+                                ex.getMessage(),
+                                request.getDescription(false));
 
-        return new ResponseEntity<>(customErrorResponse, HttpStatus.NOT_FOUND);
-    }
+                return new ResponseEntity<>(customErrorResponse, HttpStatus.NOT_FOUND);
+        }
 
-    /**
-     * Handle InvalidEntityException
-     */
-    @ExceptionHandler(InvalidEntityException.class)
-    public ResponseEntity<CustomErrorResponse> handleInvalidEntityException(
-            InvalidEntityException ex, WebRequest request) {
-        logger.error("Invalid entity: {}", ex.getMessage());
+        /**
+         * Handle EntityInUseException
+         */
+        @ExceptionHandler(EntityInUseException.class)
+        public ResponseEntity<CustomErrorResponse> handleEntityInUseException(
+                        EntityInUseException ex, WebRequest request) {
+                logger.warn("Entity in use: {}", ex.getMessage());
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
-                ex.getMessage(),
-                request.getDescription(false)
-        );
+                CustomErrorResponse customErrorResponse = new CustomErrorResponse(
+                                HttpStatus.CONFLICT.value(),
+                                ex.getMessage(),
+                                request.getDescription(false));
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
-    }
+                return new ResponseEntity<>(customErrorResponse, HttpStatus.CONFLICT);
+        }
 
-    /**
-     * Handle AccessDeniedException
-     */
-    @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<CustomErrorResponse> handleAccessDeniedException(
-            AccessDeniedException ex, WebRequest request) {
-        logger.warn("Access denied: {}", ex.getMessage());
+        /**
+         * Handle InvalidEntityException
+         */
+        @ExceptionHandler(InvalidEntityException.class)
+        public ResponseEntity<CustomErrorResponse> handleInvalidEntityException(
+                        InvalidEntityException ex, WebRequest request) {
+                logger.error("Invalid entity: {}", ex.getMessage());
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.FORBIDDEN.value(),
-                ex.getMessage(),
-                request.getDescription(false)
-        );
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.BAD_REQUEST.value(),
+                                ex.getMessage(),
+                                request.getDescription(false));
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
-    }
+                return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        }
 
-    /**
-     * Handle UnauthorizedAccessException
-     */
-    @ExceptionHandler(UnauthorizedAccessException.class)
-    public ResponseEntity<CustomErrorResponse> handleUnauthorizedAccessException(
-            UnauthorizedAccessException ex, WebRequest request) {
-        logger.warn("Unauthorized access: {}", ex.getMessage());
+        /**
+         * Handle AccessDeniedException
+         */
+        @ExceptionHandler(AccessDeniedException.class)
+        public ResponseEntity<CustomErrorResponse> handleAccessDeniedException(
+                        AccessDeniedException ex, WebRequest request) {
+                logger.warn("Access denied: {}", ex.getMessage());
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.UNAUTHORIZED.value(),
-                ex.getMessage(),
-                request.getDescription(false)
-        );
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.FORBIDDEN.value(),
+                                ex.getMessage(),
+                                request.getDescription(false));
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
-    }
+                return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+        }
 
-    /**
-     * Handle UsernameDuplicateException
-     */
-    @ExceptionHandler(UsernameDuplicateException.class)
-    public ResponseEntity<CustomErrorResponse> handleUsernameDuplicateException(
-            UsernameDuplicateException ex, WebRequest request) {
-        logger.warn("Username duplicate: {}", ex.getMessage());
+        /**
+         * Handle UnauthorizedAccessException
+         */
+        @ExceptionHandler(UnauthorizedAccessException.class)
+        public ResponseEntity<CustomErrorResponse> handleUnauthorizedAccessException(
+                        UnauthorizedAccessException ex, WebRequest request) {
+                logger.warn("Unauthorized access: {}", ex.getMessage());
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.CONFLICT.value(),
-                ex.getMessage(),
-                request.getDescription(false)
-        );
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.UNAUTHORIZED.value(),
+                                ex.getMessage(),
+                                request.getDescription(false));
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
-    }
+                return new ResponseEntity<>(errorResponse, HttpStatus.UNAUTHORIZED);
+        }
 
-    /**
-     * Handle DateTimeParseException
-     */
-    @ExceptionHandler(DateTimeParseException.class)
-    public ResponseEntity<CustomErrorResponse> handleDateTimeParseException(
-            DateTimeParseException ex, WebRequest request) {
-        logger.error("Date time parse exception: {}", ex.getMessage());
+        /**
+         * Handle UsernameDuplicateException
+         */
+        @ExceptionHandler(UsernameDuplicateException.class)
+        public ResponseEntity<CustomErrorResponse> handleUsernameDuplicateException(
+                        UsernameDuplicateException ex, WebRequest request) {
+                logger.warn("Username duplicate: {}", ex.getMessage());
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.BAD_REQUEST.value(),
-                "Invalid time format: " + ex.getMessage(),
-                request.getDescription(false)
-        );
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.CONFLICT.value(),
+                                ex.getMessage(),
+                                request.getDescription(false));
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
-    }
+                return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
+        }
 
-    /**
-     * Handle validation exceptions
-     */
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String, String>> handleValidationExceptions(
-            MethodArgumentNotValidException ex) {
-        Map<String, String> errors = new HashMap<>();
-        ex.getBindingResult().getAllErrors().forEach((error) -> {
-            String fieldName = ((FieldError) error).getField();
-            String errorMessage = error.getDefaultMessage();
-            errors.put(fieldName, errorMessage);
-            logger.error("Validation error for field '{}': {}", fieldName, errorMessage);
-        });
-        return new ResponseEntity<>(errors, HttpStatus.BAD_REQUEST);
-    }
+        /**
+         * Handle DateTimeParseException
+         */
+        @ExceptionHandler(DateTimeParseException.class)
+        public ResponseEntity<CustomErrorResponse> handleDateTimeParseException(
+                        DateTimeParseException ex, WebRequest request) {
+                logger.error("Date time parse exception: {}", ex.getMessage());
 
-    /**
-     * Handle all other exceptions
-     */
-    @ExceptionHandler(Exception.class)
-    public ResponseEntity<CustomErrorResponse> handleGlobalException(
-            Exception ex, WebRequest request) {
-        logger.error("Unhandled exception occurred", ex);
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.BAD_REQUEST.value(),
+                                "Invalid time format: " + ex.getMessage(),
+                                request.getDescription(false));
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "An unexpected error occurred",
-                request.getDescription(false)
-        );
+                return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        }
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
-    }
+        /**
+         * Handle validation exceptions
+         */
+        @ExceptionHandler(MethodArgumentNotValidException.class)
+        public ResponseEntity<Map<String, String>> handleValidationExceptions(
+                        MethodArgumentNotValidException ex) {
+                Map<String, String> errors = new HashMap<>();
+                ex.getBindingResult().getAllErrors().forEach((error) -> {
+                        String fieldName = ((FieldError) error).getField();
+                        String errorMessage = error.getDefaultMessage();
+                        errors.put(fieldName, errorMessage);
+                        logger.error("Validation error for field '{}': {}", fieldName, errorMessage);
+                });
+                return new ResponseEntity<>(errors, HttpStatus.BAD_REQUEST);
+        }
 
-    /**
-     * Handle Spring's ResponseStatusException
-     */
-    @ExceptionHandler(ResponseStatusException.class)
-    public ResponseEntity<CustomErrorResponse> handleResponseStatusException(
-            ResponseStatusException ex, WebRequest request) {
-        logger.warn("Response status exception: {}", ex.getMessage());
+        /**
+         * Handle all other exceptions
+         */
+        @ExceptionHandler(Exception.class)
+        public ResponseEntity<?> handleGlobalException(Exception ex, WebRequest request) {
+                logger.error("Unhandled exception occurred", ex);
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                ex.getStatusCode().value(),
-                ex.getReason(),
-                request.getDescription(false)
-        );
+                String contentType = request.getHeader("Accept");
 
-        return new ResponseEntity<>(errorResponse, ex.getStatusCode());
-    }
+                if (contentType != null && contentType.contains("text/event-stream")) {
+                        logger.warn("Suppressing error response for SSE stream: {}", ex.getMessage());
+                        return null;
+                }
 
-    /**
-     * Handle Spring Security's AccessDeniedException
-     */
-    @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
-    public ResponseEntity<CustomErrorResponse> handleSecurityAccessDeniedException(
-            org.springframework.security.access.AccessDeniedException ex, WebRequest request) {
-        logger.warn("Security access denied: {}", ex.getMessage());
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.INTERNAL_SERVER_ERROR.value(),
+                                "An unexpected error occurred",
+                                request.getDescription(false));
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.FORBIDDEN.value(),
-                "Access denied: " + ex.getMessage(),
-                request.getDescription(false)
-        );
+                return new ResponseEntity<>(errorResponse, HttpStatus.INTERNAL_SERVER_ERROR);
+        }
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
-    }
+        /**
+         * Handle Spring's ResponseStatusException
+         */
+        @ExceptionHandler(ResponseStatusException.class)
+        public ResponseEntity<CustomErrorResponse> handleResponseStatusException(
+                        ResponseStatusException ex, WebRequest request) {
+                logger.warn("Response status exception: {}", ex.getMessage());
 
-    /**
-     * Handle Jakarta Persistence EntityNotFoundException
-     */
-    @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
-    public ResponseEntity<CustomErrorResponse> handleJakartaEntityNotFoundException(
-            jakarta.persistence.EntityNotFoundException ex, WebRequest request) {
-        logger.warn("Entity not found: {}", ex.getMessage());
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                ex.getStatusCode().value(),
+                                ex.getReason(),
+                                request.getDescription(false));
 
-        CustomErrorResponse errorResponse = new CustomErrorResponse(
-                HttpStatus.NOT_FOUND.value(),
-                ex.getMessage(),
-                request.getDescription(false)
-        );
+                return new ResponseEntity<>(errorResponse, ex.getStatusCode());
+        }
 
-        return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
-    }
+        /**
+         * Handle Spring Security's AccessDeniedException
+         */
+        @ExceptionHandler(org.springframework.security.access.AccessDeniedException.class)
+        public ResponseEntity<CustomErrorResponse> handleSecurityAccessDeniedException(
+                        org.springframework.security.access.AccessDeniedException ex, WebRequest request) {
+                logger.warn("Security access denied: {}", ex.getMessage());
+
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.FORBIDDEN.value(),
+                                "Access denied: " + ex.getMessage(),
+                                request.getDescription(false));
+
+                return new ResponseEntity<>(errorResponse, HttpStatus.FORBIDDEN);
+        }
+
+        /**
+         * Handle Jakarta Persistence EntityNotFoundException
+         */
+        @ExceptionHandler(jakarta.persistence.EntityNotFoundException.class)
+        public ResponseEntity<CustomErrorResponse> handleJakartaEntityNotFoundException(
+                        jakarta.persistence.EntityNotFoundException ex, WebRequest request) {
+                logger.warn("Entity not found: {}", ex.getMessage());
+
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.NOT_FOUND.value(),
+                                ex.getMessage(),
+                                request.getDescription(false));
+
+                return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
+        }
+
+        /**
+         * Handle MissingServletRequestParameterException
+         */
+        @ExceptionHandler(org.springframework.web.bind.MissingServletRequestParameterException.class)
+        public ResponseEntity<CustomErrorResponse> handleMissingServletRequestParameter(
+                        org.springframework.web.bind.MissingServletRequestParameterException ex, WebRequest request) {
+                logger.warn("Missing request parameter: {}", ex.getMessage());
+
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.BAD_REQUEST.value(),
+                                "Required parameter '" + ex.getParameterName() + "' is missing",
+                                request.getDescription(false));
+
+                return new ResponseEntity<>(errorResponse, HttpStatus.BAD_REQUEST);
+        }
+
+        @ExceptionHandler(RaspberryNotReachableException.class)
+        public ResponseEntity<CustomErrorResponse> handleRaspberryNotReachableException(
+                        RaspberryNotReachableException ex, WebRequest request) {
+                logger.error("Raspberry not reachable: {}", ex.getMessage());
+
+                CustomErrorResponse errorResponse = new CustomErrorResponse(
+                                HttpStatus.SERVICE_UNAVAILABLE.value(),
+                                "Raspberry not reachable: " + ex.getMessage(),
+                                request.getDescription(false));
+
+                return new ResponseEntity<>(errorResponse, HttpStatus.NOT_FOUND);
+        }
 }

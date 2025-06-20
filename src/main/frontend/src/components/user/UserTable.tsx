@@ -6,20 +6,19 @@ import React, { useEffect, useState } from 'react';
 
 import {
 	Button,
-	DeleteDialog,
 	DropdownMenu,
 	DropdownMenuCheckboxItem,
 	DropdownMenuContent,
 	DropdownMenuTrigger,
 	rolesToPrettyName,
-	UserDialog,
 	UserList,
 } from '@/components';
 import { AdminControllerApi, UserxCreateDTO, UserxDTO, UserxRole } from '@/generated-skeleton-api';
-import { createUserxRoleArrayFromStrings } from '@/utilities';
 import { CheckedState } from '@radix-ui/react-checkbox';
 import { ChevronDown, Plus } from 'lucide-react';
 import { toast } from 'sonner';
+import { DeleteDialog } from './DeleteDialog';
+import { UserDialog } from './UserDialog';
 
 const allRoles = Object.values(UserxRole);
 
@@ -71,7 +70,14 @@ export const UserTable = () => {
 	const createUser = async () => {
 		if (!selectedUser) return;
 
-		const userToCreate = selectedUser as UserxCreateDTO;
+		// TS expects `roles` to be a Set<UserxRole>, but Sets are not JSON-serializable.
+		// We convert it to an array for the API call, which causes a type mismatch.
+		// The `as unknown as UserxCreateDTO` cast bypasses this safely for the purpose of sending a valid payload.
+		// Same in the updte.
+		const userToCreate = {
+			...selectedUser,
+			roles: Array.from(selectedUser.roles ?? []),
+		} as unknown as UserxCreateDTO;
 
 		if (userToCreate.password === undefined) {
 			return;
@@ -93,7 +99,10 @@ export const UserTable = () => {
 	const updateUser = async () => {
 		if (!selectedUser) return;
 
-		const userToUpdate = selectedUser as UserxDTO;
+		const userToUpdate = {
+			...selectedUser,
+			roles: Array.from(selectedUser.roles ?? []),
+		} as unknown as UserxDTO;
 
 		if (userToUpdate.id === undefined) return;
 
@@ -153,7 +162,7 @@ export const UserTable = () => {
 			email: '',
 			phone: '',
 			enabled: true,
-			roles: [],
+			roles: new Set<UserxRole>(),
 			password: '',
 		};
 		setSelectedUser(newUser);
@@ -173,6 +182,7 @@ export const UserTable = () => {
 		if (!selectedUser) return;
 
 		const { name, value } = event.target;
+		console.log(`Input changed: ${name} = ${value}`);
 
 		setSelectedUser({ ...selectedUser, [name]: value });
 	};
@@ -184,10 +194,9 @@ export const UserTable = () => {
 
 	const handleRolesChange = (event: { value: string[] }) => {
 		if (!selectedUser) return;
-
-		const roles = createUserxRoleArrayFromStrings(event.value);
-
-		setSelectedUser({ ...selectedUser, roles: roles });
+		console.log(`Roles changed: ${event.value.join(', ')}`);
+		const roles = new Set<UserxRole>(event.value as UserxRole[]);
+		setSelectedUser({ ...selectedUser, roles });
 	};
 
 	const [selectedRoles, setSelectedRoles] = useState<string[]>(allRoles);
@@ -197,7 +206,9 @@ export const UserTable = () => {
 		if (selectedRoles.length === 0) {
 			setFilteredUsers([]);
 		} else {
-			setFilteredUsers(users.filter((user) => user?.roles?.some((role) => selectedRoles.includes(role))));
+			setFilteredUsers(
+				users.filter((user) => user.roles && [...user.roles].some((role) => selectedRoles.includes(role)))
+			);
 		}
 	}, [selectedRoles, users]);
 

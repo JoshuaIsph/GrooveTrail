@@ -6,7 +6,6 @@ public record SongDTO(
         String artist,
         Double duration,
         String path,
-        Long playlistId,
         Long userId
 ) {
 

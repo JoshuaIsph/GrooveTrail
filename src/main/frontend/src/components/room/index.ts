@@ -1,2 +1,1 @@
-export * from './RoomPage';
-export * from './RoomStatus';
+export * from './RoomsSection';

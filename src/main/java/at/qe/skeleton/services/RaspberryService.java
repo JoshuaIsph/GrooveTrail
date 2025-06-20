@@ -5,12 +5,15 @@ import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.RaspberryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Scope;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -41,6 +44,7 @@ public class RaspberryService {
 	 * @param id the raspberry ID
 	 * @return the raspberry if found
 	 */
+	@PreAuthorize("isAuthenticated()")
 	public Raspberry getRaspberry(Long id) {
 		return raspberryRepository.findById(id)
 				.orElseThrow(() -> new EntityNotFoundException("Raspberry with ID " + id + " not found"));
@@ -62,9 +66,6 @@ public class RaspberryService {
 	 * @return list of raspberries belonging to the cluster
 	 */
 	public List<Raspberry> getRaspberriesByCluster(Long clusterId) {
-
-		clusterService.getCluster(clusterId);
-
 		return raspberryRepository.findByClusterId(clusterId);
 	}
 
@@ -74,6 +75,7 @@ public class RaspberryService {
 	 * @param cluster the cluster
 	 * @return list of raspberries belonging to the cluster
 	 */
+	@PreAuthorize("isAuthenticated()")
 	public List<Raspberry> getRaspberriesByCluster(Cluster cluster) {
 		return raspberryRepository.findByCluster(cluster);
 	}
@@ -127,6 +129,11 @@ public class RaspberryService {
 	 * @return the saved raspberry
 	 */
 	public Raspberry saveRaspberry(Raspberry raspberry) {
+		if (raspberry == null || raspberry.getCluster() == null) {
+			throw new InvalidEntityException("Raspberry must be assigned to a cluster");
+		}
+		Cluster managedCluster = clusterService.getCluster(raspberry.getCluster().getId());
+		raspberry.setCluster(managedCluster);
 		validateRaspberry(raspberry);
 		return raspberryRepository.save(raspberry);
 	}
@@ -188,4 +195,24 @@ public class RaspberryService {
 			throw new InvalidEntityException(message);
 		}
 	}
+
+	@PreAuthorize("isAuthenticated()")
+	public Long getCurrentSongId(Long raspberryId) {
+		String url = "http://" + getRaspberry(raspberryId).getAddress() + ":8000/current-song";
+
+		try {
+
+			ResponseEntity<Map> response = restTemplate.getForEntity(url, Map.class);
+			Map body = response.getBody();
+			if (body != null && body.get("current_song_id") != null) {
+				return Long.valueOf(body.get("current_song_id").toString());
+			}
+			throw new EntityNotFoundException("No current song found for Raspberry with ID " + raspberryId);
+		} catch (RestClientException e) {
+
+			throw new RaspberryNotReachableException(
+					"Raspberry with ID " + raspberryId + " is not reachable or does not respond as expected: " + e.getMessage());
+		}
+	}
+
 }

@@ -11,7 +11,7 @@ import {
 	Input,
 	Label,
 } from '@/components/ui';
-import { PlaylistDTO, TimedPlaybackCreateDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
+import { LocalTime, PlaylistDTO, TimedPlaybackCreateDTO, TimedPlaybackDTO } from '@/generated-skeleton-api';
 import { formatLocalTime, parseLocalTime } from '@/lib';
 import { Check, X } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
@@ -45,8 +45,8 @@ export function TimedPlaybackDialog({
 		if (timedPlayback && !isNew) {
 			setForm({
 				name: timedPlayback.name ?? '',
-				startTime: parseLocalTime(timedPlayback.startTime as string),
-				endTime: parseLocalTime(timedPlayback.endTime as string),
+				startTime: timedPlayback.startTime as string,
+				endTime: timedPlayback.endTime as string,
 				playlistId: timedPlayback.playlistId,
 			});
 		} else {
@@ -60,12 +60,12 @@ export function TimedPlaybackDialog({
 	}, [timedPlayback, isNew]);
 
 	const handleChange = (field: keyof TimedPlaybackCreateDTO) => (e: React.ChangeEvent<HTMLInputElement>) => {
-		let value: string | number | undefined | ReturnType<typeof parseLocalTime> = e.target.value;
+		let value: string | number | LocalTime | undefined = e.target.value;
 
 		if (field === 'playlistId') {
 			value = e.target.value === '' ? undefined : Number(e.target.value);
 		} else if (field === 'startTime' || field === 'endTime') {
-			value = parseLocalTime(e.target.value);
+			value = e.target.value ? parseLocalTime(e.target.value) : undefined;
 		}
 
 		setForm((f) => ({
@@ -79,7 +79,12 @@ export function TimedPlaybackDialog({
 			if (isNew) {
 				await onSubmit(form);
 			} else if (timedPlayback) {
-				await onSubmit({ ...timedPlayback, ...form });
+				await onSubmit({
+					...timedPlayback,
+					...form,
+					startTime: form.startTime as LocalTime,
+					endTime: form.endTime as LocalTime,
+				});
 			}
 			onClose();
 		} catch (e) {
@@ -129,7 +134,7 @@ export function TimedPlaybackDialog({
 						<Input
 							id="tp-start"
 							type="time"
-							value={formatLocalTime(form.startTime)}
+							value={typeof form.startTime === 'string' ? form.startTime : formatLocalTime(form.startTime)}
 							onChange={handleChange('startTime')}
 						/>
 					</div>
@@ -138,7 +143,7 @@ export function TimedPlaybackDialog({
 						<Input
 							id="tp-end"
 							type="time"
-							value={formatLocalTime(form.endTime)}
+							value={typeof form.endTime === 'string' ? form.endTime : formatLocalTime(form.endTime)}
 							onChange={handleChange('endTime')}
 						/>
 					</div>

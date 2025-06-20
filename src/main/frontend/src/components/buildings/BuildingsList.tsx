@@ -15,7 +15,7 @@ import { useUser } from '@/Contexts';
 import type { BuildingCreateDTO, BuildingDTO } from '@/generated-skeleton-api';
 import { DoorOpen, PenLine, Plus, Trash2 } from 'lucide-react';
 import { Fragment, useState } from 'react';
-import { RoomsSection } from '../room/RoomsSection';
+import { RoomsSection } from '../room';
 import { BuildingDeleteDialog } from './BuildingDeleteDialog';
 import { BuildingDialog } from './BuildingDialog';
 

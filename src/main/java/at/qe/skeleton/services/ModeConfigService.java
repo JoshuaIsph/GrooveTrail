@@ -2,16 +2,12 @@ package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
-import at.qe.skeleton.model.ModeConfig;
-import at.qe.skeleton.model.TimedPlayback;
+import at.qe.skeleton.model.*;
 import at.qe.skeleton.repositories.ModeConfigRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
+import java.util.*;
 import java.util.function.Function;
 
 @Service
@@ -47,6 +43,58 @@ public class ModeConfigService {
     }
 
     /**
+     * Get the name of the owning entity
+     *
+     * @param modeConfig the modeconfig to get the owner's name of
+     * @return the name of the owner of the modeconfig
+     */
+    public String getOwningEntityName(ModeConfig modeConfig) {
+        return modeConfigRepository.findRoomByModeConfig(modeConfig).map(Room::getName)
+                .or(() -> modeConfigRepository.findClusterByModeConfig(modeConfig).map(Cluster::getName))
+                .or(() -> modeConfigRepository.findNetByModeConfig(modeConfig).map(Net::getName))
+                .orElseThrow(() -> new EntityNotFoundException("No owning entity found for modeConfig with ID " + modeConfig.getId()));
+    }
+
+    /**
+     * Get the net of the owning entity
+     *
+     * @param modeConfig the modeconfig to get the net of
+     * @return the net of the owner of the modeconfig
+     */
+    public Net getOwningEntityNet(ModeConfig modeConfig) {
+        return modeConfigRepository.findRoomByModeConfig(modeConfig).map(room -> room.getBuilding().getNet())
+                .or(() -> modeConfigRepository.findClusterByModeConfig(modeConfig).map(Cluster::getNet))
+                .or(() -> modeConfigRepository.findNetByModeConfig(modeConfig))
+                .orElseThrow(() -> new EntityNotFoundException("No owning entity found for modeConfig with ID " + modeConfig.getId()));
+    }
+
+    /**
+     * Get the type of the owning entity
+     * @param config the modeconfig to get the type of the owner
+     * @return the type of the owner
+     */
+    public RefetchEntityType getOwningEntityType(ModeConfig config) {
+        return modeConfigRepository.findRoomByModeConfig(config).map(r -> RefetchEntityType.ROOM)
+                .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(c -> RefetchEntityType.CLUSTER))
+                .or(() -> modeConfigRepository.findNetByModeConfig(config).map(n -> RefetchEntityType.NET))
+                .orElse(null);
+    }
+
+    /**
+     * Get the id of the owner
+     * @param config the modeconfig to get the owner's id
+     * @return the id of the owner
+     */
+    public Long getOwningEntityId(ModeConfig config) {
+        return modeConfigRepository.findRoomByModeConfig(config).map(Room::getId)
+                .or(() -> modeConfigRepository.findClusterByModeConfig(config).map(Cluster::getId))
+                .or(() -> modeConfigRepository.findNetByModeConfig(config).map(Net::getId))
+                .orElse(null);
+    }
+
+
+
+    /**
      * Get all TimedPlaybacks that are assigned to any ModeConfig in the system
      *
      * @return a set of all assigned TimedPlayback IDs
@@ -80,6 +128,11 @@ public class ModeConfigService {
         return modeConfigRepository.save(modeConfig);
     }
 
+    /**
+     * Get the effective modeconfig for the room (for the raspberry)
+     * @param config the config to get the effective modeconfig for
+     * @return the effective modeconfig with fallback
+     */
     public ModeConfig getEffectiveConfig(ModeConfig config) {
         ModeConfig resolved = new ModeConfig();
 
@@ -95,10 +148,24 @@ public class ModeConfigService {
         return resolved;
     }
 
+    /**
+     * Get the modeconfig field or fallback in hierarchy with null as default value
+     * @param config the current config
+     * @param getter the getter method
+     * @return the actual field
+     * @param <T> the field
+     */
     private <T> T getOrFallback(ModeConfig config, Function<ModeConfig, T> getter) {
         return getOrFallback(config, getter, null);
     }
 
+    /**
+     * Get the modeconfig field or fallback in hierarchy
+     * @param config the current config
+     * @param getter the getter method
+     * @return the actual field
+     * @param <T> the field
+     */
     private <T> T getOrFallback(ModeConfig config, Function<ModeConfig, T> getter, T defaultValue) {
         ModeConfig current = config;
         while (current != null) {
@@ -111,6 +178,11 @@ public class ModeConfigService {
         return defaultValue;
     }
 
+    /**
+     * Get all merged timedPlaybacks of the ModeConfig (including higher in the hierarchy)
+     * @param config the modeconfig to start from
+     * @return the list of all merged timedPlaybacks
+     */
     private List<TimedPlayback> getMergedTimedPlaybacks(ModeConfig config) {
         Set<Long> seenIds = new HashSet<>();
         List<TimedPlayback> merged = new ArrayList<>();
@@ -181,6 +253,16 @@ public class ModeConfigService {
         existing.setAssignedTimedPlaybacks(new ArrayList<>(updated.getAssignedTimedPlaybacks()));
         validateModeConfig(existing);
 
+        /*
+        notificationService.sendNotifications(
+                "updated mode configuration of \"" + getOwningEntityName(existing) + "\"",
+                getOwningEntityNet(existing).getMembers(),
+                getOwningEntityType(existing),
+                existing.getId(),
+                RefetchActionType.UPDATE);
+
+         */
+
         return existing;
     }
 
@@ -200,6 +282,12 @@ public class ModeConfigService {
         assignedTimedPlaybacks.add(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
+        notificationService.sendNotification(
+                "assigned timed playback \"" + timedPlayback.getName() + "\" to \"" + getOwningEntityName(existing) + "\"",
+                getOwningEntityNet(existing).getMembers(),
+                getOwningEntityType(existing),
+                getOwningEntityId(existing),
+                RefetchActionType.UPDATE);
         saveModeConfig(existing);
     }
 
@@ -219,6 +307,12 @@ public class ModeConfigService {
         assignedTimedPlaybacks.remove(timedPlayback);
         existing.setAssignedTimedPlaybacks(assignedTimedPlaybacks);
         notificationService.notifyCluster(timedPlayback.getNet().getClusters());
+        notificationService.sendNotification(
+                "unassigned timed playback \"" + timedPlayback.getName() + "\" from \"" + getOwningEntityName(existing) + "\"",
+                getOwningEntityNet(existing).getMembers(),
+                getOwningEntityType(existing),
+                getOwningEntityId(existing),
+                RefetchActionType.UPDATE);
         saveModeConfig(existing);
     }
 

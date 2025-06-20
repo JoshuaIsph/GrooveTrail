@@ -3,6 +3,7 @@ package at.qe.skeleton.services.playback;
 import at.qe.skeleton.model.Cluster;
 import at.qe.skeleton.model.Net;
 import at.qe.skeleton.model.Raspberry;
+import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
@@ -10,6 +11,8 @@ import at.qe.skeleton.services.RaspberryService;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDateTime;
+import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -41,31 +44,73 @@ public class NetPlaybackStrategy implements PlaybackStrategy {
     }
 
     @Override
+    public Collection<Userx> getNetUsers(Long netId) {
+        Net net = netService.getNet(netId);
+        return net.getMembers();
+    }
+
+    @Override
     public void setPlayingState(Long netId, boolean isPlaying) {
         Net net = netService.getNet(netId);
-        net.setIsPlaying(isPlaying);
+        netService.updateIsPlaying(netId, isPlaying);
 
         //set the playing state in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
-            cluster.setIsPlaying(isPlaying);
-            clusterService.saveCluster(cluster);
+            clusterService.updateIsPlaying(cluster.getId(), isPlaying);
         }
-        netService.saveNet(net);
     }
 
     @Override
     public void updateCurrentPlaylist(Long netId, Long playlistId) {
         Net net = netService.getNet(netId);
-        net.setCurrentPlaylist(playlistService.getPlaylist(playlistId));
+        netService.updateCurrentPlaylist(netId, playlistService.getPlaylist(playlistId));
 
         //update the current playlist in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
-            cluster.setCurrentPlaylist(playlistService.getPlaylist(playlistId));
-            clusterService.saveCluster(cluster);
+            clusterService.updateCurrentPlaylist(cluster.getId(), playlistService.getPlaylist(playlistId));
         }
-        netService.saveNet(net);
     }
-    
+
+    @Override
+    public void updateCurrentSongId(Long netId, Long songId) {
+        Net net = netService.getNet(netId);
+        netService.updateCurrentSong(netId, songId);
+
+        //update the current song ID in every cluster of the net
+        for (Cluster cluster : net.getClusters()) {
+            clusterService.updateCurrentSong(cluster.getId(), songId);
+        }
+    }
+
+    @Override
+    public void updateStartTimeStamp(Long netId, LocalDateTime timeStamp) {
+        Net net = netService.getNet(netId);
+        netService.updateStartTimeStamp(netId, timeStamp);
+
+        //update the timestamp in every cluster of the net
+        for (Cluster cluster : net.getClusters()) {
+            clusterService.updateStartTimeStamp(cluster.getId(), timeStamp);
+        }
+    }
+
+    @Override
+    public Long getCurrentSongId(Long netId) {
+        Net net = netService.getNet(netId);
+        return net.getCurrentSongId();
+    }
+
+    @Override
+    public void updateStopTimeStamp(Long netId, LocalDateTime stopTimeStamp) {
+        Net net = netService.getNet(netId);
+        netService.updateStopTimeStamp(netId, stopTimeStamp);
+
+        //update the stop timestamp in every cluster of the net
+        for (Cluster cluster : net.getClusters()) {
+            clusterService.updateStopTimeStamp(cluster.getId(), stopTimeStamp);
+        }
+    }
+
+
     @Override
     public String getDescription() {
         return "Network";

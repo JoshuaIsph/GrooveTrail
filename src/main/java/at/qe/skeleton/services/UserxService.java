@@ -1,6 +1,7 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.UsernameDuplicateException;
+import at.qe.skeleton.model.Playlist;
 import at.qe.skeleton.model.Userx;
 import at.qe.skeleton.repositories.UserxRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -12,9 +13,11 @@ import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.util.Collection;
 import java.util.Optional;
+import java.util.Set;
 
 /**
  * Service for accessing and manipulating user data.
@@ -40,7 +43,7 @@ public class UserxService implements UserDetailsService {
    *
    * @return the userx collection
    */
-  @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+  @PreAuthorize("isAuthenticated()")
   public Collection<Userx> getAllUsers() {
     return userRepository.findAll();
   }
@@ -54,6 +57,18 @@ public class UserxService implements UserDetailsService {
   @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
   public Optional<Userx> loadUser(Long id) {
     return userRepository.findById(id);
+  }
+
+  /**
+   * Get a single user identified by its id.
+   *
+   * @param id the id of the user
+   * @return the user with the id
+   */
+  @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+  public Userx getUser(Long id) {
+    return userRepository.findById(id)
+            .orElseThrow(() -> new UsernameNotFoundException("User not found with id: " + id));
   }
 
   /**
@@ -79,6 +94,21 @@ public class UserxService implements UserDetailsService {
   }
 
   /**
+   * Update the favorite playlists of a user
+   * @param user the user to update
+   * @param updatedFavorites the updated set of playlists
+   */
+  @Transactional
+  public void updateFavoritePlaylists(Userx user, Set<Playlist> updatedFavorites) {
+    Userx persistentUser = userRepository.findById(user.getId())
+            .orElseThrow(() -> new UsernameNotFoundException("User not found with id: " + user.getId()));
+
+    persistentUser.setFavoritePlaylists(updatedFavorites);
+    userRepository.save(persistentUser);
+  }
+
+
+  /**
    * Deletes the user.
    *
    * @param user the user to delete
@@ -99,6 +129,7 @@ public class UserxService implements UserDetailsService {
    *
    * @return the authenticated user or null
    */
+  @Transactional(readOnly = true)
   public Userx getAuthenticatedUser() {
     Authentication auth = SecurityContextHolder.getContext().getAuthentication();
     return userRepository.findFirstByUsername(auth.getName()).orElse(null);

@@ -27,22 +27,21 @@ import {
 	TimedPlaybackDTO,
 	UserxDTO,
 	type BuildingDTO,
-	type ModeConfigDTO,
 	type NetDTO,
 } from '@/generated-skeleton-api';
-import { stateColorMap } from '@/lib';
-import { formatDuration } from '@/utilities';
-import { ArrowLeft, Building, Clock, Cpu, PenLine, Settings, Users } from 'lucide-react';
+import { isStartTimeValid, stateColorMap } from '@/lib';
+import { formatDuration, registerRefetchHandler } from '@/utilities';
+import { ArrowLeft, Building, Clock, Cpu, PenLine, Trash2, Users } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { NavLink, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { BuildingsList } from '../buildings';
-import { ClustersList } from '../cluster/ClusterList';
-import { ModeConfigPanel } from '../modeConfig/ModeConfigPanel';
-import { TimedPlaybacksList } from '../modeConfig/TimedPlaybacksList';
+import { ClustersList } from '../cluster';
+import { TimedPlaybacksList } from '../modeConfig';
+import { ModeConfigSummary } from '../modeConfig/ModeConfigSummary';
 import { MembersSection } from './MembersSection';
 import NetDeleteDialog from './NetDeleteDialog';
-import { NetUDDialog } from './NetUDDialog';
+import { NetDialog } from './NetDialog';
 
 export function NetDetailsPage() {
 	const { id } = useParams();
@@ -111,6 +110,54 @@ export function NetDetailsPage() {
 		[netControllerApi]
 	);
 
+	const refetchNetAndMembers = useCallback(async () => {
+		if (!id) return;
+
+		try {
+			const res = await netControllerApi.getNetById({ id: Number(id) });
+			setNet(res.data);
+
+			await fetchMembers(Number(id));
+		} catch (err) {
+			console.error('Failed to refetch net + members from SSE', err);
+		}
+	}, [id, netControllerApi, fetchMembers]);
+
+	useEffect(() => {
+		if (!id) return;
+
+		const unregisterBuilding = registerRefetchHandler('BUILDING', () => {
+			void fetchBuildings();
+		});
+
+		const unregisterCluster = registerRefetchHandler('CLUSTER', () => {
+			void fetchClusters(Number(id));
+		});
+
+		const unregisterTP = registerRefetchHandler('TIMED_PLAYBACK', () => {
+			void fetchTimedPlaybacks();
+		});
+
+		const unregisterNet = registerRefetchHandler('NET', (refetchId, action) => {
+			if (Number(id) !== refetchId) return;
+
+			if (action === 'DELETE') {
+				console.info('[SSE] Net was deleted — redirecting to home');
+				void navigate('/admin');
+				return;
+			}
+
+			void refetchNetAndMembers();
+		});
+
+		return () => {
+			unregisterBuilding();
+			unregisterCluster();
+			unregisterTP();
+			unregisterNet();
+		};
+	}, [id, navigate, fetchBuildings, fetchClusters, fetchTimedPlaybacks, refetchNetAndMembers]);
+
 	useEffect(() => {
 		const fetchNet = async () => {
 			setLoading(true);
@@ -164,20 +211,6 @@ export function NetDetailsPage() {
 		}
 	};
 
-	const updateModeConfig = async (modeConfig: ModeConfigDTO) => {
-		if (!net?.id) return;
-
-		try {
-			const updatedNet = { ...net, modeConfig };
-			const res = await netControllerApi.updateNet({ id: net.id, netDTO: updatedNet });
-			setNet(res.data);
-			toast.success('Net mode configuration updated successfully');
-		} catch (error) {
-			console.error('Error updating mode config:', error);
-			toast.error('Error updating net mode configuration');
-		}
-	};
-
 	const handleAddBuilding = async (building: BuildingDTO) => {
 		if (!net?.id) return;
 		try {
@@ -219,6 +252,11 @@ export function NetDetailsPage() {
 	const handleAddTimedPlayback = async (timedPlayback: TimedPlaybackCreateDTO) => {
 		if (!timedPlayback) return;
 		try {
+			if (!isStartTimeValid(timedPlayback.startTime, timedPlayback.endTime)) {
+				toast.error('Start time must be at least 5 minutes before end time');
+				return;
+			}
+
 			const res = await timedPlaybackControllerApi.createTimedPlayback({
 				timedPlaybackCreateDTO: { netId: Number(id), ...timedPlayback },
 			});
@@ -233,6 +271,11 @@ export function NetDetailsPage() {
 	const handleUpdateTimedPlayback = async (timedPlayback: TimedPlaybackDTO) => {
 		if (!timedPlayback.id) return;
 		try {
+			if (!isStartTimeValid(timedPlayback.startTime, timedPlayback.endTime)) {
+				toast.error('Start time must be at least 5 minutes before end time');
+				return;
+			}
+
 			const res = await timedPlaybackControllerApi.updateTimedPlayback({
 				id: timedPlayback.id,
 				timedPlaybackDTO: timedPlayback,
@@ -376,26 +419,27 @@ export function NetDetailsPage() {
 					{net.name}
 				</h2>
 				<div className="flex flex-row items-center gap-2">
+					<Button
+						onClick={() => setShowEditModal(true)}
+						variant="outline"
+					>
+						<PenLine />
+						Edit
+					</Button>
+
 					{isSysAdmin() && (
 						<Button
-							onClick={() => setShowEditModal(true)}
-							variant="outline"
+							onClick={() => setShowDeleteModal(true)}
+							variant="destructive"
 						>
-							<PenLine />
-							Edit
+							<Trash2 />
+							Delete
 						</Button>
 					)}
-					{/* <Button
-						onClick={() => setShowDeleteModal(true)}
-						variant="destructive"
-					>
-						<Trash2 />
-						Delete
-					</Button> */}
 				</div>
 			</div>
 
-			<div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+			<div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
 				<Card>
 					<CardHeader>
 						<div className="flex items-center justify-between">
@@ -463,6 +507,20 @@ export function NetDetailsPage() {
 						)}
 					</CardContent>
 				</Card>
+
+				<Card>
+					<CardHeader>
+						<div className="flex items-center justify-between">
+							<CardTitle className="text-lg">Modes</CardTitle>
+						</div>
+					</CardHeader>
+					<CardContent>
+						<ModeConfigSummary
+							modeConfig={net.modeConfig}
+							isBig
+						/>
+					</CardContent>
+				</Card>
 			</div>
 
 			<Tabs
@@ -478,23 +536,22 @@ export function NetDetailsPage() {
 						Buildings
 					</TabsTrigger>
 					{isNetAdmin() && (
-						<>
-							<TabsTrigger
-								value="clusters"
-								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-							>
-								<Cpu className="h-4 w-4" />
-								Clusters
-							</TabsTrigger>
-							<TabsTrigger
-								value="timedPlaybacks"
-								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-							>
-								<Clock className="h-4 w-4" />
-								Timed Playbacks
-							</TabsTrigger>
-						</>
+						<TabsTrigger
+							value="clusters"
+							className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+						>
+							<Cpu className="h-4 w-4" />
+							Clusters
+						</TabsTrigger>
 					)}
+
+					<TabsTrigger
+						value="timedPlaybacks"
+						className="flex items-center gap-2 max-md:h-10 max-md:p-4"
+					>
+						<Clock className="h-4 w-4" />
+						Timed Playbacks
+					</TabsTrigger>
 
 					<TabsTrigger
 						value="members"
@@ -503,17 +560,6 @@ export function NetDetailsPage() {
 						<Users className="h-4 w-4" />
 						Members
 					</TabsTrigger>
-					{isNetAdmin() && (
-						<>
-							<TabsTrigger
-								value="settings"
-								className="flex items-center gap-2 max-md:h-10 max-md:p-4"
-							>
-								<Settings className="h-4 w-4" />
-								Modes
-							</TabsTrigger>
-						</>
-					)}
 				</TabsList>
 
 				<TabsContent
@@ -545,20 +591,20 @@ export function NetDetailsPage() {
 								onSplitCluster={handleSplitCluster}
 							/>
 						</TabsContent>
-
-						<TabsContent
-							value="timedPlaybacks"
-							className="space-y-4"
-						>
-							<TimedPlaybacksList
-								timedPlaybacks={timedPlaybacks}
-								onAddTimedPlayback={handleAddTimedPlayback}
-								onUpdateTimedPlayback={handleUpdateTimedPlayback}
-								onDeleteTimedPlayback={handleDeleteTimedPlayback}
-							/>
-						</TabsContent>
 					</>
 				)}
+
+				<TabsContent
+					value="timedPlaybacks"
+					className="space-y-4"
+				>
+					<TimedPlaybacksList
+						timedPlaybacks={timedPlaybacks}
+						onAddTimedPlayback={handleAddTimedPlayback}
+						onUpdateTimedPlayback={handleUpdateTimedPlayback}
+						onDeleteTimedPlayback={handleDeleteTimedPlayback}
+					/>
+				</TabsContent>
 
 				<TabsContent
 					value="members"
@@ -570,38 +616,24 @@ export function NetDetailsPage() {
 						onRemoveMember={handleRemoveMember}
 					/>
 				</TabsContent>
-
-				{isNetAdmin() && (
-					<>
-						<TabsContent value="settings">
-							<ModeConfigPanel
-								modeConfig={net.modeConfig ?? {}}
-								netId={net.id!}
-								onSave={(modeConfig: ModeConfigDTO) => void updateModeConfig(modeConfig)}
-								isInNet={true}
-								deferSave
-							/>
-						</TabsContent>
-					</>
-				)}
 			</Tabs>
 
+			<NetDialog
+				net={net}
+				isOpen={showEditModal}
+				onClose={() => setShowEditModal(false)}
+				editAction={editAction}
+			/>
+
 			{isSysAdmin() && (
-				<NetUDDialog
+				<NetDeleteDialog
 					net={net}
-					isOpen={showEditModal}
-					onClose={() => setShowEditModal(false)}
-					editAction={editAction}
+					isOpen={showDeleteModal}
+					onClose={() => setShowDeleteModal(false)}
+					deleteAction={deleteAction}
+					isLoading={loading}
 				/>
 			)}
-
-			<NetDeleteDialog
-				net={net}
-				isOpen={showDeleteModal}
-				onClose={() => setShowDeleteModal(false)}
-				deleteAction={deleteAction}
-				isLoading={loading}
-			/>
 		</div>
 	);
 }

@@ -1,10 +1,7 @@
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { ScrollArea } from '@/components/ui/scroll-area';
 import { PlaylistControllerApi, PlaylistDTO, PlaylistDTOStateEnum } from '@/generated-skeleton-api';
 import { Check, Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Label } from '../ui';
+import { Button, Input, Label, ScrollArea } from '../ui';
 
 type TPlaylistGridProps = {
 	selectedPlaylistId?: number;

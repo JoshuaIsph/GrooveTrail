@@ -25,7 +25,10 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
                 modeConfigMapper.mapTo(net.getModeConfig()),
                 playlistMapper.mapTo(net.getDefaultPlaylist()),
                 playlistMapper.mapTo(net.getCurrentPlaylist()),
-                net.isPlaying()
+                net.isPlaying(),
+                net.getCurrentSongId(),
+                net.getStartTimeStamp(),
+                net.getStopTimeStamp()
         );
     }
 
@@ -50,6 +53,9 @@ public class NetMapper implements DTOMapper<Net, NetDTO>{
         net.setCurrentPlaylist(playlistMapper.mapFrom(dto.currentPlaylist()));
         net.setModeConfig(config);
         net.setIsPlaying(dto.isPlaying());
+        net.setCurrentSongId(dto.currentSongId());
+        net.setStartTimeStamp(dto.startTimeStamp());
+        net.setStopTimeStamp(dto.stopTimeStamp());
         return net;
     }
 }

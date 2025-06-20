@@ -8,6 +8,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -67,6 +68,18 @@ public class NetService {
     }
 
     /**
+     * Get all nets with a specific playlist either as the default playlist or
+     * current playlist.
+     *
+     * @param playlistId the playlist ID
+     * @return list of nets having that playlist
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    public List<Net> getNetsByPlaylistId(Long playlistId) {
+        return netRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
+    }
+
+    /**
      * Save a new net
      *
      * @param net the net to save
@@ -88,13 +101,68 @@ public class NetService {
     }
 
     /**
+     * Update the playback state of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateIsPlaying(Long netId, Boolean isPlaying) {
+        Net net = getNet(netId);
+        net.setIsPlaying(isPlaying);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current playlist of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateCurrentPlaylist(Long netId, Playlist playlist) {
+        Net net = getNet(netId);
+        net.setCurrentPlaylist(playlist);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current songId of the net
+     * @param clusterId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateCurrentSong(Long clusterId, Long songId) {
+        Net net = getNet(clusterId);
+        net.setCurrentSongId(songId);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current start time stamp of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateStartTimeStamp(Long netId, LocalDateTime startTimeStamp) {
+        Net net = getNet(netId);
+        net.setStartTimeStamp(startTimeStamp);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current stop time stamp of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateStopTimeStamp(Long netId, LocalDateTime endTimeStamp) {
+        Net net = getNet(netId);
+        net.setStopTimeStamp(endTimeStamp);
+        netRepository.save(net);
+    }
+
+    /**
      * Update a net
      *
      * @param id      the net id to update
      * @param updated the new net data to save
      * @return the saved net
      */
-    @PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public Net updateNet(Long id, Net updated) {
         validateNet(updated);
         Net existing = getNet(id);
@@ -108,7 +176,15 @@ public class NetService {
             notificationService.notifyCluster(updated.getClusters());
         }
         validateNet(existing);
-        return netRepository.save(existing);
+        Net saved = netRepository.save(existing);
+        notificationService.sendNotification(
+                "updated net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+        return saved;
     }
 
     /**
@@ -127,7 +203,17 @@ public class NetService {
         Set<Userx> members = net.getMembers();
         members.add(newMember);
         net.setMembers(members);
-        return netRepository.save(net);
+        Net saved = netRepository.save(net);
+
+        notificationService.sendNotification(
+                "added " + newMember.getUsername() + " to net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**
@@ -146,7 +232,17 @@ public class NetService {
         Set<Userx> members = net.getMembers();
         members.remove(memberToRemove);
         net.setMembers(members);
-        return netRepository.save(net);
+        Net saved = netRepository.save(net);
+
+        notificationService.sendNotification(
+                "removed " + memberToRemove.getUsername() + " from net \"" + saved.getName() + "\"",
+                saved.getMembers(),
+                RefetchEntityType.NET,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+
+        return saved;
     }
 
     /**

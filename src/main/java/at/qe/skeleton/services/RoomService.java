@@ -20,14 +20,16 @@ public class RoomService {
     private final RaspberryService raspberryService;
     private final NotificationService notificationService;
     private final ModeConfigService modeConfigService;
+    private final UserxService userxService;
 
     @Autowired
     public RoomService(RoomRepository roomRepository, RaspberryService raspberryService,
-                       NotificationService notificationService, ModeConfigService modeConfigService) {
+                       NotificationService notificationService, ModeConfigService modeConfigService, UserxService userxService) {
         this.roomRepository = roomRepository;
         this.raspberryService = raspberryService;
         this.notificationService = notificationService;
         this.modeConfigService = modeConfigService;
+        this.userxService = userxService;
     }
 
     /**
@@ -74,7 +76,17 @@ public class RoomService {
     @PreAuthorize("hasAnyAuthority('NET_ADMIN', 'SYSTEM_ADMIN')")
     public Room saveRoom(Room room) {
         validateRoom(room);
-        return roomRepository.save(room);
+        Room saved = roomRepository.save(room);
+        if (room.getId() == null) {
+            notificationService.sendNotification(
+                    "created room \"" + saved.getName() + "\" in building \"" + saved.getBuilding().getName() + "\"",
+                    saved.getBuilding().getNet().getMembers(),
+                    RefetchEntityType.ROOM,
+                    saved.getId(),
+                    RefetchActionType.CREATE
+            );
+        }
+        return saved;
     }
 
     /**
@@ -84,7 +96,7 @@ public class RoomService {
      * @param updated the data to update the room to
      * @return the updated room
      */
-    @PreAuthorize("hasAuthority('NET_ADMIN')")
+    @PreAuthorize("isAuthenticated()")
     public Room updateRoom(Long id, Room updated) {
         validateRoom(updated);
         Room existing = getRoom(id);
@@ -100,7 +112,16 @@ public class RoomService {
             }
         }
 
-        return saveRoom(existing);
+
+        Room saved = saveRoom(existing);
+        notificationService.sendNotification(
+                "updated room \"" + saved.getName() + "\" in building \"" + saved.getBuilding().getName() + "\"",
+                saved.getBuilding().getNet().getMembers(),
+                RefetchEntityType.ROOM,
+                saved.getId(),
+                RefetchActionType.UPDATE
+        );
+        return saved;
     }
 
     /**
@@ -116,6 +137,13 @@ public class RoomService {
         ModeConfig updated = modeConfigService.toggleNightMode(modeConfig);
         room.setModeConfig(updated);
         saveRoom(room);
+        notificationService.sendNotification(
+                "updated room \"" + room.getName() + "\" in building \"" + room.getBuilding().getName() + "\"",
+                room.getBuilding().getNet().getMembers(),
+                RefetchEntityType.ROOM,
+                room.getId(),
+                RefetchActionType.UPDATE
+        );
         return room;
     }
 
@@ -130,6 +158,13 @@ public class RoomService {
         if (room.getSensorStation() != null) {
             notificationService.notifyCluster(List.of(room.getSensorStation().getRaspberry().getCluster()));
         }
+        notificationService.sendNotification(
+                "deleted room \"" + room.getName() + "\" in building \"" + room.getBuilding().getName() + "\"",
+                room.getBuilding().getNet().getMembers(),
+                RefetchEntityType.ROOM,
+                room.getId(),
+                RefetchActionType.DELETE
+        );
         roomRepository.delete(room);
     }
 

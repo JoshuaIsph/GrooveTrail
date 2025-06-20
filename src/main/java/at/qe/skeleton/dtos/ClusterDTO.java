@@ -1,5 +1,6 @@
 package at.qe.skeleton.dtos;
 
+import java.time.LocalDateTime;
 import java.util.Set;
 
 public record ClusterDTO(
@@ -10,5 +11,8 @@ public record ClusterDTO(
 		PlaylistDTO currentPlaylist,
 		Set<Long> raspberryIds,
 		ModeConfigDTO modeConfig,
-		boolean isPlaying) {
+		boolean isPlaying,
+		Long currentSongId,
+		LocalDateTime startTimeStamp,
+		LocalDateTime stopTimeStamp){
 }

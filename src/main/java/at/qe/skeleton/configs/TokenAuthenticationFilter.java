@@ -56,12 +56,15 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
         } catch (ExpiredJwtException e) {
             System.err.println("Cannot set user authentication " + e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is expired");
+            return;
         } catch (MalformedJwtException e) {
             System.err.println("Cannot parse token " + e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Token is invalid");
+            return;
         } catch (Exception e) {
             System.err.println("Cannot set user authentication " + e);
             response.sendError(HttpServletResponse.SC_UNAUTHORIZED, e.getMessage());
+            return;
         }
         chain.doFilter(request, response);
     }
@@ -72,10 +75,21 @@ public class TokenAuthenticationFilter extends OncePerRequestFilter {
      * @return the JWT token if present
      */
     private Optional<String> getJwtFromRequest(HttpServletRequest request) {
+        // Check Authorization header as before
         String fullTokenHeader = request.getHeader(jwtConfig.getTokenHeader());
         if (fullTokenHeader != null && fullTokenHeader.startsWith(jwtConfig.getTokenPrefix())) {
-            return Optional.of(fullTokenHeader.replace(jwtConfig.getTokenPrefix(), ""));
+            return Optional.of(fullTokenHeader.replace(jwtConfig.getTokenPrefix(), "").trim());
         }
+
+        // Additionally check for cookie named "jwt" for SSE
+        if (request.getCookies() != null) {
+            for (var cookie : request.getCookies()) {
+                if ("jwt".equals(cookie.getName())) {
+                    return Optional.of(cookie.getValue());
+                }
+            }
+        }
+
         return Optional.empty();
     }
 

@@ -1,11 +1,12 @@
 import { useUser } from '@/Contexts';
 import { NetControllerApi, NetCreateDTO, NetDTO } from '@/generated-skeleton-api';
+import { registerRefetchHandler } from '@/utilities';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '../ui';
 import { NetCrumb } from './NetCrumb';
-import { NetUDDialog } from './NetUDDialog';
+import { NetDialog } from './NetDialog';
 
 export function NetsPage() {
 	const netControllerApi = useMemo(() => new NetControllerApi(), []);
@@ -48,6 +49,16 @@ export function NetsPage() {
 		}
 	};
 
+	useEffect(() => {
+		const unregisterNets = registerRefetchHandler('NET', () => {
+			void reloadNets();
+		});
+
+		return () => {
+			unregisterNets();
+		};
+	}, [reloadNets]);
+
 	if (loading) {
 		return (
 			<div className="flex h-full items-center justify-center">
@@ -87,7 +98,7 @@ export function NetsPage() {
 				</div>
 			</div>
 
-			<NetUDDialog
+			<NetDialog
 				isOpen={showCreateModal}
 				onClose={() => setShowCreateModal(false)}
 				createAction={createAction}

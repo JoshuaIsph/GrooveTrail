@@ -1,6 +1,9 @@
 package at.qe.skeleton.services;
 
 import at.qe.skeleton.exceptions.*;
+import at.qe.skeleton.model.Net;
+import at.qe.skeleton.model.RefetchActionType;
+import at.qe.skeleton.model.RefetchEntityType;
 import at.qe.skeleton.model.TimedPlayback;
 import at.qe.skeleton.repositories.TimedPlaybackRepository;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -11,7 +14,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
-@PreAuthorize("hasAnyAuthority('NET_ADMIN', 'NET_USER')")
+@PreAuthorize("hasAnyAuthority('SYSTEM_ADMIN', 'NET_ADMIN', 'NET_USER')")
 public class TimedPlaybackService {
     private final TimedPlaybackRepository timedPlaybackRepository;
     private final PlaylistLookupService playlistLookupService;
@@ -61,6 +64,18 @@ public class TimedPlaybackService {
     }
 
     /**
+     * Get all timedPlaybacks with a specific playlist either as the default playlist or
+     * current playlist.
+     *
+     * @param playlistId the playlist ID
+     * @return list of timedPlaybacks having that playlist
+     */
+    @PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+    public List<TimedPlayback> getTimedPlaybacksByPlaylistId(Long playlistId) {
+        return timedPlaybackRepository.findByPlaylistId(playlistId);
+    }
+
+    /**
      * save a new timedPlayback
      *
      * @param timedPlayback the timedPlayback to save
@@ -68,7 +83,23 @@ public class TimedPlaybackService {
      */
     public TimedPlayback saveTimedPlayback(TimedPlayback timedPlayback) {
         validateTimedPlayback(timedPlayback);
-        return timedPlaybackRepository.save(timedPlayback);
+        TimedPlayback saved = timedPlaybackRepository.save(timedPlayback);
+        if (timedPlayback.getId() == null) {
+            notificationService.sendNotification(
+                    "created new timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
+                    saved.getNet().getMembers(),
+                    RefetchEntityType.TIMED_PLAYBACK,
+                    saved.getId(),
+                    RefetchActionType.CREATE);
+        } else {
+            notificationService.sendNotification(
+                    "updated timed playback \"" + saved.getName() + "\" in net \"" + saved.getNet().getName() + "\"",
+                    saved.getNet().getMembers(),
+                    RefetchEntityType.TIMED_PLAYBACK,
+                    saved.getId(),
+                    RefetchActionType.UPDATE);
+        }
+        return saved;
     }
 
     /**
@@ -79,16 +110,15 @@ public class TimedPlaybackService {
      * @return the saved timedPlayback
      */
     public TimedPlayback updateTimedPlayback(Long id, TimedPlayback newTimedPlayback) {
-        TimedPlayback current = timedPlaybackRepository.findById(id)
-                .orElseThrow(() -> new EntityNotFoundException("TimedPlayback not found with id: " + id));
+        TimedPlayback current = getTimedPlayback(id);
         current.setNet(newTimedPlayback.getNet());
         current.setName(newTimedPlayback.getName());
         current.setStartTime(newTimedPlayback.getStartTime());
         current.setEndTime(newTimedPlayback.getEndTime());
         current.setPlaylist(newTimedPlayback.getPlaylist());
+        TimedPlayback saved = saveTimedPlayback(current);
         notificationService.notifyCluster(netService.getClustersByNet(current.getNet().getId()));
-        validateTimedPlayback(current);
-        return timedPlaybackRepository.save(current);
+        return saved;
     }
 
     /**
@@ -100,6 +130,12 @@ public class TimedPlaybackService {
         TimedPlayback timedPlayback = timedPlaybackRepository.findById(id)
                 .orElseThrow(() -> new EntityNotFoundException("TimedPlayback with ID " + id + " not found"));
         notificationService.notifyCluster(netService.getClustersByNet(timedPlayback.getNet().getId()));
+        notificationService.sendNotification(
+                "deleted timed playback \"" + timedPlayback.getName() + "\"",
+                timedPlayback.getNet().getMembers(),
+                RefetchEntityType.TIMED_PLAYBACK,
+                timedPlayback.getId(),
+                RefetchActionType.DELETE);
         timedPlaybackRepository.delete(timedPlayback);
     }
 
