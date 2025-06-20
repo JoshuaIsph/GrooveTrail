@@ -8,6 +8,7 @@ import jakarta.transaction.Transactional;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Set;
 
@@ -112,12 +113,45 @@ public class NetService {
 
     /**
      * Update the current playlist of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateCurrentPlaylist(Long netId, Playlist playlist) {
+        Net net = getNet(netId);
+        net.setCurrentPlaylist(playlist);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current songId of the net
      * @param clusterId the id of the net
      */
     @PreAuthorize("isAuthenticated()")
-    public void updateCurrentPlaylist(Long clusterId, Playlist playlist) {
+    public void updateCurrentSong(Long clusterId, Long songId) {
         Net net = getNet(clusterId);
-        net.setCurrentPlaylist(playlist);
+        net.setCurrentSongId(songId);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current start time stamp of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateStartTimeStamp(Long netId, LocalDateTime startTimeStamp) {
+        Net net = getNet(netId);
+        net.setStartTimeStamp(startTimeStamp);
+        netRepository.save(net);
+    }
+
+    /**
+     * Update the current stop time stamp of the net
+     * @param netId the id of the net
+     */
+    @PreAuthorize("isAuthenticated()")
+    public void updateStopTimeStamp(Long netId, LocalDateTime endTimeStamp) {
+        Net net = getNet(netId);
+        net.setStopTimeStamp(endTimeStamp);
         netRepository.save(net);
     }
 

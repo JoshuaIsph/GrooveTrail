@@ -5,11 +5,13 @@ import at.qe.skeleton.repositories.ClusterRepository;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
 import at.qe.skeleton.exceptions.InvalidEntityException;
 
+import at.qe.skeleton.repositories.RaspberryRepository;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.*;
 
 @Service
@@ -21,16 +23,18 @@ public class ClusterService {
 	private final PlaylistLookupService playlistLookupService;
 	private final ModeConfigService modeConfigService;
 	private final NotificationService notificationService;
+	private final RaspberryRepository raspberryRepository;
 
 	@Autowired
 	public ClusterService(ClusterRepository clusterRepository, NetService netService,
-			PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService,
-			NotificationService notificationService) {
+						  PlaylistLookupService playlistLookupService, ModeConfigService modeConfigService,
+						  NotificationService notificationService, RaspberryRepository raspberryRepository) {
 		this.modeConfigService = modeConfigService;
 		this.clusterRepository = clusterRepository;
 		this.netService = netService;
 		this.playlistLookupService = playlistLookupService;
 		this.notificationService = notificationService;
+		this.raspberryRepository = raspberryRepository;
 	}
 
 	/**
@@ -63,7 +67,7 @@ public class ClusterService {
 	 * @param playlistId the playlist ID
 	 * @return list of clusters having that playlist
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	public List<Cluster> getClustersByPlaylistId(Long playlistId) {
 		return clusterRepository.findByDefaultPlaylistIdOrCurrentPlaylistId(playlistId, playlistId);
 	}
@@ -74,11 +78,9 @@ public class ClusterService {
 	 * @param id the cluster ID
 	 * @return list of raspberries inside the cluster, or an empty list
 	 */
-	@PreAuthorize("hasAuthority('SYSTEM_ADMIN') or hasAuthority('NET_ADMIN')")
+	@PreAuthorize("isAuthenticated()")
 	public List<Raspberry> getRaspberriesByClusterId(Long id) {
-		Cluster cluster = getCluster(id);
-
-		return cluster.getRaspberries() == null ? new ArrayList<>() : new ArrayList<>(cluster.getRaspberries());
+		return raspberryRepository.findByClusterId(id);
 	}
 
 	/**
@@ -122,6 +124,39 @@ public class ClusterService {
 	public void updateCurrentPlaylist(Long clusterId, Playlist playlist) {
 		Cluster cluster = getCluster(clusterId);
 		cluster.setCurrentPlaylist(playlist);
+		clusterRepository.save(cluster);
+	}
+
+	/**
+	 * Update the current songId of the cluster
+	 * @param clusterId the id of the cluster
+	 */
+	@PreAuthorize("isAuthenticated()")
+	public void updateCurrentSong(Long clusterId, Long songId) {
+		Cluster cluster = getCluster(clusterId);
+		cluster.setCurrentSongId(songId);
+		clusterRepository.save(cluster);
+	}
+
+	/**
+	 * Update the current start time stamp of the cluster
+	 * @param clusterId the id of the cluster
+	 */
+	@PreAuthorize("isAuthenticated()")
+	public void updateStartTimeStamp(Long clusterId, LocalDateTime startTimeStamp) {
+		Cluster cluster = getCluster(clusterId);
+		cluster.setStartTimeStamp(startTimeStamp);
+		clusterRepository.save(cluster);
+	}
+
+	/**
+	 * Update the current stop time stamp of the cluster
+	 * @param clusterId the id of the cluster
+	 */
+	@PreAuthorize("isAuthenticated()")
+	public void updateStopTimeStamp(Long clusterId, LocalDateTime endTimeStamp) {
+		Cluster cluster = getCluster(clusterId);
+		cluster.setStopTimeStamp(endTimeStamp);
 		clusterRepository.save(cluster);
 	}
 

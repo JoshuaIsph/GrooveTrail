@@ -74,27 +74,23 @@ public class NetPlaybackStrategy implements PlaybackStrategy {
     @Override
     public void updateCurrentSongId(Long netId, Long songId) {
         Net net = netService.getNet(netId);
-        net.setCurrentSongId(songId);
+        netService.updateCurrentSong(netId, songId);
 
         //update the current song ID in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
-            cluster.setCurrentSongId(songId);
-            clusterService.saveCluster(cluster);
+            clusterService.updateCurrentSong(cluster.getId(), songId);
         }
-        netService.saveNet(net);
     }
 
     @Override
     public void updateStartTimeStamp(Long netId, LocalDateTime timeStamp) {
         Net net = netService.getNet(netId);
-        net.setStartTimeStamp(timeStamp);
+        netService.updateStartTimeStamp(netId, timeStamp);
 
         //update the timestamp in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
-            cluster.setStartTimeStamp(timeStamp);
-            clusterService.saveCluster(cluster);
+            clusterService.updateStartTimeStamp(cluster.getId(), timeStamp);
         }
-        netService.saveNet(net);
     }
 
     @Override
@@ -106,14 +102,12 @@ public class NetPlaybackStrategy implements PlaybackStrategy {
     @Override
     public void updateStopTimeStamp(Long netId, LocalDateTime stopTimeStamp) {
         Net net = netService.getNet(netId);
-        net.setStopTimeStamp(stopTimeStamp);
+        netService.updateStopTimeStamp(netId, stopTimeStamp);
 
         //update the stop timestamp in every cluster of the net
         for (Cluster cluster : net.getClusters()) {
-            cluster.setStopTimeStamp(stopTimeStamp);
-            clusterService.saveCluster(cluster);
+            clusterService.updateStopTimeStamp(cluster.getId(), stopTimeStamp);
         }
-        netService.saveNet(net);
     }
 
 
