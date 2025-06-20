@@ -9,6 +9,10 @@ import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.TimedPlaybackService;
 import at.qe.skeleton.services.UserxService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+import jakarta.transaction.Transactional;
+
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -31,6 +35,7 @@ import java.util.List;
 import java.util.Set;
 
 @SpringBootTest
+@Transactional
 @AutoConfigureMockMvc
 @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 public class TimedPlaybackControllerUnitTest {
@@ -65,6 +70,9 @@ public class TimedPlaybackControllerUnitTest {
     private TimedPlaybackCreateDTO testTimedPlaybackCreateDTO;
     private Playlist playlist;
 
+    @PersistenceContext
+    private EntityManager entityManager;
+
     Playlist createPlaylist(String name, String description, State state) {
         Playlist playlist = new Playlist();
         playlist.setName(name);
@@ -97,11 +105,31 @@ public class TimedPlaybackControllerUnitTest {
 
     @BeforeEach
     void setup() {
+        clearTables();
         testTimedPlayback = createTimeframe(NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
         playlist = createPlaylist("Test Playlist", "Test Playlist Desc", State.PUBLIC);
 
-        testTimedPlaybackDTO = new TimedPlaybackDTO(ID, 1L, NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), playlist.getId());
-        testTimedPlaybackCreateDTO = new TimedPlaybackCreateDTO(NAME, 1L, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), playlist.getId());
+        testTimedPlaybackDTO = new TimedPlaybackDTO(ID, 1L, NAME, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME), playlist.getId());
+        testTimedPlaybackCreateDTO = new TimedPlaybackCreateDTO(NAME, 1L, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME), playlist.getId());
+    }
+
+    private void clearTables() {
+        // Use native queries to delete data in the correct order
+        entityManager.createNativeQuery("DELETE FROM sensor_station").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM raspberry").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM mode_config_assigned_timed_playbacks").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM timed_playback").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM cluster").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM net WHERE name = 'testNet'").executeUpdate();
+        entityManager.createNativeQuery(
+                "DELETE FROM playlist WHERE name = 'testPlaylist' OR name = 'secondPlaylist'")
+                .executeUpdate();
+        // Delete mode configs that aren't referenced anymore
+        entityManager.createNativeQuery(
+                "DELETE FROM mode_config WHERE id NOT IN (SELECT mode_config_id FROM cluster WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM net WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM room WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT parent_id FROM mode_config WHERE parent_id IS NOT NULL)")
+                .executeUpdate();
     }
 
     @Test
@@ -135,7 +163,8 @@ public class TimedPlaybackControllerUnitTest {
     @Test
     void testGetTimeframeByIdNotFound() throws Exception {
         Long NEW_ID = 999L;
-        Mockito.when(timeframeService.getTimedPlayback(NEW_ID)).thenThrow(new EntityNotFoundException("Timeframe with id " + NEW_ID + " not found."));
+        Mockito.when(timeframeService.getTimedPlayback(NEW_ID))
+                .thenThrow(new EntityNotFoundException("Timeframe with id " + NEW_ID + " not found."));
 
         mockMvc.perform(MockMvcRequestBuilders.get(BASE_URL + "/" + NEW_ID))
                 .andExpect(status().isNotFound());
@@ -160,8 +189,10 @@ public class TimedPlaybackControllerUnitTest {
 
     @Test
     void testUpdateTimeframe() throws Exception {
-        TimedPlayback updated = createTimeframe(NAME + " Updated", LocalTime.parse(START_TIME), LocalTime.parse(END_TIME));
-        TimedPlaybackDTO updatedDTO = new TimedPlaybackDTO(ID, 1L, NAME, LocalTime.parse(START_TIME), LocalTime.parse(END_TIME), 1L);
+        TimedPlayback updated = createTimeframe(NAME + " Updated", LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME));
+        TimedPlaybackDTO updatedDTO = new TimedPlaybackDTO(ID, 1L, NAME, LocalTime.parse(START_TIME),
+                LocalTime.parse(END_TIME), 1L);
         Mockito.when(timeframeMapper.mapFrom(updatedDTO)).thenReturn(updated);
         Mockito.when(timeframeService.updateTimedPlayback(ID, updated)).thenReturn(updated);
         Mockito.when(timeframeMapper.mapTo(updated)).thenReturn(updatedDTO);
