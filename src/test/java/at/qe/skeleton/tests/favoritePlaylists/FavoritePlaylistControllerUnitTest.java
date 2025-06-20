@@ -25,7 +25,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser(username = "admin", authorities = {"NET_USER"})
+@WithMockUser(username = "admin", authorities = { "NET_USER" })
 class FavoritePlaylistControllerUnitTest {
 
     @Autowired
@@ -36,9 +36,6 @@ class FavoritePlaylistControllerUnitTest {
 
     @MockBean
     private PlaylistMapper playlistMapper;
-
-    @Autowired
-    private ObjectMapper objectMapper;
 
     private Playlist playlist1;
     private Playlist playlist2;

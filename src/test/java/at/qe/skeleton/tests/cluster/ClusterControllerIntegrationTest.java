@@ -2,12 +2,9 @@ package at.qe.skeleton.tests.cluster;
 
 import at.qe.skeleton.dtos.*;
 import at.qe.skeleton.model.*;
-import at.qe.skeleton.repositories.ClusterRepository;
-import at.qe.skeleton.services.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
-import com.jayway.jsonpath.JsonPath;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -16,15 +13,11 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors;
-import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalTime;
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.Set;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -46,8 +39,6 @@ public class ClusterControllerIntegrationTest {
   private static final Long ECO_CLUSTER_ID = 11L;
   private static final Long TIMED_CLUSTER_ID = 12L;
   private static final Long BASE_RASPBERRY_ID = 10L;
-  private static final Long ECO_RASPBERRY_ID = 11L;
-  private static final Long TIMED_RASPBERRY_ID = 12L;
   private static final Long TIMED_PLAYBACK_ID = 10L;
   private static final Long NET_ID = 1L;
   private static final Long PLAYLIST_ID = 1L;

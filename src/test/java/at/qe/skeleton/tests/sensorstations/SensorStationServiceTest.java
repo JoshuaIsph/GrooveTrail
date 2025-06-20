@@ -17,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
-@WithMockUser(username = "admin", authorities = {"NET_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "NET_ADMIN" })
 class SensorStationServiceTest {
 
     @Autowired
@@ -28,9 +28,6 @@ class SensorStationServiceTest {
 
     @Autowired
     private RaspberryService raspberryService;
-
-    @Autowired
-    private BuildingService buildingService;
 
     private Room room;
     private Raspberry raspberry;
@@ -118,7 +115,8 @@ class SensorStationServiceTest {
         SensorStation update = createValidSensorStation();
         update.setMacAddress("invalid");
 
-        assertThrows(InvalidEntityException.class, () -> sensorStationService.updateSensorStation(original.getId(), update));
+        assertThrows(InvalidEntityException.class,
+                () -> sensorStationService.updateSensorStation(original.getId(), update));
     }
 
     @Test

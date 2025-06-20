@@ -7,7 +7,6 @@ import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.ModeConfigService;
 import at.qe.skeleton.services.PlaylistService;
-import at.qe.skeleton.services.TimedPlaybackService;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.PersistenceContext;
 
@@ -25,7 +24,6 @@ import java.time.LocalTime;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 
 /**
  * Tests for {@link ClusterService}.

@@ -12,7 +12,6 @@ import at.qe.skeleton.mappers.ModeConfigMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.datatype.jsr310.JavaTimeModule;
 
-import org.h2.engine.Mode;
 import org.hamcrest.Matchers;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -27,10 +26,8 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
 
-import java.time.*;
 import java.time.LocalTime;
 import java.util.*;
-import java.sql.Timestamp;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
@@ -165,9 +162,6 @@ public class ClusterControllerUnitTest {
 
                 Playlist timedPlaylist = new Playlist();
                 timedPlaylist.setId(30L);
-                // Fix PlaylistDTO constructor
-                PlaylistDTO timedPlaylistDTO = new PlaylistDTO(30L, "Timed Playlist", "Timed Description", true,
-                                State.PUBLIC, Collections.emptyList());
 
                 TimedPlayback timedPlayback = new TimedPlayback();
                 timedPlayback.setStartTime(LocalTime.of(8, 0));
@@ -180,7 +174,6 @@ public class ClusterControllerUnitTest {
 
                 // Create appropriate ModeConfigDTO for timed cluster
                 List<TimedPlaybackDTO> timedPlaybackDTOs = new ArrayList<>();
-                // Fix TimedPlaybackDTO constructor
                 timedPlaybackDTOs.add(new TimedPlaybackDTO(
                                 1L, // id
                                 1L,
@@ -190,7 +183,6 @@ public class ClusterControllerUnitTest {
                                 30L // playlistId
                 ));
 
-                // Fix ModeConfigDTO constructor for timed mode
                 ModeConfigDTO timedConfigDTO = new ModeConfigDTO(
                                 null, // timeout
                                 false, // eco
@@ -220,7 +212,6 @@ public class ClusterControllerUnitTest {
         @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
         void testGetAllClusters() throws Exception {
                 List<Cluster> clusters = Arrays.asList(baseCluster, ecoCluster, timedCluster);
-                List<ClusterDTO> clusterDTOs = Arrays.asList(baseClusterDTO, ecoClusterDTO, timedClusterDTO);
 
                 Mockito.when(clusterService.getAllClusters()).thenReturn(clusters);
                 Mockito.when(clusterMapper.mapTo(baseCluster)).thenReturn(baseClusterDTO);
@@ -245,7 +236,6 @@ public class ClusterControllerUnitTest {
         void testGetClustersByNet() throws Exception {
                 Long netId = 10L;
                 List<Cluster> clusters = Arrays.asList(baseCluster, ecoCluster);
-                List<ClusterDTO> clusterDTOs = Arrays.asList(baseClusterDTO, ecoClusterDTO);
 
                 Mockito.when(netService.getClustersByNet(netId)).thenReturn(clusters);
                 Mockito.when(clusterMapper.mapTo(baseCluster)).thenReturn(baseClusterDTO);
@@ -526,8 +516,6 @@ public class ClusterControllerUnitTest {
                 String newClusterName = "Split Cluster";
                 Set<Long> raspberryIds = Set.of(101L);
                 boolean useSourcePlaylist = true;
-
-                // Use the proper constructor for your ClusterCreateDTO
                 ClusterCreateDTO createDTO = new ClusterCreateDTO(newClusterName, 10L, 20L);
 
                 Mockito.when(clusterService.splitCluster(
@@ -577,8 +565,6 @@ public class ClusterControllerUnitTest {
                                 .andExpect(jsonPath("$.id").value(3))
                                 .andExpect(jsonPath("$.name").value("Timed Cluster"));
         }
-
-        // TODO enable once error handling was done
 
         @Test
         @WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
@@ -636,16 +622,6 @@ public class ClusterControllerUnitTest {
         void testUpdateClusterModeConfig() throws Exception {
                 Long clusterId = 1L;
                 Long modeConfigId = 42L; // Make sure to use a specific ID
-
-                // Create a new ModeConfig with updated settings
-                ModeConfigDTO updatedModeConfigDTO = new ModeConfigDTO(
-                                45, // timeout
-                                true, // eco mode
-                                true, // night mode
-                                LocalTime.of(22, 0), // night start time
-                                LocalTime.of(6, 0), // night end time
-                                new ArrayList<>() // assignedTimedPlaybacks
-                );
 
                 ModeConfig updatedModeConfig = new ModeConfig();
                 updatedModeConfig.setId(modeConfigId); // Set the specific ID
