@@ -25,7 +25,7 @@ import java.util.*;
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 class RoomControllerUnitTest {
 
     @Autowired
@@ -46,8 +46,6 @@ class RoomControllerUnitTest {
     @Autowired
     private ObjectMapper objectMapper;
 
-
-
     private Room testRoom;
     private SensorStation testSensorStation;
     private RoomDTO testRoomDTO;
@@ -61,8 +59,6 @@ class RoomControllerUnitTest {
     private static final Long BUILDING_ID = 1L;
     private static final Long SENSOR_STATION_ID = 1L;
     private static final Long RASPBERRY_ID = 1L;
-
-
 
     @BeforeEach
     void setup() {
@@ -144,9 +140,9 @@ class RoomControllerUnitTest {
         Mockito.when(roomMapper.mapTo(testRoom)).thenReturn(testRoomDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.put(BASE_URL + "/" + ID)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(testRoomDTO))
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(testRoomDTO))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ID));
     }
@@ -157,7 +153,7 @@ class RoomControllerUnitTest {
         Mockito.when(roomMapper.mapTo(testRoom)).thenReturn(testRoomDTO);
 
         mockMvc.perform(MockMvcRequestBuilders.patch(BASE_URL + "/" + ID + "/toggle-nightmode")
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(ID))
                 .andExpect(jsonPath("$.name").value(NAME))
@@ -169,7 +165,7 @@ class RoomControllerUnitTest {
     @Test
     void testDeleteRoom() throws Exception {
         mockMvc.perform(MockMvcRequestBuilders.delete(BASE_URL + "/" + ID)
-                        .with(SecurityMockMvcRequestPostProcessors.csrf()))
+                .with(SecurityMockMvcRequestPostProcessors.csrf()))
                 .andExpect(status().isNoContent());
 
         Mockito.verify(roomService).deleteRoom(ID);

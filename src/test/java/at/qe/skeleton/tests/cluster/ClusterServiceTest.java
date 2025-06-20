@@ -7,7 +7,9 @@ import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.ClusterService;
 import at.qe.skeleton.services.ModeConfigService;
 import at.qe.skeleton.services.PlaylistService;
-import at.qe.skeleton.services.TimedPlaybackService;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
+
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -22,7 +24,6 @@ import java.time.LocalTime;
 import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
-import static org.mockito.ArgumentMatchers.any;
 
 /**
  * Tests for {@link ClusterService}.
@@ -60,6 +61,9 @@ public class ClusterServiceTest {
         @MockBean
         private PlaylistService playlistService;
 
+        @PersistenceContext
+        private EntityManager entityManager;
+
         private Cluster testCluster;
         private Cluster secondCluster;
         private Cluster ecoCluster;
@@ -74,10 +78,26 @@ public class ClusterServiceTest {
         private ModeConfig timedConfig;
         private TimedPlayback timedPlayback;
 
+        private void clearTables() {
+                // Use native queries to delete data in the correct order
+                entityManager.createNativeQuery("DELETE FROM sensor_station").executeUpdate();
+                entityManager.createNativeQuery("DELETE FROM raspberry").executeUpdate();
+                entityManager.createNativeQuery("DELETE FROM mode_config_assigned_timed_playbacks").executeUpdate();
+                entityManager.createNativeQuery("DELETE FROM timed_playback").executeUpdate();
+                entityManager.createNativeQuery("DELETE FROM cluster").executeUpdate();
+                entityManager.createNativeQuery("DELETE FROM net WHERE name = 'testNet'").executeUpdate();
+                entityManager.createNativeQuery(
+                                "DELETE FROM playlist WHERE name = 'testPlaylist' OR name = 'secondPlaylist'")
+                                .executeUpdate();
+                // Delete mode configs that aren't referenced anymore
+                entityManager.createNativeQuery(
+                                "DELETE FROM mode_config WHERE id NOT IN (SELECT mode_config_id FROM cluster WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM net WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM room WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT parent_id FROM mode_config WHERE parent_id IS NOT NULL)")
+                                .executeUpdate();
+        }
+
         @BeforeEach
         public void setupData() {
-                // Clear repositories
-
+                clearTables(); // required because the SQL dump woud infere with the unit tests here
                 String username = "admin";
                 Optional<Userx> userOptional = userxRepository.findFirstByUsername(username);
                 Userx user = userOptional.orElseThrow(() -> new RuntimeException("Test user 'admin' not found"));

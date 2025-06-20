@@ -1,4 +1,4 @@
-package at.qe.skeleton.tests;
+package at.qe.skeleton.tests.net;
 
 import at.qe.skeleton.exceptions.AccessDeniedException;
 import at.qe.skeleton.exceptions.EntityNotFoundException;
@@ -8,7 +8,8 @@ import at.qe.skeleton.repositories.*;
 import at.qe.skeleton.services.NetService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.UserxService;
-import jakarta.persistence.Access;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceContext;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -25,7 +26,7 @@ import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
 @Transactional
-@WithMockUser(username = "admin", authorities = {"SYSTEM_ADMIN"})
+@WithMockUser(username = "admin", authorities = { "SYSTEM_ADMIN" })
 public class NetServiceTest {
 
     @Autowired
@@ -36,6 +37,9 @@ public class NetServiceTest {
     private UserxService userxService;
     @Autowired
     private PlaylistService playlistService;
+
+    @PersistenceContext
+    private EntityManager entityManager;
 
     private static final String NAME = "Test Net";
     private Net testNet;
@@ -62,23 +66,39 @@ public class NetServiceTest {
     }
 
     private void authenticateAs(String username, String... authorities) {
-        List<org.springframework.security.core.GrantedAuthority> auths =
-                Arrays.stream(authorities)
-                        .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
-                        .toList();
+        List<org.springframework.security.core.GrantedAuthority> auths = Arrays.stream(authorities)
+                .map(role -> (org.springframework.security.core.GrantedAuthority) () -> role)
+                .toList();
 
         SecurityContextHolder.getContext().setAuthentication(
-                new UsernamePasswordAuthenticationToken(username, "password", auths)
-        );
+                new UsernamePasswordAuthenticationToken(username, "password", auths));
     }
 
     @BeforeEach
     void setup() {
+        clearTables();
         testNet = createNet("Test Net", new ModeConfig());
         this.testNetId = testNet.getId();
         Net otherNet = createNet("Other Net", new ModeConfig());
         otherNet.setMembers(new HashSet<>());
         netRepository.save(otherNet);
+    }
+
+    private void clearTables() {
+        // Use native queries to delete data in the correct order
+        entityManager.createNativeQuery("DELETE FROM sensor_station").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM raspberry").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM mode_config_assigned_timed_playbacks").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM timed_playback").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM cluster").executeUpdate();
+        entityManager.createNativeQuery("DELETE FROM net WHERE name = 'testNet'").executeUpdate();
+        entityManager.createNativeQuery(
+                "DELETE FROM playlist WHERE name = 'testPlaylist' OR name = 'secondPlaylist'")
+                .executeUpdate();
+        // Delete mode configs that aren't referenced anymore
+        entityManager.createNativeQuery(
+                "DELETE FROM mode_config WHERE id NOT IN (SELECT mode_config_id FROM cluster WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM net WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT mode_config_id FROM room WHERE mode_config_id IS NOT NULL) AND id NOT IN (SELECT parent_id FROM mode_config WHERE parent_id IS NOT NULL)")
+                .executeUpdate();
     }
 
     @Test
@@ -108,7 +128,7 @@ public class NetServiceTest {
     @Test
     @Transactional
     public void testSaveNetNoModeConfig() {
-         assertThrows(InvalidEntityException.class, () -> createNet(NAME, null),
+        assertThrows(InvalidEntityException.class, () -> createNet(NAME, null),
                 "Expected exception for null modeConfig");
     }
 
@@ -230,10 +250,10 @@ public class NetServiceTest {
         Userx existing = userxService.getUserByUsername("user1");
         assertTrue(netService.getNet(testNetId).getMembers().contains(existing));
         authenticateAs("user2", "NET_USER");
-        assertThrows(AuthorizationDeniedException.class, () -> netService.removeMemberFromNet(testNetId, existing.getId()),
+        assertThrows(AuthorizationDeniedException.class,
+                () -> netService.removeMemberFromNet(testNetId, existing.getId()),
                 "Expected exception for non-system admin trying to remove member from net");
     }
-
 
     @Test
     public void testDeleteNet() {
