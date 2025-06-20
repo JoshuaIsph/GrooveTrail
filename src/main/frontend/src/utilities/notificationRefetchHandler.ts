@@ -2,6 +2,7 @@ import {
 	NotificationDTO,
 	NotificationDTORefetchActionTypeEnum,
 	NotificationDTORefetchEntityTypeEnum,
+	PlaybackStateDTO,
 } from '@/generated-skeleton-api';
 import { toast } from 'sonner';
 
@@ -52,6 +53,7 @@ export function handleNotificationRefetch(notification: NotificationDTO) {
 
 type TSSEEvents = {
 	notification: NotificationDTO;
+	playback: PlaybackStateDTO;
 };
 
 type TEventCallback<T> = (payload: T) => void;

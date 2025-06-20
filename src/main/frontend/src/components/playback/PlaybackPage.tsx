@@ -30,7 +30,7 @@ import {
 	type NetDTO,
 	type PlaylistDTO,
 } from '@/generated-skeleton-api';
-import { registerRefetchHandler } from '@/utilities';
+import { onSSEEvent, registerRefetchHandler } from '@/utilities';
 import { Cpu, Network, PauseCircle, PenLine, PlayCircle, RefreshCcwDot, SkipForward } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -97,6 +97,15 @@ export function PlaybackPage() {
 		void loadAll();
 		void fetchPlaylists();
 	}, [loadAll, fetchPlaylists]);
+
+	useEffect(() => {
+		const unregister = onSSEEvent('playback', (playback) => {
+			console.debug('[SSE] Playback event received', playback);
+			void loadAll();
+		});
+
+		return unregister;
+	}, [loadAll]);
 
 	useEffect(() => {
 		const unregisterNet = registerRefetchHandler('NET', () => {

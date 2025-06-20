@@ -409,24 +409,22 @@ export function NetDetailsPage() {
 					{net.name}
 				</h2>
 				<div className="flex flex-row items-center gap-2">
-					{isSysAdmin() && (
-						<>
-							<Button
-								onClick={() => setShowEditModal(true)}
-								variant="outline"
-							>
-								<PenLine />
-								Edit
-							</Button>
+					<Button
+						onClick={() => setShowEditModal(true)}
+						variant="outline"
+					>
+						<PenLine />
+						Edit
+					</Button>
 
-							<Button
-								onClick={() => setShowDeleteModal(true)}
-								variant="destructive"
-							>
-								<Trash2 />
-								Delete
-							</Button>
-						</>
+					{isSysAdmin() && (
+						<Button
+							onClick={() => setShowDeleteModal(true)}
+							variant="destructive"
+						>
+							<Trash2 />
+							Delete
+						</Button>
 					)}
 				</div>
 			</div>
@@ -610,22 +608,22 @@ export function NetDetailsPage() {
 				</TabsContent>
 			</Tabs>
 
+			<NetDialog
+				net={net}
+				isOpen={showEditModal}
+				onClose={() => setShowEditModal(false)}
+				editAction={editAction}
+			/>
+
 			{isSysAdmin() && (
-				<NetDialog
+				<NetDeleteDialog
 					net={net}
-					isOpen={showEditModal}
-					onClose={() => setShowEditModal(false)}
-					editAction={editAction}
+					isOpen={showDeleteModal}
+					onClose={() => setShowDeleteModal(false)}
+					deleteAction={deleteAction}
+					isLoading={loading}
 				/>
 			)}
-
-			<NetDeleteDialog
-				net={net}
-				isOpen={showDeleteModal}
-				onClose={() => setShowDeleteModal(false)}
-				deleteAction={deleteAction}
-				isLoading={loading}
-			/>
 		</div>
 	);
 }

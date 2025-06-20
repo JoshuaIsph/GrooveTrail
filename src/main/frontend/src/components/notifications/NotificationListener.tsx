@@ -1,6 +1,6 @@
 import { API_BASE_URL } from '@/config';
 import { useUser } from '@/Contexts';
-import { type NotificationDTO } from '@/generated-skeleton-api';
+import { PlaybackStateDTO, type NotificationDTO } from '@/generated-skeleton-api';
 import { emitSSEEvent, handleNotificationRefetch, showNotificationToast } from '@/utilities';
 import { Event, EventSourcePolyfill } from 'event-source-polyfill';
 import { useEffect } from 'react';
@@ -50,6 +50,26 @@ export const NotificationListener = () => {
 			}
 		});
 
+		eventSource.addEventListener('playback', (event) => {
+			const message = event as MessageEvent;
+			console.info('[SSE] Received playback event:', message.data);
+
+			try {
+				if (typeof message.data === 'string') {
+					const parsed = JSON.parse(message.data) as unknown;
+					console.debug('[SSE] Parsed playback data:', parsed);
+
+					if (isPlaybackStateDTO(parsed)) {
+						emitSSEEvent('playback', parsed);
+					} else {
+						console.warn('[SSE] Invalid PlaybackStateDTO shape:', parsed);
+					}
+				}
+			} catch (err) {
+				console.error('[SSE] Error parsing playback event:', err);
+			}
+		});
+
 		eventSource.onerror = (err) => {
 			console.error('[SSE] Connection error:', err);
 		};
@@ -75,5 +95,11 @@ export function closeNotificationStream() {
 function isNotificationDTO(obj: unknown): obj is NotificationDTO {
 	return (
 		typeof obj === 'object' && obj !== null && 'id' in obj && 'refetchEntityType' in obj && 'refetchActionType' in obj
+	);
+}
+
+function isPlaybackStateDTO(obj: unknown): obj is PlaybackStateDTO {
+	return (
+		typeof obj === 'object' && obj !== null && 'targetId' in obj && 'playType' in obj && 'playbackActionType' in obj
 	);
 }

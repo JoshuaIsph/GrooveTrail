@@ -1,5 +1,6 @@
 import { useUser } from '@/Contexts';
 import { NetControllerApi, NetCreateDTO, NetDTO } from '@/generated-skeleton-api';
+import { registerRefetchHandler } from '@/utilities';
 import { Plus } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -47,6 +48,16 @@ export function NetsPage() {
 			setDialogLoading(false);
 		}
 	};
+
+	useEffect(() => {
+		const unregisterNets = registerRefetchHandler('NET', () => {
+			void reloadNets();
+		});
+
+		return () => {
+			unregisterNets();
+		};
+	}, [reloadNets]);
 
 	if (loading) {
 		return (
