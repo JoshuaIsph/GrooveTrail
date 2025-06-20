@@ -7,6 +7,9 @@ import at.qe.skeleton.model.State;
 import at.qe.skeleton.services.NotificationService;
 import at.qe.skeleton.services.PlaylistService;
 import at.qe.skeleton.services.RaspberryService;
+import at.qe.skeleton.services.UserxService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -23,16 +26,18 @@ import java.util.HashMap;
 @Service
 @PreAuthorize("isAuthenticated()")
 public class PlaybackService {
+    private static final Logger log = LoggerFactory.getLogger(PlaybackService.class);
     private final RaspberryService raspberryService;
     private final Map<PlayType, PlaybackStrategy> playbackStrategies;
     private final NotificationService notificationService;
     private final PlaylistService playlistService;
+    private final UserxService userxService;
 
 
     @Autowired
     public PlaybackService(RaspberryService raspberryService,
                            ClusterPlaybackStrategy clusterStrategy,
-                           NetPlaybackStrategy netStrategy, NotificationService notificationService, PlaylistService playlistService) {
+                           NetPlaybackStrategy netStrategy, NotificationService notificationService, PlaylistService playlistService, UserxService userxService) {
         this.raspberryService = raspberryService;
 
         // Initialize strategies map
@@ -41,6 +46,7 @@ public class PlaybackService {
         this.playbackStrategies.put(PlayType.NET, netStrategy);
         this.notificationService = notificationService;
         this.playlistService = playlistService;
+        this.userxService = userxService;
     }
     /**
      * Stops playback for a cluster or net depending on the playType.
@@ -85,44 +91,30 @@ public class PlaybackService {
      */
     public void startPlayback(PlayType playType, Long id, Long playlistId) {
         PlaybackStrategy strategy = playbackStrategies.get(playType);
+        if (strategy == null) throw new IllegalArgumentException("Unknown playback type: " + playType);
+
         Playlist playlist = playlistService.getPlaylist(playlistId);
-        if (strategy == null) {
-            throw new IllegalArgumentException("Unknown playback type: " + playType);
-        }
-
-        if (playlist.getState() == State.DRAFT) {
-            throw new InvalidEntityException("Draft playlists cannot be played.");
-        }
-
-        if (playlist.getState() == State.PRIVATE){
-            String currentUser = SecurityContextHolder.getContext().getAuthentication().getName();
-            if (!playlist.getOwner().getUsername().equals(currentUser)) {
-                throw new AccessDeniedException("You are not allowed to play this private playlist.");
-            }
-        }
+        if (playlist.getState() == State.DRAFT) throw new InvalidEntityException("Draft playlists cannot be played.");
 
         List<Raspberry> raspberries = strategy.getTargetRaspberries(id);
+        if (raspberries == null || raspberries.isEmpty()) {
+            throw new InvalidEntityException("No Raspberry Pi found for cluster or net.");
+        }
+
+        List<Long> raspberryIds = raspberries.stream().map(Raspberry::getId).toList();
+
 
         for (Raspberry raspberry : raspberries) {
-            String address = raspberry.getAddress();
-            String url = "http://" + address + ":8000/playlist/"+ playlistId + "/start" ;
-
-            // send a request to start playback
+            String url = "http://" + raspberry.getAddress() + ":8000/playlist/" + playlistId + "/start";
             notificationService.callRaspberry(HttpMethod.POST, url, null);
         }
 
-        //set the playing state to true
+        Long currentSongId = raspberryService.getCurrentSongId(raspberryIds.getFirst());
+
         strategy.setPlayingState(id, true);
-
-        //update the current playlist
         strategy.updateCurrentPlaylist(id, playlistId);
-
-        //takes the ID of the cluster or net and the corresponding songId and updates it
-        strategy.updateCurrentSongId(id, raspberryService.getCurrentSongId(raspberries.getFirst().getId()));
-
-        //sets the timestamp for the start of the playback
+        strategy.updateCurrentSongId(id, currentSongId);
         strategy.updateStartTimeStamp(id, LocalDateTime.now());
-
 
         notificationService.sendPlaybackState(
                 PlaybackActionType.START,
@@ -131,6 +123,7 @@ public class PlaybackService {
                 strategy.getNetUsers(id)
         );
     }
+
 
     /**
      * Skips playback for a cluster or net depending on the playType.

@@ -246,17 +246,6 @@ public class UserxServiceTest {
   }
 
   @Test
-  @WithMockUser(username = "user", authorities = {"NET_USER"})
-  public void testUnauthorizedLoadUsers() {
-    Assertions.assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> {
-      for (Userx user : userService.getAllUsers()) {
-        Assertions.fail(
-            "Call to userService.getAllUsers should not work without proper authorization");
-      }
-    });
-  }
-
-  @Test
   @WithMockUser(username = "user1", authorities = {"NET_USER"})
   public void testUnauthorizedLoadUser() {
     Assertions.assertThrows(org.springframework.security.access.AccessDeniedException.class, () -> {
